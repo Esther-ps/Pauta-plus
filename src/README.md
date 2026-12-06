@@ -1,14 +1,14 @@
 # Código fuente
 
-Árbol **provisional** hasta validar el stack móvil y el punto de composición. El mapa autoritativo está en [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md).
+Cliente **Ionic React + Capacitor + Vite** (scaffold pendiente). El mapa de capas está en [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md).
 
 | Carpeta | Capa |
 | --- | --- |
-| `presentation/` | Interfaz y protocolo de usuario |
+| `presentation/` | UI Ionic, navegación, formularios |
 | `application/` | Casos de uso |
 | `domain/` | Reglas y entidades |
-| `infrastructure/` | Persistencia y servicios externos |
+| `infrastructure/` | SQLite, notificaciones, CIMA |
 | `shared/` | Utilidades sin negocio |
-| `platform/` | Adaptadores del sistema operativo |
+| `platform/` | Envoltorios Capacitor si aplica |
 
-No hay implementación de negocio en esta fase del proyecto.
+Tras el scaffold, el proyecto nativo Android vivirá en `android/` en la raíz del repositorio.

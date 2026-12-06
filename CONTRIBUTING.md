@@ -33,6 +33,7 @@ En `.delivery-workflow.yml` el modo es **simple**: una persona, **una tarea a la
 ### Requisitos locales
 
 - Git, Node **24+**, [GitHub CLI](https://cli.github.com) (`gh`).
+- Para la app móvil (cuando el scaffold esté en el repo): [Android Studio](https://developer.android.com/studio) y dispositivo o emulador Android; [Ionic CLI](https://ionicframework.com/docs/cli) recomendada para alinear plantillas oficiales.
 - [APM](https://github.com/microsoft/apm): tras clonar, en la raíz del proyecto:
 
   ```bash

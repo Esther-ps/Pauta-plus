@@ -6,7 +6,7 @@ Objetivo, alcance y principios: [docs/CONSTITUTION.md](docs/CONSTITUTION.md).
 
 ## Documentos
 
-- [README.md](README.md): presentación del producto, MVP, stack propuesto y enlaces de inicio.
+- [README.md](README.md): presentación del producto, MVP, stack Capacitor/Ionic y enlaces de inicio.
 - [docs/CONSTITUTION.md](docs/CONSTITUTION.md): objetivo, alcance, principios y datos personales (RGPD).
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): mapa de capas, rutas bajo `src/` y decisiones técnicas estables.
 - [CONTRIBUTING.md](CONTRIBUTING.md): metodología SDD, delivery-workflow, simple mode y requisitos del entorno.
@@ -15,7 +15,7 @@ Objetivo, alcance y principios: [docs/CONSTITUTION.md](docs/CONSTITUTION.md).
 
 - `apm install` — instala o actualiza skills del paquete delivery-workflow (desde `apm.yml`).
 - `apm update` — actualiza dependencias APM según lockfile.
-- Comandos de build, test y lint de la aplicación: **por definir** cuando exista el manifiesto del stack móvil.
+- Comandos de la aplicación (cuando exista `package.json`): los del manifiesto — típicamente `npm run dev`, `npm run build`, `npm test` (Vitest), `npx cap sync`, ejecución Android con Capacitor/Ionic según el scaffold. Validar versiones de Capacitor e Ionic al añadir dependencias.
 
 Comprueba el entorno con la skill `check-status` del paquete (rama, modo simple, token, Node 24+).
 

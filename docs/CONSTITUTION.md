@@ -23,6 +23,8 @@ pauta+ ayuda a personas adultas que toman medicación o suplementos de forma hab
 
 Registro de productos, pautas, panel diario, recordatorios, confirmación u omisión de tomas, aplazamiento, historial básico y persistencia.
 
+La primera build entregable apunta a **Android** (mobile first). **iOS** se contempla en arquitectura pero no es obligatorio en la primera entrega. No hay versión de **escritorio**.
+
 ### Segunda fase (fuera del MVP, dentro del proyecto)
 
 Diario de síntomas y observaciones, vademécum documental (fuentes oficiales), estadísticas de cumplimiento y personalización ampliada.
@@ -34,6 +36,8 @@ Diario de síntomas y observaciones, vademécum documental (fuentes oficiales), 
 - Perfiles de profesional sanitario, administrador o cuidador en el MVP.
 - Garantía de recepción de todos los recordatorios (depende del dispositivo, permisos y SO).
 - Servidor propio de datos de usuario en la fase inicial (modelo local; consultas externas solo donde se documenten, p. ej. vademécum).
+- Versión de escritorio de la aplicación.
+- Backend con NestJS, PostgreSQL, Docker, Auth0 u otros servicios externos no imprescindibles para el MVP local.
 
 ### Público principal
 
@@ -46,7 +50,10 @@ Hombres y mujeres de 30 a 50 años con vida activa y uso habitual del móvil; el
 - **Confirmación explícita:** abrir o descartar una notificación no registra una toma; solo una acción explícita del usuario la marca como realizada.
 - **Privacidad y minimización:** recoger solo lo necesario; no commitear secretos; datos ficticios en desarrollo y demos.
 - **SDD:** especificación y plan en la issue antes de implementar; el alcance de cada tarea acotado y comprobable.
-- **Capas y mantenibilidad:** respetar `docs/ARCHITECTURE.md`; dominio sin frameworks ni E/S directa.
+- **Capas y mantenibilidad:** respetar `docs/ARCHITECTURE.md`; dominio sin frameworks ni E/S directa; negocio independiente de Ionic, SQLite y plugins nativos.
+- **Stack acordado:** Capacitor, Ionic React, Vite, TypeScript, Zustand, SQLite local, notificaciones con plugin oficial de Capacitor; validar versiones al crear el manifiesto del proyecto.
+- **Simplicidad:** arquitectura adecuada al tamaño del proyecto y al plazo (~10 días); sin sobreingeniería.
+- **Recordatorios verificados:** prueba de concepto en Android real antes del sistema completo; no garantizar comportamientos no validados (véase restricciones de plataforma en `docs/ARCHITECTURE.md`).
 - **Calidad incremental:** pruebas donde el proyecto las defina; revisión antes de integrar en la rama principal.
 - **Documentación viva:** la documentación versionada refleja decisiones estables; no citar issues ni pull requests en comentarios del código ni en docs.
 - **IA como herramienta de desarrollo:** los agentes respetan esta constitución, la arquitectura y las restricciones sanitarias; no amplían alcance ni tecnologías sin decisión humana.
