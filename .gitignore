@@ -1,0 +1,10 @@
+.env
+
+# APM dependencies (regenerables con `apm install`)
+apm_modules/
+.apm-local/
+.agents/
+.cursor/
+
+# Guardia del ciclo: estado local de cada sesión
+.cycle-guard/

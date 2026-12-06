@@ -1,0 +1,127 @@
+# Mapa de capas
+
+Estas rutas son la referencia válida para ubicar archivos. El stack del cliente está **decidido**: Capacitor, React, TypeScript, Vite, Tailwind CSS, daisyUI, Zustand, SQLite y Vitest.
+
+## Stack tecnológico aprobado
+
+| Capa del producto | Tecnología | Notas |
+| --- | --- | --- |
+| Cliente UI | React + TypeScript + Tailwind CSS + daisyUI | Componentes y páginas en `src/presentation/`; sin lógica de negocio |
+| Build / dev server | Vite | `npm run dev` para pruebas en **navegador**; build hacia carpeta web de Capacitor (`dist` o la que fije el scaffold) |
+| Nativo | Capacitor (`android/`; `ios/` más adelante) | `npx cap sync` tras build; pruebas nativas en **emulador Android** en esta fase |
+| Estado | Zustand | Stores de UI o capa acordada por tarea; dominio sin Zustand |
+| Estilos | Tailwind + daisyUI | Config en raíz al scaffold (`tailwind.config`, PostCSS); tema mobile first |
+| Persistencia | SQLite | Plugin de comunidad (p. ej. `@capacitor-community/sqlite`); no usar Preferences para el modelo principal |
+| Recordatorios | `@capacitor/local-notifications` | PoC en emulador Android antes del sistema completo; físico e iOS cuando haya medios |
+| Ciclo de vida | `@capacitor/app` | Reconciliar schedules al volver al primer plano |
+| Tests | Vitest | Unitarios y de aplicación/dominio; UI en navegador en desarrollo |
+| Información farmacológica | API CIMA-AEMPS | Consulta documental; requiere red puntual |
+
+**Sustituciones respecto a planes anteriores:** Electron (descartado) → Capacitor; Ionic React → **Tailwind CSS + daisyUI** (stack de diseño del bootcamp, menor curva de aprendizaje).
+
+**Validación de versiones:** al inicializar el proyecto, alinear `@capacitor/core`, plugins oficiales, Vite, React, Tailwind, daisyUI y el plugin SQLite elegido. Registrar versiones fijadas en el plan de la tarea de scaffold.
+
+**Excluido inicialmente:** Ionic, NestJS, PostgreSQL, Docker, Auth0, backend propio, app de escritorio.
+
+## Plataformas y entorno de prueba
+
+- **Mobile first** en diseño y layouts (Tailwind responsive / contenedor móvil en navegador).
+- **Navegador:** desarrollo y pruebas funcionales de UI y flujos sin APIs nativas (o con mocks).
+- **Emulador Android:** pruebas Capacitor, SQLite nativo y notificaciones en la medida que el emulador lo permita.
+- **Dispositivo Android físico e iOS:** validación **pendiente** hasta disponer de medios; no bloquea la documentación ni el scaffold, pero no se documentan comportamientos nativos como garantizados hasta esa validación.
+
+## Contexto de arquitectura
+
+- Una aplicación cliente; almacenamiento **local** sin backend en el MVP.
+- Organización **solo por capa** bajo `src/`.
+- Priorizar **simplicidad** y mantenibilidad; evitar sobreingeniería.
+- Dominio y aplicación independientes de React, Tailwind, SQLite y plugins Capacitor; la infraestructura implementa puertos.
+
+## Mapa de capas
+
+| Rol | Ruta o glob | Notas |
+| --- | --- | --- |
+| Presentación | `src/presentation/**` | Páginas React, rutas, formularios, componentes daisyUI, stores Zustand de UI |
+| Aplicación | `src/application/**` | Casos de uso |
+| Dominio | `src/domain/**` | Entidades, reglas, puertos |
+| Infraestructura | `src/infrastructure/**` | SQLite, CIMA, adaptador Local Notifications |
+| Shared | `src/shared/**` | Utilidades sin negocio |
+| Platform | `src/platform/**` | Envoltorios finos sobre APIs Capacitor |
+| Raíz de composición | `src/main.tsx` | Montaje React, proveedores, import de estilos globales Tailwind |
+| Pruebas | `src/**/*.test.ts`, `src/**/*.spec.ts` | Vitest |
+| Proyectos nativos | `android/**` | Gradle Capacitor; permisos de notificación y alarmas |
+| Estilos globales | `src/index.css` (o equivalente) | Directivas `@tailwind` al scaffold |
+
+## Módulos
+
+Organización solo por capa.
+
+## Framework
+
+| Ruta impuesta | Rol | Restricción |
+| --- | --- | --- |
+| `android/**` | Proyecto Capacitor Android | Permisos según plugin de notificaciones |
+| `vite.config.ts`, `index.html` | Vite | `webDir` coherente con `capacitor.config` |
+| `tailwind.config.*`, `postcss.config.*` | Tailwind / daisyUI | Plugin daisyUI en tema |
+| `src/presentation/**` | React | Sin imports directos de infraestructura ni SQLite |
+
+## Sistema de recordatorios
+
+Funcionalidad **prioritaria**. Puerto en infraestructura; orquestación en aplicación; reglas e ids en dominio.
+
+### Requisitos de producto (arquitectura debe permitir)
+
+- Notificaciones locales: diarias, varias tomas al día, días concretos de la semana, tratamientos temporales e indefinidos.
+- Aplazamiento, cancelación y reprogramación.
+- Uso con pantalla bloqueada, segundo plano y app cerrada (dentro de lo que el SO permita).
+- Programación sin internet.
+- Permisos y recuperación tras reinicio cuando la plataforma lo permita (`@capacitor/app` + persistencia en SQLite).
+- Zona horaria y prevención de duplicados.
+
+### Metodología de validación
+
+1. Desarrollo de UI y lógica de scheduling probables primero en **navegador** (limitaciones: sin notificaciones reales).
+2. **PoC en emulador Android** (permisos, programación básica, aplazamiento) antes del sistema completo.
+3. Revalidar en **dispositivo físico** e **iOS** cuando haya medios; actualizar esta sección con resultados.
+4. No garantizar comportamiento no contrastado en la plataforma usada.
+
+### Restricciones conocidas (Android)
+
+- Android 13+: permiso de notificaciones en el plugin.
+- Alarmas exactas: `SCHEDULE_EXACT_ALARM` / ajustes de usuario; fallback a alarmas no exactas.
+- Emulador: puede no reproducir fielmente segundo plano o fabricante; tratar como paso intermedio, no como certificación final.
+
+### Restricciones conocidas (iOS)
+
+- Validación **pendiente** en esta fase del proyecto.
+
+## Intensidad y organización
+
+- **Intensidad:** completa en dominio y aplicación cuando haya reglas no triviales.
+- **Organización:** solo por capa bajo `src/`.
+
+## Estilo de los casos de uso
+
+Un estilo único (funciones o clases fábrica); se fija en la tarea de scaffold.
+
+## Vocabulario de operaciones
+
+- **Verbo de lectura:** `find` (por defecto).
+
+## Errores de dominio
+
+- Catálogo bajo `src/domain/`; forma única en el proyecto (se fija al scaffold).
+
+## Verificación de fronteras
+
+- **Herramienta:** por definir (análisis de dependencias entre capas).
+- **Comando:** por definir con CI.
+
+## Excepciones y decisiones
+
+| Fecha | Regla | Decisión | Motivo |
+| --- | --- | --- | --- |
+| 2026-12-05 | R-AGT-01 | Mapa provisional sin framework | Estado previo |
+| 2026-12-06 | — | Capacitor + Vite + React | Sustituye Electron; plazo bootcamp |
+| 2026-12-06 | — | Ionic React descartado | Tailwind + daisyUI (bootcamp) |
+| 2026-12-06 | — | Pruebas: navegador + emulador Android | Físico e iOS pendientes de medios |
