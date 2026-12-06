@@ -23,7 +23,7 @@ pauta+ ayuda a personas adultas que toman medicación o suplementos de forma hab
 
 Registro de productos, pautas, panel diario, recordatorios, confirmación u omisión de tomas, aplazamiento, historial básico y persistencia.
 
-La primera build entregable apunta a **Android** (mobile first). **iOS** se contempla en arquitectura pero no es obligatorio en la primera entrega. No hay versión de **escritorio**.
+Cliente **móvil** (sin versión de escritorio como producto). Los criterios de plataforma y de prueba en esta fase están en `docs/ARCHITECTURE.md`.
 
 ### Segunda fase (fuera del MVP, dentro del proyecto)
 
@@ -50,10 +50,9 @@ Hombres y mujeres de 30 a 50 años con vida activa y uso habitual del móvil; el
 - **Confirmación explícita:** abrir o descartar una notificación no registra una toma; solo una acción explícita del usuario la marca como realizada.
 - **Privacidad y minimización:** recoger solo lo necesario; no commitear secretos; datos ficticios en desarrollo y demos.
 - **SDD:** especificación y plan en la issue antes de implementar; el alcance de cada tarea acotado y comprobable.
-- **Capas y mantenibilidad:** respetar `docs/ARCHITECTURE.md`; dominio sin frameworks ni E/S directa; negocio independiente de Ionic, SQLite y plugins nativos.
-- **Stack acordado:** Capacitor, Ionic React, Vite, TypeScript, Zustand, SQLite local, notificaciones con plugin oficial de Capacitor; validar versiones al crear el manifiesto del proyecto.
-- **Simplicidad:** arquitectura adecuada al tamaño del proyecto y al plazo (~10 días); sin sobreingeniería.
-- **Recordatorios verificados:** prueba de concepto en Android real antes del sistema completo; no garantizar comportamientos no validados (véase restricciones de plataforma en `docs/ARCHITECTURE.md`).
+- **Capas y mantenibilidad:** respetar `docs/ARCHITECTURE.md`; dominio sin frameworks ni E/S directa; el negocio no depende de la UI ni de los detalles de almacenamiento o plugins nativos.
+- **Simplicidad:** solución adecuada al tamaño del proyecto y al plazo disponible; sin sobreingeniería.
+- **Recordatorios verificados:** no prometer comportamientos que no se hayan contrastado en las plataformas de prueba previstas; restricciones en `docs/ARCHITECTURE.md`.
 - **Calidad incremental:** pruebas donde el proyecto las defina; revisión antes de integrar en la rama principal.
 - **Documentación viva:** la documentación versionada refleja decisiones estables; no citar issues ni pull requests en comentarios del código ni en docs.
 - **IA como herramienta de desarrollo:** los agentes respetan esta constitución, la arquitectura y las restricciones sanitarias; no amplían alcance ni tecnologías sin decisión humana.

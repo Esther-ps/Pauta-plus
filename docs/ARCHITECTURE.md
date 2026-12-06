@@ -1,52 +1,56 @@
 # Mapa de capas
 
-Estas rutas son la referencia válida para ubicar archivos. El **stack móvil está decidido** (Capacitor + Ionic React + Vite). Los detalles de cada tarea (ficheros, operaciones, pasos) van en el plan de su issue.
+Estas rutas son la referencia válida para ubicar archivos. El stack del cliente está **decidido**: Capacitor, React, TypeScript, Vite, Tailwind CSS, daisyUI, Zustand, SQLite y Vitest.
 
 ## Stack tecnológico aprobado
 
 | Capa del producto | Tecnología | Notas |
 | --- | --- | --- |
-| Cliente UI | Ionic React + React + TypeScript | Componentes en presentación; sin lógica de negocio |
-| Build / dev server | Vite | Salida web consumida por Capacitor |
-| Nativo | Capacitor  (`android/`; `ios/` más adelante) | Sync tras `npm run build` |
-| Estado | Zustand | Stores en presentación o capa acordada en cada tarea; dominio sin Zustand |
-| Persistencia | SQLite | Plugin de comunidad (p. ej. `@capacitor-community/sqlite`); no usar Preferences para el modelo de datos principal |
-| Recordatorios | `@capacitor/local-notifications` | PoC en Android real antes del sistema completo |
-| Ciclo de vida | `@capacitor/app` | Reprogramación tras reinicio o cambio de permisos de alarmas |
-| Tests | Vitest | Unitarios y de lógica de aplicación/dominio |
-| Información farmacológica | API CIMA-AEMPS | Solo consulta documental; requiere red puntual |
+| Cliente UI | React + TypeScript + Tailwind CSS + daisyUI | Componentes y páginas en `src/presentation/`; sin lógica de negocio |
+| Build / dev server | Vite | `npm run dev` para pruebas en **navegador**; build hacia carpeta web de Capacitor (`dist` o la que fije el scaffold) |
+| Nativo | Capacitor (`android/`; `ios/` más adelante) | `npx cap sync` tras build; pruebas nativas en **emulador Android** en esta fase |
+| Estado | Zustand | Stores de UI o capa acordada por tarea; dominio sin Zustand |
+| Estilos | Tailwind + daisyUI | Config en raíz al scaffold (`tailwind.config`, PostCSS); tema mobile first |
+| Persistencia | SQLite | Plugin de comunidad (p. ej. `@capacitor-community/sqlite`); no usar Preferences para el modelo principal |
+| Recordatorios | `@capacitor/local-notifications` | PoC en emulador Android antes del sistema completo; físico e iOS cuando haya medios |
+| Ciclo de vida | `@capacitor/app` | Reconciliar schedules al volver al primer plano |
+| Tests | Vitest | Unitarios y de aplicación/dominio; UI en navegador en desarrollo |
+| Información farmacológica | API CIMA-AEMPS | Consulta documental; requiere red puntual |
 
-**Validación de versiones:** al inicializar el proyecto, alinear versiones de `@capacitor/core`, plugins oficiales, `@ionic/react`, Vite y el plugin SQLite elegido según la documentación Ionic/Capacitor vigente. Registrar en el plan de la tarea de scaffold las versiones fijadas.
+**Sustituciones respecto a planes anteriores:** Electron (descartado) → Capacitor; Ionic React → **Tailwind CSS + daisyUI** (stack de diseño del bootcamp, menor curva de aprendizaje).
 
-**Excluido inicialmente:** NestJS, PostgreSQL, Docker, Auth0, backend propio, versión de escritorio.
+**Validación de versiones:** al inicializar el proyecto, alinear `@capacitor/core`, plugins oficiales, Vite, React, Tailwind, daisyUI y el plugin SQLite elegido. Registrar versiones fijadas en el plan de la tarea de scaffold.
 
-## Plataformas
+**Excluido inicialmente:** Ionic, NestJS, PostgreSQL, Docker, Auth0, backend propio, app de escritorio.
 
-- Mobile first.
-- **Primera entrega:** Android (Android Studio, dispositivo físico recomendado para notificaciones).
-- **iOS:** misma base Capacitor; validación posterior.
-- Sin app de escritorio.
+## Plataformas y entorno de prueba
+
+- **Mobile first** en diseño y layouts (Tailwind responsive / contenedor móvil en navegador).
+- **Navegador:** desarrollo y pruebas funcionales de UI y flujos sin APIs nativas (o con mocks).
+- **Emulador Android:** pruebas Capacitor, SQLite nativo y notificaciones en la medida que el emulador lo permita.
+- **Dispositivo Android físico e iOS:** validación **pendiente** hasta disponer de medios; no bloquea la documentación ni el scaffold, pero no se documentan comportamientos nativos como garantizados hasta esa validación.
 
 ## Contexto de arquitectura
 
 - Una aplicación cliente; almacenamiento **local** sin backend en el MVP.
-- Organización **solo por capa** bajo `src/` (dominio único: medicación y suplementación del usuario).
+- Organización **solo por capa** bajo `src/`.
 - Priorizar **simplicidad** y mantenibilidad; evitar sobreingeniería.
-- La lógica de negocio (dominio + aplicación) es independiente de Ionic, SQLite y plugins Capacitor; la infraestructura implementa puertos.
+- Dominio y aplicación independientes de React, Tailwind, SQLite y plugins Capacitor; la infraestructura implementa puertos.
 
 ## Mapa de capas
 
 | Rol | Ruta o glob | Notas |
 | --- | --- | --- |
-| Presentación | `src/presentation/**` | Páginas Ionic, navegación, formularios, stores Zustand de UI; sin reglas de negocio |
-| Aplicación | `src/application/**` | Casos de uso, orquestación |
-| Dominio | `src/domain/**` | Entidades, reglas, interfaces de repositorio y de notificaciones |
-| Infraestructura | `src/infrastructure/**` | SQLite, cliente CIMA, adaptador Local Notifications |
+| Presentación | `src/presentation/**` | Páginas React, rutas, formularios, componentes daisyUI, stores Zustand de UI |
+| Aplicación | `src/application/**` | Casos de uso |
+| Dominio | `src/domain/**` | Entidades, reglas, puertos |
+| Infraestructura | `src/infrastructure/**` | SQLite, CIMA, adaptador Local Notifications |
 | Shared | `src/shared/**` | Utilidades sin negocio |
-| Platform | `src/platform/**` | Envoltorios finos sobre APIs Capacitor si hace falta aislar el plugin |
-| Raíz de composición | `src/main.tsx` | Arranque Ionic React + proveedores (ajustar si el scaffold usa otra ruta) |
-| Pruebas | `src/**/*.test.ts`, `src/**/*.spec.ts` | Vitest, junto al código probado |
-| Proyectos nativos | `android/**` | Generado por Capacitor; permisos y manifiesto Android |
+| Platform | `src/platform/**` | Envoltorios finos sobre APIs Capacitor |
+| Raíz de composición | `src/main.tsx` | Montaje React, proveedores, import de estilos globales Tailwind |
+| Pruebas | `src/**/*.test.ts`, `src/**/*.spec.ts` | Vitest |
+| Proyectos nativos | `android/**` | Gradle Capacitor; permisos de notificación y alarmas |
+| Estilos globales | `src/index.css` (o equivalente) | Directivas `@tailwind` al scaffold |
 
 ## Módulos
 
@@ -56,51 +60,49 @@ Organización solo por capa.
 
 | Ruta impuesta | Rol | Restricción |
 | --- | --- | --- |
-| `android/**` | Proyecto Gradle Capacitor | Permisos de notificación y alarmas exactas según documentación del plugin |
-| `index.html`, `vite.config.ts` (raíz, al scaffold) | Vite | Build hacia `www` o `dist` según plantilla Ionic |
-| `src/presentation/**` | Ionic React | Sin imports de infraestructura ni SQLite directos |
+| `android/**` | Proyecto Capacitor Android | Permisos según plugin de notificaciones |
+| `vite.config.ts`, `index.html` | Vite | `webDir` coherente con `capacitor.config` |
+| `tailwind.config.*`, `postcss.config.*` | Tailwind / daisyUI | Plugin daisyUI en tema |
+| `src/presentation/**` | React | Sin imports directos de infraestructura ni SQLite |
 
 ## Sistema de recordatorios
 
-Funcionalidad **prioritaria**. La infraestructura expone un puerto (p. ej. programar, cancelar, aplazar); la aplicación orquesta; el dominio define identidades y reglas de duplicados.
+Funcionalidad **prioritaria**. Puerto en infraestructura; orquestación en aplicación; reglas e ids en dominio.
 
 ### Requisitos de producto (arquitectura debe permitir)
 
 - Notificaciones locales: diarias, varias tomas al día, días concretos de la semana, tratamientos temporales e indefinidos.
 - Aplazamiento, cancelación y reprogramación.
-- Uso con pantalla bloqueada, en segundo plano y con la app cerrada de forma normal (dentro de lo que el SO permita).
-- Funcionamiento sin internet para la programación local.
-- Gestión de permisos.
-- Recuperación tras reinicio del dispositivo cuando la plataforma lo permita (listener de `@capacitor/app`, persistencia de schedule en SQLite).
-- Cambios de fecha, hora y zona horaria (reconciliar schedules al volver al primer plano).
-- Prevención de notificaciones duplicadas (ids estables en dominio/infraestructura).
+- Uso con pantalla bloqueada, segundo plano y app cerrada (dentro de lo que el SO permita).
+- Programación sin internet.
+- Permisos y recuperación tras reinicio cuando la plataforma lo permita (`@capacitor/app` + persistencia en SQLite).
+- Zona horaria y prevención de duplicados.
 
-### Metodología
+### Metodología de validación
 
-1. **Prueba de concepto** en dispositivo Android real (permisos, una o dos programaciones, aplazamiento) **antes** del sistema completo.
-2. No documentar ni prometer comportamiento que no se haya validado en PoC o en pruebas en dispositivo.
+1. Desarrollo de UI y lógica de scheduling probables primero en **navegador** (limitaciones: sin notificaciones reales).
+2. **PoC en emulador Android** (permisos, programación básica, aplazamiento) antes del sistema completo.
+3. Revalidar en **dispositivo físico** e **iOS** cuando haya medios; actualizar esta sección con resultados.
+4. No garantizar comportamiento no contrastado en la plataforma usada.
 
 ### Restricciones conocidas (Android)
 
-- Android 13+: permiso de notificaciones (`checkPermissions` / `requestPermissions` del plugin).
-- Alarmas exactas: desde Android 12 puede requerirse `SCHEDULE_EXACT_ALARM` en el manifiesto; el usuario puede desactivar alarmas exactas en ajustes — el plugin puede usar alarmas **no exactas** como fallback (`checkExactNotificationSetting`, `changeExactNotificationSetting`).
-- Android 14+: `USE_EXACT_ALARM` solo si las alarmas exactas son centrales para la app (valorar con criterio de producto académico).
-- Android 15+: espacio privado puede ocultar notificaciones hasta desbloquear; no es detectable desde la app.
-- Optimización de batería y fabricantes pueden retrasar o agrupar avisos.
+- Android 13+: permiso de notificaciones en el plugin.
+- Alarmas exactas: `SCHEDULE_EXACT_ALARM` / ajustes de usuario; fallback a alarmas no exactas.
+- Emulador: puede no reproducir fielmente segundo plano o fabricante; tratar como paso intermedio, no como certificación final.
 
 ### Restricciones conocidas (iOS)
 
-- Validación pendiente de la primera entrega; en general: permisos de notificación, límites en segundo plano y políticas del sistema distintas a Android. Tratar iOS como objetivo de adaptación, no como referencia de la PoC.
+- Validación **pendiente** en esta fase del proyecto.
 
 ## Intensidad y organización
 
-- **Intensidad:** completa en dominio y aplicación cuando haya reglas no triviales; presentación ligera donde baste.
+- **Intensidad:** completa en dominio y aplicación cuando haya reglas no triviales.
 - **Organización:** solo por capa bajo `src/`.
-- **Nombres de archivo:** TypeScript; casos de uso con verbos de negocio.
 
 ## Estilo de los casos de uso
 
-Funciones o clases fábrica; un estilo único en el proyecto (se fija en la tarea de scaffold).
+Un estilo único (funciones o clases fábrica); se fija en la tarea de scaffold.
 
 ## Vocabulario de operaciones
 
@@ -108,17 +110,18 @@ Funciones o clases fábrica; un estilo único en el proyecto (se fija en la tare
 
 ## Errores de dominio
 
-- Catálogo bajo `src/domain/`; una forma de entrega en todo el proyecto (excepciones o `Result`; se fija al scaffold).
+- Catálogo bajo `src/domain/`; forma única en el proyecto (se fija al scaffold).
 
 ## Verificación de fronteras
 
-- **Herramienta:** por definir (p. ej. dependency-cruiser o eslint-plugin-import con reglas de capas).
+- **Herramienta:** por definir (análisis de dependencias entre capas).
 - **Comando:** por definir con CI.
 
 ## Excepciones y decisiones
 
 | Fecha | Regla | Decisión | Motivo |
 | --- | --- | --- | --- |
-| 2026-12-05 | R-AGT-01 | Mapa provisional sin framework | Estado previo a decisión de stack |
-| 2026-12-06 | — | Capacitor + Ionic React + Vite | Sustituye Electron; plazo bootcamp y stack del curso |
-| 2026-12-06 | — | Primera entrega solo Android | Tiempo y foco en recordatorios validados |
+| 2026-12-05 | R-AGT-01 | Mapa provisional sin framework | Estado previo |
+| 2026-12-06 | — | Capacitor + Vite + React | Sustituye Electron; plazo bootcamp |
+| 2026-12-06 | — | Ionic React descartado | Tailwind + daisyUI (bootcamp) |
+| 2026-12-06 | — | Pruebas: navegador + emulador Android | Físico e iOS pendientes de medios |

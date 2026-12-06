@@ -1,14 +1,14 @@
 # Código fuente
 
-Cliente **Ionic React + Capacitor + Vite** (scaffold pendiente). El mapa de capas está en [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md).
+Cliente **React + Vite + Capacitor + Tailwind CSS + daisyUI** (scaffold pendiente). Mapa de capas: [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md).
 
 | Carpeta | Capa |
 | --- | --- |
-| `presentation/` | UI Ionic, navegación, formularios |
+| `presentation/` | UI React, estilos Tailwind/daisyUI |
 | `application/` | Casos de uso |
 | `domain/` | Reglas y entidades |
 | `infrastructure/` | SQLite, notificaciones, CIMA |
 | `shared/` | Utilidades sin negocio |
-| `platform/` | Envoltorios Capacitor si aplica |
+| `platform/` | Envoltorios Capacitor |
 
-Tras el scaffold, el proyecto nativo Android vivirá en `android/` en la raíz del repositorio.
+Proyecto nativo Android en `android/` tras `npx cap add android`.

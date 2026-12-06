@@ -18,10 +18,9 @@ Convertir pauta+ en una herramienta cotidiana, sencilla y fiable para rutinas de
 
 ## Plataformas
 
-- **Mobile first:** la experiencia se diseña para móvil.
-- **Primera entrega:** Android (compilación y pruebas con Android Studio).
-- **iOS:** arquitectura preparada para adaptación posterior; sin versión iOS en la primera entrega.
-- **Escritorio:** no forma parte del alcance.
+- **Mobile first:** diseño orientado al móvil; cliente empaquetado con Capacitor (detalle en [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)).
+- **Pruebas en esta fase:** navegador (Vite) y **emulador Android**; validación en dispositivo físico Android e **iOS** pendiente de medios.
+- **Escritorio:** no forma parte del alcance del producto.
 
 ## Alcance del MVP
 
@@ -31,28 +30,27 @@ Quedan para una segunda fase: diario de síntomas, vademécum, estadísticas de 
 
 ## Stack tecnológico
 
-Decisión acordada con el profesor del bootcamp: **Capacitor** (sustituye el planteamiento inicial con Electron), alineado con el tiempo disponible (~10 días) y con el stack del bootcamp.
+Stack acordado para el bootcamp (~10 días): **Capacitor** en lugar del planteamiento inicial con Electron; **Tailwind CSS** y **daisyUI** para la UI (sustituyen Ionic React), reutilizando el diseño visto en el curso.
 
 | Tecnología | Uso |
 | --- | --- |
-| Capacitor | Runtime móvil y APIs nativas (Android; iOS más adelante) |
-| React | Interfaz de usuario |
-| TypeScript | Lenguaje principal |
-| Vite | Desarrollo y build del cliente web embebido |
-| Ionic React | Componentes UI adaptados a móvil |
+| Capacitor | Runtime móvil y APIs nativas |
+| React + TypeScript | Interfaz y lógica de presentación |
+| Vite | Desarrollo, build y pruebas en navegador |
+| Tailwind CSS + daisyUI | Estilos y componentes UI |
 | Zustand | Estado de la aplicación |
-| SQLite | Persistencia local (plugin de comunidad; ver [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)) |
+| SQLite | Persistencia local (plugin de comunidad; ver arquitectura) |
 | @capacitor/local-notifications | Recordatorios locales |
-| @capacitor/app | Ciclo de vida y estado de la app |
+| @capacitor/app | Ciclo de vida de la app |
 | CIMA-AEMPS | Consulta documental de medicamentos (España) |
 | Vitest | Pruebas automatizadas |
-| Android Studio | Build y prueba en dispositivo o emulador Android |
+| Android Studio | Emulador y build Android nativo |
 | Git / GitHub | Control de versiones y forge |
 | Cursor | Desarrollo asistido por IA |
 
-Al crear el manifiesto del proyecto (`package.json` y proyectos nativos), **validar compatibilidad y versiones** de Capacitor, Ionic React y Vite según la [documentación oficial de Ionic](https://ionicframework.com/docs) en ese momento. No fijar dependencias sin esa comprobación.
+Al crear `package.json` y el proyecto nativo, **validar versiones** de Capacitor, Vite, Tailwind, daisyUI y el plugin SQLite según la documentación vigente. Sin fijar dependencias sin esa comprobación.
 
-Quedan **fuera** del alcance inicial: NestJS, PostgreSQL, Docker, Auth0, backend propio y servicios externos no imprescindibles.
+Quedan **fuera** del alcance inicial: NestJS, PostgreSQL, Docker, Auth0, backend propio e Ionic.
 
 ## Documentación
 
@@ -67,6 +65,6 @@ Quedan **fuera** del alcance inicial: NestJS, PostgreSQL, Docker, Auth0, backend
 
 1. Clona el repositorio e instala skills de agentes: `apm install` (requiere [APM](https://github.com/microsoft/apm) y Node 24+).
 2. Copia `.env.example` a `.env` y configura `FORGE_TOKEN` para GitHub (véase [CONTRIBUTING.md](CONTRIBUTING.md)).
-3. El scaffold de la app Ionic React + Capacitor + Vite se añadirá en una tarea dedicada; el código de negocio irá bajo `src/` según el mapa de capas.
+3. El scaffold **React + Vite + Capacitor + Tailwind + daisyUI** se añadirá en una tarea dedicada; el código de negocio irá bajo `src/` según el mapa de capas.
 
 Para colaborar en tareas, sigue [CONTRIBUTING.md](CONTRIBUTING.md).
