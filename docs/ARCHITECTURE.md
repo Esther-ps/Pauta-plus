@@ -12,7 +12,7 @@ Estas rutas son la referencia válida para ubicar archivos. El stack del cliente
 | Build / dev server | Vite | `npm run dev` para pruebas en **navegador**; build hacia carpeta web de Capacitor (`dist` o la que fije el scaffold) |
 | Nativo | Capacitor (`android/`; `ios/` más adelante) | `npx cap sync` tras build; pruebas nativas en **emulador Android** en esta fase |
 | Estado | Zustand | Stores de UI o capa acordada por tarea; dominio sin Zustand |
-| Estilos | Tailwind + daisyUI | Config en raíz al scaffold (`tailwind.config`, PostCSS); tema mobile first |
+| Estilos | Tailwind + daisyUI | `@tailwindcss/vite` en `vite.config.ts`; `@import "tailwindcss"` y `@plugin "daisyui"` en `src/index.css`; tema mobile first |
 | Persistencia | SQLite | Plugin de comunidad (p. ej. `@capacitor-community/sqlite`); no usar Preferences para el modelo principal |
 | Recordatorios | `@capacitor/local-notifications` | PoC en emulador Android antes del sistema completo; físico e iOS cuando haya medios |
 | Ciclo de vida | `@capacitor/app` | Reconciliar schedules al volver al primer plano |
@@ -59,7 +59,7 @@ Estas rutas son la referencia válida para ubicar archivos. El stack del cliente
 | Raíz de composición | `src/main.tsx` | Montaje React, proveedores, import de estilos globales Tailwind |
 | Pruebas | `src/**/*.test.ts`, `src/**/*.spec.ts` | Vitest |
 | Proyectos nativos | `android/**` | Gradle Capacitor; permisos de notificación y alarmas |
-| Estilos globales | `src/index.css` (o equivalente) | Directivas `@tailwind` al scaffold |
+| Estilos globales | `src/index.css` | `@import "tailwindcss"` y `@plugin "daisyui"` |
 
 ## Módulos
 
@@ -70,13 +70,12 @@ Organización solo por capa.
 | Ruta impuesta | Rol | Restricción |
 | --- | --- | --- |
 | `android/**` | Proyecto Capacitor Android | Permisos según plugin de notificaciones |
-| `vite.config.ts`, `index.html` | Vite | `webDir` coherente con `capacitor.config` |
-| `tailwind.config.*`, `postcss.config.*` | Tailwind / daisyUI | Plugin daisyUI en tema |
-| `src/presentation/**` | React | Sin imports directos de infraestructura ni SQLite |
+| `vite.config.ts`, `index.html` | Vite y Tailwind | `webDir` `dist`; plugin `@tailwindcss/vite`; sin `tailwind.config` ni directivas `@tailwind` |
+| `src/presentation/**` | React | Sin imports de dominio, infraestructura ni SQLite |
 
 ## Sistema de recordatorios
 
-Funcionalidad **prioritaria**. Puerto en infraestructura; orquestación en aplicación; reglas e ids en dominio.
+Funcionalidad **prioritaria**. Puerto en dominio; adaptador en infraestructura; orquestación en aplicación; reglas e ids en dominio.
 
 ### Requisitos de producto (arquitectura debe permitir)
 
@@ -111,7 +110,7 @@ Funcionalidad **prioritaria**. Puerto en infraestructura; orquestación en aplic
 
 ## Estilo de los casos de uso
 
-Un estilo único (funciones o clases fábrica); se fija en la tarea de scaffold.
+Funciones async. Reciben sus dependencias en un argumento y devuelven `Promise<Result<T>>`. No hay clases de caso de uso.
 
 ## Vocabulario de operaciones
 
@@ -119,12 +118,15 @@ Un estilo único (funciones o clases fábrica); se fija en la tarea de scaffold.
 
 ## Errores de dominio
 
-- Catálogo bajo `src/domain/`; forma única en el proyecto (se fija al scaffold).
+- Catálogo y fábrica única en `src/domain/errors/`.
+- `kind`: `VALIDATION`, `NOT_FOUND`, `CONFLICT`, `UNAVAILABLE`. `code` con forma `etiqueta.razón`.
+- Un fallo que no es de negocio se entrega con `kind` `TECHNICAL` y no sale del catálogo de dominio.
+- Forma única de entrega: `Result<T>`, `{ ok: true, value } | { ok: false, kind, code }`. Sin `message` ni `cause` en el valor que llega a la presentación. La presentación elige el texto visible con `kind` y `code`.
 
 ## Verificación de fronteras
 
-- **Herramienta:** por definir (análisis de dependencias entre capas).
-- **Comando:** por definir con CI.
+- **Herramienta:** dependency-cruiser.
+- **Comando:** `npm run check:boundaries`.
 
 ## Excepciones y decisiones
 
@@ -134,3 +136,7 @@ Un estilo único (funciones o clases fábrica); se fija en la tarea de scaffold.
 | 2026-12-06 | — | Capacitor + Vite + React | Sustituye Electron; plazo bootcamp |
 | 2026-12-06 | — | Ionic React descartado | Tailwind + daisyUI (bootcamp) |
 | 2026-12-06 | — | Pruebas: navegador + emulador Android | Físico e iOS pendientes de medios |
+| 2026-12-09 | R-ERR-05 | `Result` y catálogo de dominio | Una sola forma de entrega en el cliente |
+| 2026-12-09 | R-PAR-08 | Casos de uso como funciones | Intensidad proporcional al cliente |
+| 2026-12-09 | — | Tailwind por plugin de Vite | Instalación vigente de Tailwind y daisyUI |
+| 2026-12-09 | — | Fronteras con dependency-cruiser | El scaffold fija la herramienta y el comando |

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">pauta+</string>
+    <string name="title_activity_main">pauta+</string>
+    <string name="package_name">plus.pauta.app</string>
+    <string name="custom_url_scheme">plus.pauta.app</string>
+</resources>

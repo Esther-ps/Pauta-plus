@@ -1,6 +1,6 @@
 # Código fuente
 
-Cliente **React + Vite + Capacitor + Tailwind CSS + daisyUI** (scaffold pendiente). Mapa de capas: [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md).
+Cliente **React + Vite + Capacitor + Tailwind CSS + daisyUI** en este repositorio. Punto de entrada: `main.tsx`. Mapa de capas: [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md).
 
 | Carpeta | Capa |
 | --- | --- |

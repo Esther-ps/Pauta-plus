@@ -7,7 +7,7 @@ Aplicación **mobile first** para organizar, registrar y hacer seguimiento de to
 | | |
 | --- | --- |
 | **Versión** | 1.0.0 |
-| **Estado** | Definición inicial del proyecto |
+| **Estado** | Cliente inicial ejecutable (navegador y Android) |
 | **Repositorio** | [pauta-plus](https://github.com/Esther-ps/Pauta-plus) |
 
 pauta+ centraliza medicamentos y suplementos, permite configurar pautas y horarios, programa recordatorios, confirma u omite tomas, aplaza avisos y deja un historial de cumplimiento. Está pensada principalmente para personas de entre **30 y 50 años** que gestionan de forma autónoma sus rutinas. Un único rol funcional: **usuario particular autónomo**.
@@ -66,8 +66,63 @@ Quedan **fuera** del alcance inicial: NestJS, PostgreSQL, Docker, Auth0, backend
 
 ## Empezar (desarrollo)
 
-1. Clona el repositorio e instala skills de agentes: `apm install` (requiere [APM](https://github.com/microsoft/apm) y Node 24+).
-2. Copia `.env.example` a `.env` y configura `FORGE_TOKEN` para GitHub (véase [CONTRIBUTING.md](CONTRIBUTING.md)).
-3. El scaffold **React + Vite + Capacitor + Tailwind + daisyUI** se añadirá en una tarea dedicada; el código de negocio irá bajo `src/` según el mapa de capas.
+Requisitos en Windows: **Node.js 24+**, [Git for Windows](https://git-scm.com/download/win) (scripts del flujo en Bash), y para Android **[Android Studio](https://developer.android.com/studio)** con SDK y al menos un **AVD** (emulador). Las versiones exactas del cliente están en `package-lock.json`.
+
+### Instalación
+
+```bash
+git clone https://github.com/Esther-ps/Pauta-plus.git
+cd Pauta-plus
+npm ci
+apm install   # opcional: skills de agentes (requiere APM)
+```
+
+Copia `.env.example` → `.env` y define `FORGE_TOKEN` si vas a usar delivery-workflow contra GitHub ([CONTRIBUTING.md](CONTRIBUTING.md)).
+
+### Navegador (Vite)
+
+```bash
+npm run dev
+```
+
+Abre la URL que imprime la terminal (por defecto `http://localhost:5173`). Verás la pantalla inicial con **pauta+** y el lema del producto. En el navegador, los botones de notificación de prueba muestran que la función solo está disponible en Android.
+
+### Pruebas y fronteras de capas
+
+```bash
+npm test
+npm run check:boundaries
+```
+
+### Build web y sincronización Capacitor
+
+```bash
+npm run build
+npx cap sync android
+```
+
+`npx cap sync` copia `dist/` al proyecto nativo e instala plugins. Ejecútalo tras cada `npm run build` antes de compilar en Android Studio.
+
+### Android Studio (emulador)
+
+1. Abre la carpeta **`android/`** con Android Studio (no el repositorio entero).
+2. Espera a que Gradle sincronice. Si falta el SDK, Android Studio lo descargará; **`android/local.properties`** apunta a tu SDK y **no se versiona** (se genera en tu máquina).
+3. Crea o inicia un emulador (Device Manager) con Android 13+ recomendado para probar permisos de notificación.
+4. Run ▶ sobre la configuración **app**.
+
+En el emulador, concede **notificaciones** cuando la app lo pida. En Android 12+, si el sistema ofrece **alarmas exactas**, actívalas para la app si quieres horarios precisos en la prueba de concepto.
+
+**PoC de notificación:** pulsa «Programar notificación de prueba» y espera unos cinco segundos; debería mostrarse un aviso con título fijo `pauta+`. «Cancelar notificación de prueba» retira la programación si aún no se ha disparado.
+
+### Configuración manual habitual en Windows
+
+| Qué | Acción |
+| --- | --- |
+| Node | Instalar Node 24+; comprobar con `node -v`. |
+| Android SDK | Instalar con Android Studio; aceptar licencias del SDK. |
+| `JAVA_HOME` | Suele resolverlo Android Studio con su JDK embebido; Gradle lo usa al abrir `android/`. |
+| Emulador | Crear un AVD; habilitar aceleración de hardware (HAXM/WHPX) si el asistente lo pide. |
+| Permisos en el emulador | Notificaciones y, si aplica, alarmas exactas en ajustes de la app o del sistema. |
+| Dispositivo físico / iOS | Pendiente de medios; no documentado como garantizado en esta fase. |
 
 Para colaborar en tareas, sigue [CONTRIBUTING.md](CONTRIBUTING.md).

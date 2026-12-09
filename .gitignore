@@ -8,3 +8,16 @@ apm_modules/
 
 # Guardia del ciclo: estado local de cada sesión
 .cycle-guard/
+
+node_modules/
+dist/
+
+# Capacitor / Android local
+android/.gradle/
+android/.idea/
+android/local.properties
+android/**/build/
+android/**/*.iml
+android/capacitor-cordova-android-plugins/build/
+
+.tmp-*
