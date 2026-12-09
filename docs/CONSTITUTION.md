@@ -1,0 +1,209 @@
+# Constitución de pauta+
+
+Documento normativo del proyecto. Define tecnologías aprobadas, responsabilidades, reglas fundamentales, restricciones sanitarias, principios de arquitectura, protección de datos, metodología de trabajo y obligaciones de los agentes.
+
+Objetivo, visión, alcance funcional del MVP y presentación del producto: [README.md](../README.md). Mapa de capas, integraciones y decisiones técnicas detalladas: [ARCHITECTURE.md](ARCHITECTURE.md). Flujo SDD y entorno local: [CONTRIBUTING.md](../CONTRIBUTING.md). Instrucciones operativas de agentes: [AGENTS.md](../AGENTS.md).
+
+## 1. Ámbito y reglas del producto
+
+1.1. pauta+ es una aplicación **móvil**, **mobile first**, de organización y seguimiento de medicación y suplementación personal. Finalidad exclusivamente organizativa y documental.
+
+1.2. Funcionalidades previstas en el ciclo de valor principal: registro de productos, configuración de pautas, recordatorios, confirmación u omisión de tomas, aplazamiento de avisos e historial. El detalle del MVP y de fases posteriores está en [README.md](../README.md).
+
+1.3. Existe un único rol funcional: **usuario particular autónomo**.
+
+1.4. La primera entrega del cliente está orientada a **Android**. **iOS** es plataforma de evolución. No se desarrolla aplicación de escritorio en esta fase.
+
+1.5. El MVP no incluye servidor propio, autenticación externa ni sincronización en la nube.
+
+1.6. Quedan **excluidos** del alcance inicial, salvo issue y aprobación explícitas: NestJS, PostgreSQL, Docker, Auth0, backend propio e Ionic.
+
+## 2. Stack aprobado y responsabilidades
+
+2.1. Solo se utilizan las tecnologías de esta sección y las que [ARCHITECTURE.md](ARCHITECTURE.md) detalla como parte del mismo stack. No se incorporan frameworks, librerías ni servicios adicionales sin justificación documentada y aprobación en el flujo del proyecto.
+
+2.2. Responsabilidades:
+
+| Tecnología | Responsabilidad |
+| --- | --- |
+| **Capacitor** | Empaquetado móvil y acceso a APIs nativas del dispositivo |
+| **React** | Pantallas y componentes de interfaz |
+| **TypeScript** | Lenguaje principal del código de aplicación |
+| **Vite** | Entorno de desarrollo y compilación web consumida por Capacitor |
+| **Node.js** | Runtime de herramientas de desarrollo (versión según [CONTRIBUTING.md](../CONTRIBUTING.md)) |
+| **Tailwind CSS** | Estilos y diseño adaptable |
+| **daisyUI** | Componentes visuales y temas sobre Tailwind CSS |
+| **Zustand** | Estado de la interfaz (no en dominio) |
+| **SQLite** | Persistencia local principal del modelo de negocio |
+| **@capacitor/local-notifications** | Programación y gestión de recordatorios locales |
+| **@capacitor/app** | Eventos del ciclo de vida de la aplicación |
+| **Vitest** | Pruebas automatizadas |
+| **Android Studio** | Compilación y pruebas del proyecto Android |
+
+2.3. Las versiones de dependencias deben ser **compatibles entre sí**. Se fijan en la inicialización del proyecto y quedan en el manifiesto y el archivo de bloqueo. Al añadir o actualizar dependencias del stack, se validan Capacitor, Vite, Tailwind, daisyUI y el plugin SQLite elegido según documentación vigente.
+
+2.4. **CIMA-AEMPS** es la fuente oficial prevista para consulta documental de medicamentos (véase §7). No sustituye ninguna tecnología del cliente.
+
+## 3. Principios de arquitectura
+
+3.1. El código de aplicación se organiza por **capas** bajo `src/`. El mapa de rutas, dependencias permitidas y convenciones están en [ARCHITECTURE.md](ARCHITECTURE.md).
+
+3.2. Reglas de dependencia:
+
+- **Dominio:** no depende de React, Zustand, SQLite, Capacitor ni servicios externos.
+- **Presentación:** no accede directamente a la base de datos ni implementa reglas de negocio.
+- **Infraestructura:** implementa los contratos definidos por las capas internas.
+
+3.3. La arquitectura debe ser **proporcional** al tamaño del proyecto; se evita la sobreingeniería.
+
+3.4. La interfaz no contiene reglas de negocio.
+
+## 4. Persistencia local
+
+4.1. **SQLite** es la base de datos principal en el cliente móvil. Medicamentos, suplementos, pautas y tomas se almacenan localmente y deben conservarse entre sesiones.
+
+4.2. La persistencia está separada de la lógica de negocio.
+
+4.3. Las modificaciones de pautas no deben alterar indebidamente el **historial** registrado.
+
+4.4. Se debe prevenir la **duplicidad** de registros en operaciones de escritura previstas.
+
+4.5. El entorno web de desarrollo podrá usar un **adaptador de almacenamiento alternativo** para desarrollo y pruebas; no sustituye SQLite en el producto móvil objetivo.
+
+## 5. Recordatorios y registro de tomas
+
+5.1. Los recordatorios son funcionalidad **fundamental**. Las notificaciones se programan **localmente**; la programación no requiere conexión a internet.
+
+5.2. Al cambiar pautas, deben **actualizarse** los recordatorios afectados y **evitarse** avisos duplicados. Deben contemplarse cambios de hora y zona horaria, permisos del sistema operativo y recuperación tras reinicios (validación por plataforma según [ARCHITECTURE.md](ARCHITECTURE.md)).
+
+5.3. No se garantiza la recepción de todos los recordatorios; depende de permisos, configuración y restricciones del dispositivo.
+
+5.4. Una notificación **no** equivale a una toma realizada. Solo una **acción explícita** del usuario registra una toma como realizada.
+
+5.5. Estados de una toma: **pendiente**, **realizada**, **omitida**, **no registrada**.
+
+5.6. El aplazamiento de un recordatorio no modifica por sí solo el estado de la toma.
+
+5.7. La aplicación no debe interpretar una toma no registrada como confirmación de incumplimiento del tratamiento.
+
+5.8. Antes del sistema completo de notificaciones debe existir una **prueba de concepto** contrastada en la plataforma acordada (véase [ARCHITECTURE.md](ARCHITECTURE.md)).
+
+## 6. Información farmacológica
+
+6.1. La información farmacológica mostrada debe proceder de **fuentes oficiales**; prospectos y fichas técnicas mantienen **identificada su procedencia**.
+
+6.2. La aplicación no modifica ni genera recomendaciones a partir de esa información.
+
+6.3. Los **suplementos** se registran manualmente.
+
+6.4. La consulta documental externa requiere conexión a internet cuando se accede a información fuera del dispositivo.
+
+6.5. La integración con **CIMA-AEMPS** pertenece a la **segunda fase** del producto (véase [README.md](../README.md)).
+
+## 7. Límites sanitarios
+
+7.1. pauta+ es herramienta de organización personal e información documental. **No** es producto sanitario de diagnóstico ni de prescripción.
+
+7.2. La aplicación **no debe**:
+
+- Realizar diagnósticos.
+- Recomendar medicamentos, suplementos o tratamientos.
+- Calcular, recomendar o modificar dosis.
+- Interpretar clínicamente síntomas.
+- Evaluar interacciones farmacológicas.
+- Establecer relaciones causales entre síntomas y medicamentos.
+- Indicar cómo compensar una toma olvidada.
+- Sustituir el criterio de un profesional sanitario.
+
+7.3. Las pautas las introduce el usuario conforme a indicaciones que haya recibido.
+
+7.4. La inteligencia artificial se usa como **herramienta de desarrollo**, no como funcionalidad clínica ni asistente sanitario dentro de la aplicación.
+
+## 8. Datos personales
+
+La privacidad y la seguridad se contemplan desde el diseño.
+
+- **Rol en el tratamiento:** pendiente de determinar formalmente antes de cualquier despliegue con usuarios reales.
+- **Interesados previstos:** usuarios adultos que gestionan su propia medicación o suplementación.
+- **Categorías especiales de datos:** información relacionada con la salud, medicación y síntomas; la suplementación puede revelar también información sanitaria.
+- **Persistencia:** almacenamiento local en el dispositivo durante el MVP.
+- **Minimización:** únicamente se recopilan los datos necesarios para las funcionalidades previstas.
+- **Datos de desarrollo:** se utilizan datos ficticios durante el bootcamp, las pruebas y las demostraciones.
+- **Secretos:** las credenciales y los archivos de entorno no se incorporan al repositorio.
+- **Registros técnicos:** no deben contener información sanitaria innecesaria.
+- **Notificaciones:** deben evitar la exposición innecesaria de información sensible.
+- **Estado de la DPIA:** pendiente de evaluar su necesidad antes de un despliegue con usuarios reales.
+
+No se enviarán datos personales a servicios externos sin una finalidad definida y una decisión documentada.
+
+## 9. Interfaz y experiencia de uso
+
+9.1. **Tailwind CSS** y **daisyUI** constituyen el sistema de diseño del proyecto.
+
+9.2. Reglas de interfaz:
+
+- Diseño prioritario para dispositivos móviles y interacción táctil.
+- Componentes reutilizables y navegación sencilla y coherente.
+- Información legible; el color no es el único medio para identificar estados.
+- El registro de una toma exige el menor número razonable de interacciones.
+- La aplicación mantiene identidad visual propia.
+
+9.3. Las decisiones visuales detalladas se documentan en la guía de estilo del proyecto cuando se establezca.
+
+## 10. Desarrollo y verificación
+
+10.1. El entorno principal de desarrollo acordado es **Windows** (requisitos y herramientas en [CONTRIBUTING.md](../CONTRIBUTING.md)).
+
+10.2. El **navegador** (Vite) sirve para desarrollar y comprobar interfaz y flujos funcionales. **Android Studio** y el emulador Android validan funcionalidades nativas. Los adaptadores o mocks del navegador deben diferenciarse de comportamiento nativo real.
+
+10.3. Pruebas en dispositivos físicos Android e iOS quedan pendientes hasta disponer de medios; no se documentan como garantizados comportamientos no contrastados en la plataforma usada.
+
+10.4. **Vitest** cubre pruebas automatizadas de dominio y casos de uso. Las reglas de negocio deben poder probarse sin dispositivo móvil, base de datos de producción ni API externa real.
+
+10.5. No se consideran comprobados comportamientos que no hayan sido probados según el plan de la tarea.
+
+## 11. Metodología de desarrollo
+
+11.1. El proyecto sigue **Spec-Driven Development (SDD)** y el orquestador **delivery-workflow** (paquete APM). **APM** gestiona dependencias de skills y herramientas de agentes.
+
+11.2. Reglas:
+
+- Las funcionalidades se especifican antes de implementarse (spec, plan, tasks y criterios de aceptación en la issue).
+- **Simple mode:** rama de integración `staging`, rama de release `main`, **una tarea a la vez**.
+- Los cambios se integran mediante pull requests revisados.
+- Las pruebas y comprobaciones deben corresponderse con los criterios de aceptación.
+- La documentación versionada se mantiene alineada con el código.
+- Los documentos versionados y los comentarios del código no incluyen referencias innecesarias a números de issues o pull requests.
+
+11.3. El flujo operativo, requisitos locales y convenciones de commits están en [CONTRIBUTING.md](../CONTRIBUTING.md).
+
+## 12. Agentes de inteligencia artificial
+
+12.1. Los agentes deben respetar esta constitución, [ARCHITECTURE.md](ARCHITECTURE.md) y las especificaciones aprobadas en cada issue.
+
+12.2. Obligaciones:
+
+- No ampliar el alcance del producto sin autorización documentada.
+- No incorporar tecnologías fuera del stack aprobado sin justificación y aprobación.
+- No modificar ni eludir las restricciones sanitarias (§7).
+- No dar por ejecutadas pruebas no realizadas.
+- No alterar decisiones aprobadas sin documentar el cambio en el repositorio.
+
+12.3. Comandos, forge, ramas e idioma: [AGENTS.md](../AGENTS.md).
+
+## 13. Gobierno de la constitución
+
+13.1. Esta constitución es la referencia normativa del proyecto. Specs, planes e implementaciones deben ser coherentes con ella.
+
+13.2. Modificar principios o decisiones aquí recogidas requiere aprobación de la responsable del proyecto y registro en el historial del repositorio.
+
+13.3. Ante contradicción entre documentos, se resuelve la inconsistencia **antes** de implementar la funcionalidad afectada. En caso de duda sobre alcance funcional, prevalece [README.md](../README.md) para el producto y esta constitución para normas y restricciones.
+
+## 14. Documentación relacionada
+
+| Documento | Contenido |
+| --- | --- |
+| [README.md](../README.md) | Presentación, visión, MVP, stack resumido |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Capas, rutas, recordatorios técnicos, decisiones |
+| [CONTRIBUTING.md](../CONTRIBUTING.md) | SDD, delivery-workflow, simple mode, entorno |
+| [AGENTS.md](../AGENTS.md) | Instrucciones para agentes de IA |
