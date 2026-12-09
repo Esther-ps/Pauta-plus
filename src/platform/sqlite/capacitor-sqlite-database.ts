@@ -10,13 +10,18 @@ export type CapacitorSqliteHandle = {
 
 export async function openCapacitorSqlite(): Promise<CapacitorSqliteHandle> {
   const sqlite = new SQLiteConnection(CapacitorSQLite);
-  const connection = await sqlite.createConnection(
-    PAUTA_DB_NAME,
-    false,
-    'no-encryption',
-    1,
-    false,
-  );
+  let connection;
+  try {
+    connection = await sqlite.createConnection(
+      PAUTA_DB_NAME,
+      false,
+      'no-encryption',
+      1,
+      false,
+    );
+  } catch {
+    connection = await sqlite.retrieveConnection(PAUTA_DB_NAME, false);
+  }
   await connection.open();
 
   const executor: SqliteExecutor = {
