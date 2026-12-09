@@ -7,6 +7,7 @@ description: APM project for Pauta-plus
 # Accepted values: agent-skills, antigravity, claude, codex, copilot, cursor, gemini, grok-bot, grok-build, hermes, kiro, opencode, windsurf
 targets:
   - cursor
+  - codex
 dependencies:
   apm:
     - venturars/delivery-workflow
