@@ -1,0 +1,1 @@
+export type CapacitorHostPlatform = 'android' | 'web' | 'ios';

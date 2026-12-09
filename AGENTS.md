@@ -9,13 +9,15 @@ Normas del proyecto, stack aprobado, límites sanitarios y datos personales: [do
 - [README.md](README.md): presentación del producto, MVP, stack Capacitor/React/Tailwind y enlaces de inicio.
 - [docs/CONSTITUTION.md](docs/CONSTITUTION.md): constitución normativa, stack, restricciones y datos personales (RGPD).
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): mapa de capas, rutas bajo `src/` y decisiones técnicas estables.
+- [docs/STYLE.md](docs/STYLE.md): tema daisyUI, paleta e identidad visual.
 - [CONTRIBUTING.md](CONTRIBUTING.md): metodología SDD, delivery-workflow, simple mode y requisitos del entorno.
 
 ## Comandos
 
-- `apm install` — instala o actualiza skills del paquete delivery-workflow (desde `apm.yml`).
-- `apm update` — actualiza dependencias APM según lockfile.
-- Comandos de la aplicación (cuando exista `package.json`): los del manifiesto — típicamente `npm run dev` (navegador), `npm run build`, `npm test` (Vitest), `npx cap sync`, ejecución en emulador Android vía Capacitor. Validar versiones de Capacitor, Vite, Tailwind y daisyUI al añadir dependencias.
+Tabla completa del cliente en [README.md — Comandos](README.md#comandos).
+
+- **APM:** `apm install`, `apm update` (skills delivery-workflow desde `apm.yml`).
+- **Cliente (pnpm):** `pnpm install --frozen-lockfile`, `pnpm run dev`, `pnpm run build`, `pnpm test`, `pnpm run check:boundaries`, `pnpm audit`, `pnpm run cap:sync`. Android Studio para ejecutar `android/`. No añadir dependencias del stack sin validar compatibilidad.
 
 Comprueba el entorno con la skill `check-status` del paquete (rama, modo simple, token, Node 24+).
 

@@ -1,0 +1,5 @@
+export const APP_NAME = 'pauta+';
+export const APP_TAGLINE = 'Tu medicación y suplementación, bajo control';
+
+export const SCHEDULE_PROBE_ACTION_LABEL = 'Programar notificación de prueba';
+export const CANCEL_PROBE_ACTION_LABEL = 'Cancelar notificación de prueba';

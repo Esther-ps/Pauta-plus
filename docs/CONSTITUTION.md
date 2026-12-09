@@ -148,7 +148,7 @@ No se enviarán datos personales a servicios externos sin una finalidad definida
 - El registro de una toma exige el menor número razonable de interacciones.
 - La aplicación mantiene identidad visual propia.
 
-9.3. Las decisiones visuales detalladas se documentan en la guía de estilo del proyecto cuando se establezca.
+9.3. Las decisiones visuales detalladas están en [STYLE.md](STYLE.md) (tema daisyUI `pauta`, paleta sanitaria y reglas de uso).
 
 ## 10. Desarrollo y verificación
 
