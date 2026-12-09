@@ -4,7 +4,7 @@ Cliente **React + Vite + Capacitor + Tailwind CSS + daisyUI** en este repositori
 
 | Carpeta | Capa |
 | --- | --- |
-| `presentation/` | UI React, estilos Tailwind/daisyUI |
+| `presentation/` | UI React, estilos Tailwind/daisyUI; tema en `presentation/theme/` |
 | `application/` | Casos de uso |
 | `domain/` | Reglas y entidades |
 | `infrastructure/` | SQLite, notificaciones, CIMA |

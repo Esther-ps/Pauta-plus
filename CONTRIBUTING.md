@@ -32,7 +32,7 @@ En `.delivery-workflow.yml` el modo es **simple**: una persona, **una tarea a la
 
 ### Requisitos locales
 
-- Git, Node **24+**, **[pnpm](https://pnpm.io/installation)**, [GitHub CLI](https://cli.github.com) (`gh`).
+- Git, Node **24+**, **[pnpm](https://pnpm.io/installation)** (versión indicada en `packageManager` de `package.json`), [GitHub CLI](https://cli.github.com) (`gh`). No uses `npm install` en el cliente: `pnpm install --frozen-lockfile` en CI y tras clonar.
 - Para la app móvil: el cliente ya se arranca con los comandos del [README.md](README.md) (`pnpm run dev`, `pnpm run build`, `pnpm exec cap sync`). [Android Studio](https://developer.android.com/studio) con **emulador Android** valida el PoC de notificaciones locales; desarrollo diario en **navegador** con Vite. Dispositivo físico e iOS quedan para cuando haya medios (véase `docs/ARCHITECTURE.md`).
 - [APM](https://github.com/microsoft/apm): tras clonar, en la raíz del proyecto:
 

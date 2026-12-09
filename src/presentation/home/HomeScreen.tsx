@@ -57,42 +57,55 @@ export function HomeScreen({ onScheduleProbe, onCancelProbe }: HomeScreenProps) 
   }
 
   const feedback = statusMessage(status, errorCode);
+  const feedbackTone =
+    status === 'failed' ? 'error' : status === 'scheduled' || status === 'cancelled' ? 'success' : 'neutral';
+  const feedbackClass =
+    feedbackTone === 'error'
+      ? 'text-error'
+      : feedbackTone === 'success'
+        ? 'text-success'
+        : 'text-base-content/80';
 
   return (
     <main className="min-h-dvh bg-base-200 flex flex-col items-center justify-center p-6">
-      <div className="w-full max-w-md space-y-6 text-center">
-        <header className="space-y-2">
-          <h1 className="text-4xl font-bold text-primary">{APP_NAME}</h1>
-          <p className="text-lg text-base-content/80">{APP_TAGLINE}</p>
-        </header>
+      <article className="card w-full max-w-md bg-base-100 shadow-sm border border-base-300">
+        <div className="card-body items-center space-y-6 text-center">
+          <header className="space-y-2">
+            <h1 className="card-title text-4xl font-bold text-primary justify-center">{APP_NAME}</h1>
+            <p className="text-lg text-base-content">{APP_TAGLINE}</p>
+          </header>
 
-        <section className="flex flex-col gap-3" aria-label="Prueba de notificación">
-          <button
-            type="button"
-            className="btn btn-primary"
-            disabled={actionInFlight}
-            aria-busy={actionInFlight}
-            onClick={() => void runProbeAction(onScheduleProbe, setScheduled)}
-          >
-            {SCHEDULE_PROBE_ACTION_LABEL}
-          </button>
-          <button
-            type="button"
-            className="btn btn-outline"
-            disabled={actionInFlight}
-            aria-busy={actionInFlight}
-            onClick={() => void runProbeAction(onCancelProbe, setCancelled)}
-          >
-            {CANCEL_PROBE_ACTION_LABEL}
-          </button>
-        </section>
+          <section className="flex w-full flex-col gap-3" aria-label="Prueba de notificación">
+            <button
+              type="button"
+              className="btn btn-primary w-full"
+              disabled={actionInFlight}
+              aria-busy={actionInFlight}
+              onClick={() => void runProbeAction(onScheduleProbe, setScheduled)}
+            >
+              {SCHEDULE_PROBE_ACTION_LABEL}
+            </button>
+            <button
+              type="button"
+              className="btn btn-outline btn-secondary w-full"
+              disabled={actionInFlight}
+              aria-busy={actionInFlight}
+              onClick={() => void runProbeAction(onCancelProbe, setCancelled)}
+            >
+              {CANCEL_PROBE_ACTION_LABEL}
+            </button>
+          </section>
 
-        {feedback ? (
-          <p className="text-sm text-base-content/70" role="status">
-            {feedback}
-          </p>
-        ) : null}
-      </div>
+          {feedback ? (
+            <p
+              className={`text-sm ${feedbackClass}`}
+              role={feedbackTone === 'error' ? 'alert' : 'status'}
+            >
+              {feedback}
+            </p>
+          ) : null}
+        </div>
+      </article>
     </main>
   );
 }

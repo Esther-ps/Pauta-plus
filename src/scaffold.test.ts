@@ -1,7 +1,14 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 describe('scaffold environment', () => {
+  it('obliga pnpm como gestor con lockfile reproducible', () => {
+    expect(readFileSync('.npmrc', 'utf8')).toContain('package-manager-strict=true');
+    expect(readFileSync('package.json', 'utf8')).toMatch(/"packageManager": "pnpm@/);
+    expect(existsSync('pnpm-lock.yaml')).toBe(true);
+    expect(existsSync('package-lock.json')).toBe(false);
+  });
+
   it('ignora node_modules, dist y local.properties en git', () => {
     const gitignore = readFileSync('.gitignore', 'utf8');
     expect(gitignore).toMatch(/node_modules/);

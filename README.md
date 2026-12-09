@@ -62,6 +62,7 @@ Quedan **fuera** del alcance inicial: NestJS, PostgreSQL, Docker, Auth0, backend
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Flujo de trabajo, delivery-workflow, simple mode |
 | [docs/CONSTITUTION.md](docs/CONSTITUTION.md) | Normas del proyecto, stack aprobado, límites sanitarios y datos personales |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Mapa de capas, recordatorios técnicos y decisiones de implementación |
+| [docs/STYLE.md](docs/STYLE.md) | Tema daisyUI `pauta`, paleta e identidad visual |
 | [AGENTS.md](AGENTS.md) | Instrucciones para agentes de IA |
 
 ## Empezar (desarrollo)
@@ -98,10 +99,12 @@ pnpm run check:boundaries
 
 ```bash
 pnpm run build
-pnpm exec cap sync android
+pnpm run cap:sync
 ```
 
-`pnpm exec cap sync` copia `dist/` al proyecto nativo e instala plugins. Ejecútalo tras cada `pnpm run build` antes de compilar en Android Studio.
+`pnpm run cap:sync` (o `pnpm exec cap sync android`) copia `dist/` al proyecto nativo e instala plugins. Ejecútalo tras cada `pnpm run build` antes de compilar en Android Studio.
+
+**pnpm y plugins nativos:** Capacitor, Android y futuros plugins (p. ej. SQLite de comunidad) se instalan con `pnpm add` y sincronizan con el mismo flujo; las versiones quedan en `pnpm-lock.yaml`. Override de seguridad `tar@8.0.2` en `pnpm-workspace.yaml` (CLI de Capacitor).
 
 ### Android Studio (emulador)
 

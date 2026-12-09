@@ -10,9 +10,10 @@ Estas rutas son la referencia válida para ubicar archivos. El stack del cliente
 | --- | --- | --- |
 | Cliente UI | React + TypeScript + Tailwind CSS + daisyUI | Componentes y páginas en `src/presentation/`; sin lógica de negocio |
 | Build / dev server | Vite | `pnpm run dev` para pruebas en **navegador**; build hacia carpeta web de Capacitor (`dist` o la que fije el scaffold) |
-| Nativo | Capacitor (`android/`; `ios/` más adelante) | `npx cap sync` tras build; pruebas nativas en **emulador Android** en esta fase |
+| Gestor del cliente | pnpm | Versión en `packageManager`; lockfile `pnpm-lock.yaml`; `.npmrc` con `package-manager-strict` |
+| Nativo | Capacitor (`android/`; `ios/` más adelante) | `pnpm run cap:sync` tras build; pruebas nativas en **emulador Android** en esta fase |
 | Estado | Zustand | Stores de UI o capa acordada por tarea; dominio sin Zustand |
-| Estilos | Tailwind + daisyUI | `@tailwindcss/vite` en `vite.config.ts`; `@import "tailwindcss"` y `@plugin "daisyui"` en `src/index.css`; tema mobile first |
+| Estilos | Tailwind + daisyUI | Tema `pauta` en `src/presentation/theme/pauta-daisyui.css`; guía [STYLE.md](STYLE.md); mobile first |
 | Persistencia | SQLite | Plugin de comunidad (p. ej. `@capacitor-community/sqlite`); no usar Preferences para el modelo principal |
 | Recordatorios | `@capacitor/local-notifications` | PoC en emulador Android antes del sistema completo; físico e iOS cuando haya medios |
 | Ciclo de vida | `@capacitor/app` | Reconciliar schedules al volver al primer plano |
@@ -59,7 +60,8 @@ Estas rutas son la referencia válida para ubicar archivos. El stack del cliente
 | Raíz de composición | `src/main.tsx` | Montaje React, proveedores, import de estilos globales Tailwind |
 | Pruebas | `src/**/*.test.ts`, `src/**/*.spec.ts` | Vitest |
 | Proyectos nativos | `android/**` | Gradle Capacitor; permisos de notificación y alarmas |
-| Estilos globales | `src/index.css` | `@import "tailwindcss"` y `@plugin "daisyui"` |
+| Estilos globales | `src/index.css` | Importa Tailwind y el tema `pauta` |
+| Identidad visual | `src/presentation/theme/` | Tokens de marca centralizados (daisyUI) |
 
 ## Módulos
 
@@ -140,3 +142,5 @@ Funciones async. Reciben sus dependencias en un argumento y devuelven `Promise<R
 | 2026-12-09 | R-PAR-08 | Casos de uso como funciones | Intensidad proporcional al cliente |
 | 2026-12-09 | — | Tailwind por plugin de Vite | Instalación vigente de Tailwind y daisyUI |
 | 2026-12-09 | — | Fronteras con dependency-cruiser | El scaffold fija la herramienta y el comando |
+| 2026-12-09 | — | pnpm + override `tar` 8.0.2 | Instalaciones reproducibles; auditoría sin hallazgos en `tar` |
+| 2026-12-09 | — | Tema daisyUI `pauta` | Identidad sanitaria; modo claro fijo; ver [STYLE.md](STYLE.md) |
