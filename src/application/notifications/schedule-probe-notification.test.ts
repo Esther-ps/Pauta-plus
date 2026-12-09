@@ -6,8 +6,12 @@ import { scheduleProbeNotification } from './schedule-probe-notification.js';
 
 function createFakeScheduler(
   overrides: Partial<NotificationScheduler> = {},
-): NotificationScheduler & { scheduled: NotificationScheduler['schedule'] extends (input: infer I) => Promise<void> ? I[] : never } {
+): NotificationScheduler & {
+  scheduled: Array<{ id: number; title: string; body: string; at: Date }>;
+  cancelled: number[];
+} {
   const scheduled: Array<{ id: number; title: string; body: string; at: Date }> = [];
+  const cancelled: number[] = [];
 
   const scheduler: NotificationScheduler = {
     platform: () => 'android',
@@ -17,6 +21,7 @@ function createFakeScheduler(
     },
     pendingIds: async () => scheduled.map((item) => item.id),
     cancel: async (id) => {
+      cancelled.push(id);
       const index = scheduled.findIndex((item) => item.id === id);
       if (index >= 0) {
         scheduled.splice(index, 1);
@@ -25,7 +30,7 @@ function createFakeScheduler(
     ...overrides,
   };
 
-  return Object.assign(scheduler, { scheduled });
+  return Object.assign(scheduler, { scheduled, cancelled });
 }
 
 describe('scheduleProbeNotification', () => {
@@ -48,14 +53,14 @@ describe('scheduleProbeNotification', () => {
     });
   });
 
-  it('repite el mismo identificador', async () => {
+  it('sustituye la programación anterior cancelando la pendiente', async () => {
     const notifications = createFakeScheduler();
     await scheduleProbeNotification({ notifications, clock: () => fixedNow });
     const second = await scheduleProbeNotification({ notifications, clock: () => fixedNow });
 
     expect(second.ok).toBe(true);
-    expect(notifications.scheduled).toHaveLength(2);
-    expect(notifications.scheduled.every((item) => item.id === PROBE_NOTIFICATION_ID)).toBe(true);
+    expect(notifications.scheduled).toHaveLength(1);
+    expect(notifications.cancelled).toEqual([PROBE_NOTIFICATION_ID]);
   });
 
   it('no programa si el permiso está denegado', async () => {
@@ -75,6 +80,24 @@ describe('scheduleProbeNotification', () => {
     expect(notifications.scheduled).toHaveLength(0);
   });
 
+  it('devuelve fallo técnico si requestPermission falla', async () => {
+    const notifications = createFakeScheduler({
+      requestPermission: async () => {
+        throw new Error('permission failed');
+      },
+    });
+    const result = await scheduleProbeNotification({
+      notifications,
+      clock: () => fixedNow,
+    });
+
+    expect(result).toEqual({
+      ok: false,
+      kind: 'TECHNICAL',
+      code: 'technical.unexpected',
+    });
+  });
+
   it('no programa fuera de Android', async () => {
     const notifications = createFakeScheduler({
       platform: () => 'web',
@@ -91,7 +114,7 @@ describe('scheduleProbeNotification', () => {
     });
   });
 
-  it('devuelve un fallo técnico sin causa', async () => {
+  it('devuelve un fallo técnico si schedule falla', async () => {
     const notifications = createFakeScheduler({
       schedule: async () => {
         throw new Error('plugin failure');

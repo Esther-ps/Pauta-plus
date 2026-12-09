@@ -9,7 +9,7 @@ Estas rutas son la referencia válida para ubicar archivos. El stack del cliente
 | Capa del producto | Tecnología | Notas |
 | --- | --- | --- |
 | Cliente UI | React + TypeScript + Tailwind CSS + daisyUI | Componentes y páginas en `src/presentation/`; sin lógica de negocio |
-| Build / dev server | Vite | `npm run dev` para pruebas en **navegador**; build hacia carpeta web de Capacitor (`dist` o la que fije el scaffold) |
+| Build / dev server | Vite | `pnpm run dev` para pruebas en **navegador**; build hacia carpeta web de Capacitor (`dist` o la que fije el scaffold) |
 | Nativo | Capacitor (`android/`; `ios/` más adelante) | `npx cap sync` tras build; pruebas nativas en **emulador Android** en esta fase |
 | Estado | Zustand | Stores de UI o capa acordada por tarea; dominio sin Zustand |
 | Estilos | Tailwind + daisyUI | `@tailwindcss/vite` en `vite.config.ts`; `@import "tailwindcss"` y `@plugin "daisyui"` en `src/index.css`; tema mobile first |
@@ -126,7 +126,7 @@ Funciones async. Reciben sus dependencias en un argumento y devuelven `Promise<R
 ## Verificación de fronteras
 
 - **Herramienta:** dependency-cruiser.
-- **Comando:** `npm run check:boundaries`.
+- **Comando:** `pnpm run check:boundaries`.
 
 ## Excepciones y decisiones
 

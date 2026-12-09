@@ -39,4 +39,18 @@ describe('cancelProbeNotification', () => {
       code: 'notification.missing',
     });
   });
+
+  it('devuelve fallo técnico si pendingIds falla', async () => {
+    const notifications = createFakeScheduler([PROBE_NOTIFICATION_ID]);
+    notifications.pendingIds = async () => {
+      throw new Error('pending failed');
+    };
+    const result = await cancelProbeNotification({ notifications });
+
+    expect(result).toEqual({
+      ok: false,
+      kind: 'TECHNICAL',
+      code: 'technical.unexpected',
+    });
+  });
 });

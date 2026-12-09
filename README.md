@@ -66,14 +66,14 @@ Quedan **fuera** del alcance inicial: NestJS, PostgreSQL, Docker, Auth0, backend
 
 ## Empezar (desarrollo)
 
-Requisitos en Windows: **Node.js 24+**, [Git for Windows](https://git-scm.com/download/win) (scripts del flujo en Bash), y para Android **[Android Studio](https://developer.android.com/studio)** con SDK y al menos un **AVD** (emulador). Las versiones exactas del cliente están en `package-lock.json`.
+Requisitos en Windows: **Node.js 24+**, **[pnpm](https://pnpm.io/installation)** (gestor del cliente), [Git for Windows](https://git-scm.com/download/win) (scripts del flujo en Bash), y para Android **[Android Studio](https://developer.android.com/studio)** con SDK y al menos un **AVD** (emulador). Las versiones exactas del cliente están en `pnpm-lock.yaml`.
 
 ### Instalación
 
 ```bash
 git clone https://github.com/Esther-ps/Pauta-plus.git
 cd Pauta-plus
-npm ci
+pnpm install --frozen-lockfile
 apm install   # opcional: skills de agentes (requiere APM)
 ```
 
@@ -82,7 +82,7 @@ Copia `.env.example` → `.env` y define `FORGE_TOKEN` si vas a usar delivery-wo
 ### Navegador (Vite)
 
 ```bash
-npm run dev
+pnpm run dev
 ```
 
 Abre la URL que imprime la terminal (por defecto `http://localhost:5173`). Verás la pantalla inicial con **pauta+** y el lema del producto. En el navegador, los botones de notificación de prueba muestran que la función solo está disponible en Android.
@@ -90,18 +90,18 @@ Abre la URL que imprime la terminal (por defecto `http://localhost:5173`). Verá
 ### Pruebas y fronteras de capas
 
 ```bash
-npm test
-npm run check:boundaries
+pnpm test
+pnpm run check:boundaries
 ```
 
 ### Build web y sincronización Capacitor
 
 ```bash
-npm run build
-npx cap sync android
+pnpm run build
+pnpm exec cap sync android
 ```
 
-`npx cap sync` copia `dist/` al proyecto nativo e instala plugins. Ejecútalo tras cada `npm run build` antes de compilar en Android Studio.
+`pnpm exec cap sync` copia `dist/` al proyecto nativo e instala plugins. Ejecútalo tras cada `pnpm run build` antes de compilar en Android Studio.
 
 ### Android Studio (emulador)
 
@@ -118,7 +118,7 @@ En el emulador, concede **notificaciones** cuando la app lo pida. En Android 12+
 
 | Qué | Acción |
 | --- | --- |
-| Node | Instalar Node 24+; comprobar con `node -v`. |
+| Node y pnpm | Instalar Node 24+ y pnpm; comprobar con `node -v` y `pnpm -v`. |
 | Android SDK | Instalar con Android Studio; aceptar licencias del SDK. |
 | `JAVA_HOME` | Suele resolverlo Android Studio con su JDK embebido; Gradle lo usa al abrir `android/`. |
 | Emulador | Crear un AVD; habilitar aceleración de hardware (HAXM/WHPX) si el asistente lo pide. |

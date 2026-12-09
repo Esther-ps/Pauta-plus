@@ -28,26 +28,32 @@ function statusMessage(status: ReturnType<typeof useProbeUiStore.getState>['stat
 export function HomeScreen({ onScheduleProbe, onCancelProbe }: HomeScreenProps) {
   const status = useProbeUiStore((state) => state.status);
   const errorCode = useProbeUiStore((state) => state.errorCode);
+  const actionInFlight = useProbeUiStore((state) => state.actionInFlight);
   const setScheduled = useProbeUiStore((state) => state.setScheduled);
   const setCancelled = useProbeUiStore((state) => state.setCancelled);
   const setFailed = useProbeUiStore((state) => state.setFailed);
+  const beginOperation = useProbeUiStore((state) => state.beginOperation);
+  const endOperation = useProbeUiStore((state) => state.endOperation);
 
-  async function handleSchedule(): Promise<void> {
-    const result = await onScheduleProbe();
-    if (result.ok) {
-      setScheduled();
+  async function runProbeAction(
+    action: ProbeAction,
+    onSuccess: (generation: number) => void,
+  ): Promise<void> {
+    const generation = beginOperation();
+    if (generation === null) {
       return;
     }
-    setFailed(result.code);
-  }
 
-  async function handleCancel(): Promise<void> {
-    const result = await onCancelProbe();
-    if (result.ok) {
-      setCancelled();
-      return;
+    try {
+      const result = await action();
+      if (result.ok) {
+        onSuccess(generation);
+        return;
+      }
+      setFailed(generation, result.code);
+    } finally {
+      endOperation(generation);
     }
-    setFailed(result.code);
   }
 
   const feedback = statusMessage(status, errorCode);
@@ -61,10 +67,22 @@ export function HomeScreen({ onScheduleProbe, onCancelProbe }: HomeScreenProps) 
         </header>
 
         <section className="flex flex-col gap-3" aria-label="Prueba de notificación">
-          <button type="button" className="btn btn-primary" onClick={() => void handleSchedule()}>
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={actionInFlight}
+            aria-busy={actionInFlight}
+            onClick={() => void runProbeAction(onScheduleProbe, setScheduled)}
+          >
             {SCHEDULE_PROBE_ACTION_LABEL}
           </button>
-          <button type="button" className="btn btn-outline" onClick={() => void handleCancel()}>
+          <button
+            type="button"
+            className="btn btn-outline"
+            disabled={actionInFlight}
+            aria-busy={actionInFlight}
+            onClick={() => void runProbeAction(onCancelProbe, setCancelled)}
+          >
             {CANCEL_PROBE_ACTION_LABEL}
           </button>
         </section>

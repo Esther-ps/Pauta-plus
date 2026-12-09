@@ -11,4 +11,4 @@ Cliente **React + Vite + Capacitor + Tailwind CSS + daisyUI** en este repositori
 | `shared/` | Utilidades sin negocio |
 | `platform/` | Envoltorios Capacitor |
 
-Proyecto nativo Android en `android/` tras `npx cap add android`.
+Proyecto nativo Android en `android/` tras `pnpm exec cap add android`.

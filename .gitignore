@@ -10,6 +10,7 @@ apm_modules/
 .cycle-guard/
 
 node_modules/
+package-lock.json
 dist/
 
 # Capacitor / Android local

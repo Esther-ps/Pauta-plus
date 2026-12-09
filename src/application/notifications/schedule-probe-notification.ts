@@ -3,14 +3,12 @@ import {
   notificationUnavailable,
 } from '../../domain/errors/catalog.js';
 import { PROBE_NOTIFICATION_ID } from '../../domain/notifications/probe-notification.js';
-import type { NotificationScheduler } from '../../domain/notifications/notification-scheduler.js';
+import type { ScheduleProbeNotificationDeps } from './schedule-probe-notification-deps.js';
 import { technicalUnexpected, type Result } from '../result.js';
 import { PROBE_NOTIFICATION_BODY, PROBE_NOTIFICATION_TITLE } from './probe-content.js';
+import { clearProbeNotificationIfPending } from './probe-notification-guard.js';
 
-export type ScheduleProbeNotificationDeps = {
-  notifications: NotificationScheduler;
-  clock: () => Date;
-};
+export type { ScheduleProbeNotificationDeps } from './schedule-probe-notification-deps.js';
 
 export type ScheduleProbeNotificationResult = {
   id: number;
@@ -25,9 +23,20 @@ export async function scheduleProbeNotification(
     return { ok: false, ...notificationUnavailable() };
   }
 
-  const permission = await deps.notifications.requestPermission();
+  let permission;
+  try {
+    permission = await deps.notifications.requestPermission();
+  } catch {
+    return technicalUnexpected();
+  }
+
   if (permission !== 'granted') {
     return { ok: false, ...notificationPermissionDenied() };
+  }
+
+  const cleared = await clearProbeNotificationIfPending(deps.notifications);
+  if (!cleared.ok) {
+    return cleared;
   }
 
   const at = new Date(deps.clock().getTime() + DELAY_MS);

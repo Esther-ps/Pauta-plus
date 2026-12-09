@@ -19,7 +19,7 @@ module.exports = {
       name: 'presentation-layers',
       severity: 'error',
       from: { path: '^src/presentation' },
-      to: { path: '^src/(domain|infrastructure)' },
+      to: { path: '^src/(domain|infrastructure|platform)' },
     },
     {
       name: 'infrastructure-layers',

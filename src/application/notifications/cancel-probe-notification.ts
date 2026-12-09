@@ -14,7 +14,13 @@ export type CancelProbeNotificationResult = {
 export async function cancelProbeNotification(
   deps: CancelProbeNotificationDeps,
 ): Promise<Result<CancelProbeNotificationResult>> {
-  const pending = await deps.notifications.pendingIds();
+  let pending: number[];
+  try {
+    pending = await deps.notifications.pendingIds();
+  } catch {
+    return technicalUnexpected();
+  }
+
   if (!pending.includes(PROBE_NOTIFICATION_ID)) {
     return { ok: false, ...notificationMissing() };
   }

@@ -32,8 +32,8 @@ En `.delivery-workflow.yml` el modo es **simple**: una persona, **una tarea a la
 
 ### Requisitos locales
 
-- Git, Node **24+**, [GitHub CLI](https://cli.github.com) (`gh`).
-- Para la app móvil: el cliente ya se arranca con los comandos del [README.md](README.md) (`npm run dev`, `npm run build`, `npx cap sync`). [Android Studio](https://developer.android.com/studio) con **emulador Android** valida el PoC de notificaciones locales; desarrollo diario en **navegador** con Vite. Dispositivo físico e iOS quedan para cuando haya medios (véase `docs/ARCHITECTURE.md`).
+- Git, Node **24+**, **[pnpm](https://pnpm.io/installation)**, [GitHub CLI](https://cli.github.com) (`gh`).
+- Para la app móvil: el cliente ya se arranca con los comandos del [README.md](README.md) (`pnpm run dev`, `pnpm run build`, `pnpm exec cap sync`). [Android Studio](https://developer.android.com/studio) con **emulador Android** valida el PoC de notificaciones locales; desarrollo diario en **navegador** con Vite. Dispositivo físico e iOS quedan para cuando haya medios (véase `docs/ARCHITECTURE.md`).
 - [APM](https://github.com/microsoft/apm): tras clonar, en la raíz del proyecto:
 
   ```bash

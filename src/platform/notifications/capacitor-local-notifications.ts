@@ -1,10 +1,8 @@
 import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
-import type { NotificationPlatform } from '../../domain/notifications/notification-scheduler.js';
+import type { CapacitorHostPlatform } from './capacitor-host-platform.js';
 
-export type CapacitorNotificationPlatform = NotificationPlatform;
-
-export function readCapacitorPlatform(): CapacitorNotificationPlatform {
+export function readCapacitorPlatform(): CapacitorHostPlatform {
   const platform = Capacitor.getPlatform();
   if (platform === 'android' || platform === 'ios' || platform === 'web') {
     return platform;
