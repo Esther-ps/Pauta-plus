@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  consentRequired,
   notificationMissing,
   notificationPermissionDenied,
   notificationUnavailable,
+  productNameMissing,
+  productNotFound,
 } from './catalog.js';
 import { PROBE_NOTIFICATION_ID } from '../notifications/probe-notification.js';
 
@@ -24,5 +27,20 @@ describe('notification error catalog', () => {
 
   it('fija el identificador de la prueba en 1', () => {
     expect(PROBE_NOTIFICATION_ID).toBe(1);
+  });
+
+  it('expone los códigos de producto y consentimiento', () => {
+    expect(productNameMissing()).toEqual({
+      kind: 'VALIDATION',
+      code: 'product.name_missing',
+    });
+    expect(productNotFound()).toEqual({
+      kind: 'NOT_FOUND',
+      code: 'product.not_found',
+    });
+    expect(consentRequired()).toEqual({
+      kind: 'CONFLICT',
+      code: 'consent.required',
+    });
   });
 });

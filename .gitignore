@@ -5,6 +5,7 @@ apm_modules/
 .apm-local/
 .agents/
 .cursor/
+.codex/
 
 # Guardia del ciclo: estado local de cada sesión
 .cycle-guard/

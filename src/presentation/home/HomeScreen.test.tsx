@@ -18,4 +18,16 @@ describe('HomeScreen', () => {
     expect(html).not.toMatch(/<input\b/);
     expect(html).not.toMatch(/<textarea\b/);
   });
+
+  it('muestra la acción de productos cuando se proporciona el callback', () => {
+    const html = renderToStaticMarkup(
+      <HomeScreen
+        onScheduleProbe={noopAction}
+        onCancelProbe={noopAction}
+        onOpenProducts={() => undefined}
+      />,
+    );
+
+    expect(html).toContain('Medicamentos y suplementos');
+  });
 });

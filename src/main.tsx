@@ -1,23 +1,52 @@
-import { StrictMode } from 'react';
+import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { cancelProbeNotification } from './application/notifications/cancel-probe-notification.js';
-import { scheduleProbeNotification } from './application/notifications/schedule-probe-notification.js';
-import { createCapacitorNotificationScheduler } from './infrastructure/notifications/capacitor-notification-scheduler.js';
-import { HomeScreen } from './presentation/home/HomeScreen.js';
+import { createAppRootProps, openAppPersistence } from './app-bootstrap.js';
+import type { AppRootProps } from './presentation/app/AppRoot.js';
+import { AppRoot } from './presentation/app/AppRoot.js';
 import './index.css';
 
-const notifications = createCapacitorNotificationScheduler();
+function BootstrapGate() {
+  const [props, setProps] = useState<AppRootProps | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        const persistence = await openAppPersistence();
+        setProps(createAppRootProps(persistence));
+      } catch (error: unknown) {
+        console.error('Failed to open local database', error);
+        setFailed(true);
+      }
+    })();
+  }, []);
+
+  if (failed) {
+    return (
+      <main className="min-h-dvh bg-base-200 flex items-center justify-center p-6">
+        <p className="text-error text-center" role="alert">
+          No se pudo abrir el almacén local. Recarga la página o prueba en el emulador Android.
+        </p>
+      </main>
+    );
+  }
+
+  if (!props) {
+    return (
+      <main className="min-h-dvh bg-base-200 flex items-center justify-center p-6">
+        <p className="text-base-content/80">Cargando…</p>
+      </main>
+    );
+  }
+
+  return <AppRoot {...props} />;
+}
 
 const rootElement = document.getElementById('root');
 if (rootElement) {
   createRoot(rootElement).render(
     <StrictMode>
-      <HomeScreen
-        onScheduleProbe={() =>
-          scheduleProbeNotification({ notifications, clock: () => new Date() })
-        }
-        onCancelProbe={() => cancelProbeNotification({ notifications })}
-      />
+      <BootstrapGate />
     </StrictMode>,
   );
 }

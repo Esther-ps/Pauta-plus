@@ -15,9 +15,11 @@
     "cap:sync": "cap sync android"
   },
   "dependencies": {
+    "@capacitor-community/sqlite": "8.1.1",
     "@capacitor/android": "^9.0.0",
     "@capacitor/core": "^9.1.1",
     "@capacitor/local-notifications": "^9.0.0",
+    "jeep-sqlite": "2.7.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zustand": "^5.0.8"
@@ -28,9 +30,11 @@
     "@types/node": "^24.10.1",
     "@types/react": "^19.2.2",
     "@types/react-dom": "^19.2.2",
+    "@types/sql.js": "^1.16.1",
     "@vitejs/plugin-react": "^5.0.4",
     "daisyui": "^5.8.3",
     "dependency-cruiser": "^17.3.0",
+    "sql.js": "1.13.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^5.9.3",
     "vite": "^8.4.2",

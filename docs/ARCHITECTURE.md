@@ -45,7 +45,7 @@ Estas rutas son la referencia válida para ubicar archivos. El stack del cliente
 - Plugin de comunidad SQLite en móvil; ver tabla de stack arriba.
 - **Historial:** los cambios de pauta no deben corromper registros históricos de tomas ya consolidados (regla en [CONSTITUTION.md](CONSTITUTION.md) §4).
 - **Deduplicación:** repositorios y casos de uso deben evitar registros duplicados en flujos de alta y sincronización de schedules.
-- **Desarrollo en navegador:** adaptador alternativo (p. ej. memoria o IndexedDB) solo para desarrollo y pruebas; misma interfaz de puerto que la implementación SQLite.
+- **Desarrollo en navegador:** SQL.js usa `sql-wasm.wasm` en `public/assets/` y guarda la base exportada en IndexedDB; Android mantiene SQLite nativo mediante `@capacitor-community/sqlite`. Los repositorios en `src/infrastructure/**` implementan los mismos puertos de dominio en ambas plataformas.
 
 ## Mapa de capas
 

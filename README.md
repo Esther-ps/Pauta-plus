@@ -43,14 +43,14 @@ Stack acordado para el bootcamp (~10 días): **Capacitor** en lugar del planteam
 | Vite | Servidor de desarrollo y build web (`dist/`) |
 | Tailwind CSS + daisyUI | Estilos; tema **`pauta`** ([docs/STYLE.md](docs/STYLE.md)) |
 | Zustand | Estado de UI (p. ej. pantalla de prueba de notificaciones) |
-| SQLite | Previsto en MVP (plugin de comunidad; aún no integrado) |
+| `@capacitor-community/sqlite` + `jeep-sqlite` | Persistencia local (Android nativo; IndexedDB en navegador vía jeep-sqlite) |
 | @capacitor/local-notifications | PoC de recordatorios locales en Android |
 | CIMA-AEMPS | Fase 2 (consulta documental) |
 | Vitest + dependency-cruiser | Pruebas y fronteras entre capas |
 | Android Studio | Emulador y build nativo |
 | Git / GitHub | Forge e integración (`staging` → `main`) |
 
-**Cliente actual (entrega scaffold):** pantalla inicial con identidad visual, PoC para programar y cancelar una notificación local en Android, arquitectura por capas y proyecto Capacitor generado. Sin pantallas de medicación ni persistencia SQLite todavía.
+**Cliente actual:** catálogo local de medicamentos y suplementos (alta, edición, desactivación y eliminación), pantalla inicial de privacidad y consentimiento explícito, Ajustes con retirada del consentimiento y borrado de todos los datos locales, persistencia SQLite en Android y almacén web jeep-sqlite en el navegador, PoC de notificación local en el inicio y arquitectura por capas. Usa datos ficticios en desarrollo y pruebas; antes de distribuir la app con datos reales conviene completar las comprobaciones jurídicas y de seguridad documentadas en la constitución.
 
 Versiones exactas en `pnpm-lock.yaml`. Al añadir dependencias del stack, validar compatibilidad (Capacitor, Vite, Tailwind, daisyUI, plugins nativos).
 

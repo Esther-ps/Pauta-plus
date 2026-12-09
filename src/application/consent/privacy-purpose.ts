@@ -1,0 +1,1 @@
+export const PRIVACY_PURPOSE_VERSION = 'privacy-v1';

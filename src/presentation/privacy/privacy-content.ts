@@ -1,0 +1,14 @@
+export { PRIVACY_PURPOSE_VERSION } from '../../application/consent/privacy-purpose.js';
+
+export const PRIVACY_TITLE = 'Privacidad y finalidad';
+
+export const PRIVACY_INTRO =
+  'pauta+ te ayuda a organizar tu medicación y suplementación de forma personal. Los datos que registres se guardan solo en este dispositivo.';
+
+export const PRIVACY_RIGHTS =
+  'Puedes consultar, editar y eliminar tus datos desde la aplicación. La desactivación de un producto no borra su registro hasta que lo elimines.';
+
+export const PRIVACY_CONSENT_LABEL = 'Acepto y quiero continuar';
+
+export const PRIVACY_NOTE =
+  'Esta información no sustituye asesoramiento médico ni legal. El consentimiento facilita el tratamiento local de tus datos personales.';
