@@ -22,3 +22,5 @@ android/**/*.iml
 android/capacitor-cordova-android-plugins/build/
 
 .tmp-*
+.commit-once.sh
+.commit-files.txt

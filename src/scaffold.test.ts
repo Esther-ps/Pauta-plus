@@ -16,6 +16,14 @@ describe('scaffold environment', () => {
     expect(gitignore).toMatch(/local\.properties/);
   });
 
+  it('declara @types/node para pruebas que usan node:fs y el build con tsc -b', () => {
+    const manifest = JSON.parse(readFileSync('package.json', 'utf8')) as {
+      devDependencies?: Record<string, string>;
+    };
+    expect(manifest.devDependencies?.['@types/node']).toBeTruthy();
+    expect(readFileSync('tsconfig.vitest.json', 'utf8')).toContain('"types": ["node"]');
+  });
+
   it('expone los scripts dev, build, test y check:boundaries', () => {
     const manifest = JSON.parse(readFileSync('package.json', 'utf8')) as {
       scripts: Record<string, string>;
