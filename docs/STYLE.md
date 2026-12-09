@@ -2,6 +2,8 @@
 
 Identidad **sanitaria moderna**: limpia, minimalista y cercana. Mobile first. Los componentes usan **Tailwind CSS** y **daisyUI** con un único tema reutilizable; no repitas colores hex en cada pantalla.
 
+Arranque del cliente y comprobaciones (`pnpm run dev`, `build`, `test`): [README.md](../README.md#comandos).
+
 ## Tema predeterminado
 
 | Aspecto | Decisión |

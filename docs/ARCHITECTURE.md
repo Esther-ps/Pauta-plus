@@ -2,7 +2,7 @@
 
 Mapa técnico de capas, integraciones y decisiones de implementación. Las **normas** del stack, la arquitectura, persistencia, recordatorios, límites sanitarios y metodología están en [CONSTITUTION.md](CONSTITUTION.md). Objetivo y alcance funcional del producto: [README.md](../README.md).
 
-Estas rutas son la referencia válida para ubicar archivos. El stack del cliente está **aprobado** en la constitución: Capacitor, React, TypeScript, Vite, Tailwind CSS, daisyUI, Zustand, SQLite y Vitest.
+Estas rutas son la referencia válida para ubicar archivos. El stack del cliente está **aprobado** en la constitución: Capacitor, React, TypeScript, Vite, Tailwind CSS, daisyUI, Zustand, SQLite y Vitest. Comandos de instalación, build, pruebas y sync Android: [README.md](../README.md#comandos).
 
 ## Stack tecnológico aprobado
 
@@ -72,7 +72,7 @@ Organización solo por capa.
 | Ruta impuesta | Rol | Restricción |
 | --- | --- | --- |
 | `android/**` | Proyecto Capacitor Android | Permisos según plugin de notificaciones |
-| `vite.config.ts`, `index.html` | Vite y Tailwind | `webDir` `dist`; plugin `@tailwindcss/vite`; sin `tailwind.config` ni directivas `@tailwind` |
+| `vite.config.ts`, `index.html`, `tsconfig*.json` | Vite, Tailwind y TypeScript | `webDir` `dist`; `@tailwindcss/vite`; tipos Node en tests (`tsconfig.vitest.json`, `@types/node`) |
 | `src/presentation/**` | React | Sin imports de dominio, infraestructura ni SQLite |
 
 ## Sistema de recordatorios

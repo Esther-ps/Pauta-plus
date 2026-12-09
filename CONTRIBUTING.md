@@ -9,7 +9,9 @@ El proyecto sigue **Spec-Driven Development (SDD)**:
 3. Implementar en el repositorio, con pruebas según el plan.
 4. Integrar mediante pull request de `staging` hacia `main` (simple mode).
 
-Las decisiones relevantes quedan en la documentación versionada (`docs/CONSTITUTION.md`, `docs/ARCHITECTURE.md`), no solo en el chat.
+Las decisiones relevantes quedan en la documentación versionada (`docs/CONSTITUTION.md`, `docs/ARCHITECTURE.md`, `docs/STYLE.md`), no solo en el chat.
+
+Comandos del cliente (pnpm, build, tests, Android): tabla en [README.md](README.md#comandos).
 
 ## Delivery-workflow
 
@@ -32,8 +34,8 @@ En `.delivery-workflow.yml` el modo es **simple**: una persona, **una tarea a la
 
 ### Requisitos locales
 
-- Git, Node **24+**, **[pnpm](https://pnpm.io/installation)** (versión indicada en `packageManager` de `package.json`), [GitHub CLI](https://cli.github.com) (`gh`). No uses `npm install` en el cliente: `pnpm install --frozen-lockfile` en CI y tras clonar. El tipo de Node para tests y herramientas va en `@types/node` (devDependency); `pnpm run build` ejecuta `tsc -b` sobre app, config de Vite/Capacitor y tests.
-- Para la app móvil: el cliente ya se arranca con los comandos del [README.md](README.md) (`pnpm run dev`, `pnpm run build`, `pnpm exec cap sync`). [Android Studio](https://developer.android.com/studio) con **emulador Android** valida el PoC de notificaciones locales; desarrollo diario en **navegador** con Vite. Dispositivo físico e iOS quedan para cuando haya medios (véase `docs/ARCHITECTURE.md`).
+- Git, Node **24+**, **[pnpm](https://pnpm.io/installation)** (versión en `packageManager` de `package.json`), [GitHub CLI](https://cli.github.com) (`gh`). Cliente solo con pnpm; lista de comandos en [README.md — Comandos](README.md#comandos).
+- App móvil: desarrollo en navegador (`pnpm run dev`); Android con `pnpm run build`, `pnpm run cap:sync` y Android Studio. PoC de notificaciones en emulador; físico e iOS pendientes ([docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)).
 - [APM](https://github.com/microsoft/apm): tras clonar, en la raíz del proyecto:
 
   ```bash
@@ -61,9 +63,10 @@ Para guardar un trozo: «guarda el trozo» (commit con ficheros nombrados). Para
 
 | Fichero | Rol |
 | --- | --- |
-| [README.md](README.md) | Presentación, MVP, stack propuesto |
+| [README.md](README.md) | Presentación, MVP, **comandos pnpm**, arranque |
 | [docs/CONSTITUTION.md](docs/CONSTITUTION.md) | Constitución normativa, stack, límites sanitarios, RGPD |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Capas y decisiones técnicas |
+| [docs/STYLE.md](docs/STYLE.md) | Tema `pauta`, paleta e identidad visual |
 | [AGENTS.md](AGENTS.md) | Normas para agentes de IA |
 
 ## Código y capas

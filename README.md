@@ -37,21 +37,22 @@ Stack acordado para el bootcamp (~10 días): **Capacitor** en lugar del planteam
 
 | Tecnología | Uso |
 | --- | --- |
-| Capacitor | Runtime móvil y APIs nativas |
-| React + TypeScript | Interfaz y lógica de presentación |
-| Vite | Desarrollo, build y pruebas en navegador |
-| Tailwind CSS + daisyUI | Estilos y componentes UI |
-| Zustand | Estado de la aplicación |
-| SQLite | Persistencia local (plugin de comunidad; ver arquitectura) |
-| @capacitor/local-notifications | Recordatorios locales |
-| @capacitor/app | Ciclo de vida de la app |
-| CIMA-AEMPS | Consulta documental de medicamentos (España) |
-| Vitest | Pruebas automatizadas |
-| Android Studio | Emulador y build Android nativo |
-| Git / GitHub | Control de versiones y forge |
-| Cursor | Desarrollo asistido por IA |
+| **pnpm** | Gestor del cliente (`packageManager`, `pnpm-lock.yaml`) |
+| Capacitor | Runtime móvil y APIs nativas (`android/`) |
+| React + TypeScript | Interfaz y capas bajo `src/` |
+| Vite | Servidor de desarrollo y build web (`dist/`) |
+| Tailwind CSS + daisyUI | Estilos; tema **`pauta`** ([docs/STYLE.md](docs/STYLE.md)) |
+| Zustand | Estado de UI (p. ej. pantalla de prueba de notificaciones) |
+| SQLite | Previsto en MVP (plugin de comunidad; aún no integrado) |
+| @capacitor/local-notifications | PoC de recordatorios locales en Android |
+| CIMA-AEMPS | Fase 2 (consulta documental) |
+| Vitest + dependency-cruiser | Pruebas y fronteras entre capas |
+| Android Studio | Emulador y build nativo |
+| Git / GitHub | Forge e integración (`staging` → `main`) |
 
-Al crear `package.json` y el proyecto nativo, **validar versiones** de Capacitor, Vite, Tailwind, daisyUI y el plugin SQLite según la documentación vigente. Sin fijar dependencias sin esa comprobación.
+**Cliente actual (entrega scaffold):** pantalla inicial con identidad visual, PoC para programar y cancelar una notificación local en Android, arquitectura por capas y proyecto Capacitor generado. Sin pantallas de medicación ni persistencia SQLite todavía.
+
+Versiones exactas en `pnpm-lock.yaml`. Al añadir dependencias del stack, validar compatibilidad (Capacitor, Vite, Tailwind, daisyUI, plugins nativos).
 
 Quedan **fuera** del alcance inicial: NestJS, PostgreSQL, Docker, Auth0, backend propio e Ionic.
 
@@ -65,9 +66,41 @@ Quedan **fuera** del alcance inicial: NestJS, PostgreSQL, Docker, Auth0, backend
 | [docs/STYLE.md](docs/STYLE.md) | Tema daisyUI `pauta`, paleta e identidad visual |
 | [AGENTS.md](AGENTS.md) | Instrucciones para agentes de IA |
 
+## Comandos
+
+Gestor oficial: **pnpm** (no uses `npm install` en el cliente). Versión fijada en el campo `packageManager` de `package.json`. Instalaciones reproducibles con `pnpm-lock.yaml` y `.npmrc` (`package-manager-strict=true`).
+
+| Comando | Descripción |
+| --- | --- |
+| `pnpm install --frozen-lockfile` | Instala dependencias (CI y clon limpio) |
+| `pnpm install` | Instala dependencias en desarrollo |
+| `pnpm run dev` | Servidor Vite en el navegador |
+| `pnpm run build` | `tsc -b` + bundle de producción en `dist/` |
+| `pnpm test` | Vitest (unitarios y de capas en `src/`) |
+| `pnpm run check:boundaries` | dependency-cruiser (reglas en `.dependency-cruiser.cjs`) |
+| `pnpm audit` | Auditoría de vulnerabilidades conocidas |
+| `pnpm run cap:sync` | Copia `dist/` a `android/` y actualiza plugins Capacitor |
+
+**Build TypeScript:** `pnpm run build` usa referencias de proyecto (`tsconfig.app.json`, `tsconfig.node.json`, `tsconfig.vitest.json`). Los tests que importan `node:fs` requieren `@types/node` (ya declarado en `devDependencies`).
+
+**Plugins nativos (SQLite y otros):** `pnpm add <paquete>` y después `pnpm run build` + `pnpm run cap:sync`. Override de seguridad `tar@8.0.2` en `pnpm-workspace.yaml` (dependencia del CLI de Capacitor).
+
+**Comprobación local completa** (tras clonar o antes de fusionar cambios del cliente):
+
+```bash
+pnpm install --frozen-lockfile
+pnpm audit
+pnpm test
+pnpm run check:boundaries
+pnpm run build
+pnpm run cap:sync
+```
+
+Flujo delivery-workflow y APM: [CONTRIBUTING.md](CONTRIBUTING.md) (`apm install`, forge, variables en `.env`).
+
 ## Empezar (desarrollo)
 
-Requisitos en Windows: **Node.js 24+**, **[pnpm](https://pnpm.io/installation)** (gestor del cliente), [Git for Windows](https://git-scm.com/download/win) (scripts del flujo en Bash), y para Android **[Android Studio](https://developer.android.com/studio)** con SDK y al menos un **AVD** (emulador). Las versiones exactas del cliente están en `pnpm-lock.yaml`.
+Requisitos en Windows: **Node.js 24+**, **pnpm** (misma major que `packageManager`), [Git for Windows](https://git-scm.com/download/win) y, para Android, **[Android Studio](https://developer.android.com/studio)** con SDK y un **AVD** (emulador Android 13+ recomendado).
 
 ### Instalación
 
@@ -75,36 +108,28 @@ Requisitos en Windows: **Node.js 24+**, **[pnpm](https://pnpm.io/installation)**
 git clone https://github.com/Esther-ps/Pauta-plus.git
 cd Pauta-plus
 pnpm install --frozen-lockfile
-apm install   # opcional: skills de agentes (requiere APM)
 ```
 
-Copia `.env.example` → `.env` y define `FORGE_TOKEN` si vas a usar delivery-workflow contra GitHub ([CONTRIBUTING.md](CONTRIBUTING.md)).
+Opcional (agentes y forge): `apm install` y copiar `.env.example` → `.env` con `FORGE_TOKEN` — véase [CONTRIBUTING.md](CONTRIBUTING.md).
 
-### Navegador (Vite)
+### Navegador
 
 ```bash
 pnpm run dev
 ```
 
-Abre la URL que imprime la terminal (por defecto `http://localhost:5173`). Verás la pantalla inicial con **pauta+** y el lema del producto. En el navegador, los botones de notificación de prueba muestran que la función solo está disponible en Android.
+Abre la URL de la terminal (p. ej. `http://localhost:5173`). Pantalla inicial con tema **pauta+**, lema y botones del PoC de notificaciones (en navegador la programación solo aplica en Android).
 
-### Pruebas y fronteras de capas
+### Android (build nativo)
 
-```bash
-pnpm test
-pnpm run check:boundaries
-```
-
-### Build web y sincronización Capacitor
+Tras un build web exitoso:
 
 ```bash
 pnpm run build
 pnpm run cap:sync
 ```
 
-`pnpm run cap:sync` (o `pnpm exec cap sync android`) copia `dist/` al proyecto nativo e instala plugins. Ejecútalo tras cada `pnpm run build` antes de compilar en Android Studio.
-
-**pnpm y plugins nativos:** Capacitor, Android y futuros plugins (p. ej. SQLite de comunidad) se instalan con `pnpm add` y sincronizan con el mismo flujo; las versiones quedan en `pnpm-lock.yaml`. Override de seguridad `tar@8.0.2` en `pnpm-workspace.yaml` (CLI de Capacitor).
+Abre **`android/`** en Android Studio y ejecuta la app en el emulador (pasos detallados abajo).
 
 ### Android Studio (emulador)
 

@@ -14,9 +14,10 @@ Normas del proyecto, stack aprobado, límites sanitarios y datos personales: [do
 
 ## Comandos
 
-- `apm install` — instala o actualiza skills del paquete delivery-workflow (desde `apm.yml`).
-- `apm update` — actualiza dependencias APM según lockfile.
-- Comandos de la aplicación (`package.json`, gestor **pnpm**): `pnpm run dev` (navegador), `pnpm run build`, `pnpm test` (Vitest), `pnpm run check:boundaries` (dependency-cruiser), `pnpm run cap:sync` (tras el build, hacia `android/`). Ejecución en emulador Android vía Android Studio. Validar versiones de Capacitor, Vite, Tailwind y daisyUI al añadir dependencias.
+Tabla completa del cliente en [README.md — Comandos](README.md#comandos).
+
+- **APM:** `apm install`, `apm update` (skills delivery-workflow desde `apm.yml`).
+- **Cliente (pnpm):** `pnpm install --frozen-lockfile`, `pnpm run dev`, `pnpm run build`, `pnpm test`, `pnpm run check:boundaries`, `pnpm audit`, `pnpm run cap:sync`. Android Studio para ejecutar `android/`. No añadir dependencias del stack sin validar compatibilidad.
 
 Comprueba el entorno con la skill `check-status` del paquete (rama, modo simple, token, Node 24+).
 
