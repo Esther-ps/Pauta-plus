@@ -3,6 +3,8 @@ import {
   APP_NAME,
   APP_TAGLINE,
   CANCEL_PROBE_ACTION_LABEL,
+  OPEN_PRODUCTS_LABEL,
+  OPEN_SETTINGS_LABEL,
   SCHEDULE_PROBE_ACTION_LABEL,
 } from './home-content.js';
 import {
@@ -16,6 +18,8 @@ export type ProbeAction = () => Promise<Result<{ id: number }>>;
 type HomeScreenProps = {
   onScheduleProbe: ProbeAction;
   onCancelProbe: ProbeAction;
+  onOpenProducts?: () => void;
+  onOpenSettings?: () => void;
 };
 
 function statusMessage(status: ReturnType<typeof useProbeUiStore.getState>['status'], errorCode: string | null): string {
@@ -25,7 +29,12 @@ function statusMessage(status: ReturnType<typeof useProbeUiStore.getState>['stat
   return PROBE_STATUS_MESSAGES[status];
 }
 
-export function HomeScreen({ onScheduleProbe, onCancelProbe }: HomeScreenProps) {
+export function HomeScreen({
+  onScheduleProbe,
+  onCancelProbe,
+  onOpenProducts,
+  onOpenSettings,
+}: HomeScreenProps) {
   const status = useProbeUiStore((state) => state.status);
   const errorCode = useProbeUiStore((state) => state.errorCode);
   const actionInFlight = useProbeUiStore((state) => state.actionInFlight);
@@ -74,6 +83,29 @@ export function HomeScreen({ onScheduleProbe, onCancelProbe }: HomeScreenProps) 
             <h1 className="card-title text-4xl font-bold text-primary justify-center">{APP_NAME}</h1>
             <p className="text-lg text-base-content">{APP_TAGLINE}</p>
           </header>
+
+          {(onOpenProducts || onOpenSettings) && (
+            <section className="flex w-full flex-col gap-3" aria-label="Navegación principal">
+              {onOpenProducts ? (
+                <button
+                  type="button"
+                  className="btn btn-primary w-full"
+                  onClick={onOpenProducts}
+                >
+                  {OPEN_PRODUCTS_LABEL}
+                </button>
+              ) : null}
+              {onOpenSettings ? (
+                <button
+                  type="button"
+                  className="btn btn-outline btn-secondary w-full"
+                  onClick={onOpenSettings}
+                >
+                  {OPEN_SETTINGS_LABEL}
+                </button>
+              ) : null}
+            </section>
+          )}
 
           <section className="flex w-full flex-col gap-3" aria-label="Prueba de notificación">
             <button

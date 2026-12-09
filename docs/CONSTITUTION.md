@@ -123,12 +123,14 @@ Objetivo, visión, alcance funcional del MVP y presentación del producto: [READ
 
 La privacidad y la seguridad se contemplan desde el diseño.
 
-- **Rol en el tratamiento:** pendiente de determinar formalmente antes de cualquier despliegue con usuarios reales.
+- **Rol en el tratamiento (MVP local):** la persona usuaria trata sus propios datos en el dispositivo; no hay responsable externo del tratamiento en el producto. Formalizar el rol y las obligaciones aplicables sigue pendiente antes de una distribución amplia.
+- **Base jurídica prevista en dispositivo:** consentimiento explícito de la persona adulta (RGPD 6.1.a) con excepción 9.2.a para los datos de medicación y suplementación que registra. El consentimiento en la app no sustituye asesoramiento legal ni garantiza por sí solo el cumplimiento normativo.
 - **Interesados previstos:** usuarios adultos que gestionan su propia medicación o suplementación.
 - **Categorías especiales de datos:** información relacionada con la salud, medicación y síntomas; la suplementación puede revelar también información sanitaria.
 - **Persistencia:** almacenamiento local en el dispositivo durante el MVP.
 - **Minimización:** únicamente se recopilan los datos necesarios para las funcionalidades previstas.
-- **Datos de desarrollo:** se utilizan datos ficticios durante el bootcamp, las pruebas y las demostraciones.
+- **Datos de desarrollo:** datos ficticios en desarrollo, pruebas automatizadas y demostraciones; el uso personal con datos reales es objetivo del producto, no del entorno de desarrollo.
+- **Derechos en el MVP:** consulta, edición, eliminación de productos y borrado global local desde la app; retirada del consentimiento en Ajustes; exportación reutilizable prevista antes de cerrar el MVP; sin sistema de tickets ARSOPL en esta fase.
 - **Secretos:** las credenciales y los archivos de entorno no se incorporan al repositorio.
 - **Registros técnicos:** no deben contener información sanitaria innecesaria.
 - **Notificaciones:** deben evitar la exposición innecesaria de información sensible.
