@@ -7,7 +7,7 @@ El proyecto sigue **Spec-Driven Development (SDD)**:
 1. Definir la necesidad y escribirla en una issue del forge.
 2. Completar spec, plan y tasks en la issue (o en comentario de revisión si aplica).
 3. Implementar en el repositorio, con pruebas según el plan.
-4. Integrar mediante pull request hacia `main`.
+4. Integrar mediante pull request de `staging` hacia `main` (simple mode).
 
 Las decisiones relevantes quedan en la documentación versionada (`docs/CONSTITUTION.md`, `docs/ARCHITECTURE.md`), no solo en el chat.
 
@@ -62,7 +62,7 @@ Para guardar un trozo: «guarda el trozo» (commit con ficheros nombrados). Para
 | Fichero | Rol |
 | --- | --- |
 | [README.md](README.md) | Presentación, MVP, stack propuesto |
-| [docs/CONSTITUTION.md](docs/CONSTITUTION.md) | Objetivo, alcance, principios, RGPD |
+| [docs/CONSTITUTION.md](docs/CONSTITUTION.md) | Constitución normativa, stack, límites sanitarios, RGPD |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Capas y decisiones técnicas |
 | [AGENTS.md](AGENTS.md) | Normas para agentes de IA |
 

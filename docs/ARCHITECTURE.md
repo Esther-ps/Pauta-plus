@@ -1,6 +1,8 @@
-# Mapa de capas
+# Arquitectura de pauta+
 
-Estas rutas son la referencia válida para ubicar archivos. El stack del cliente está **decidido**: Capacitor, React, TypeScript, Vite, Tailwind CSS, daisyUI, Zustand, SQLite y Vitest.
+Mapa técnico de capas, integraciones y decisiones de implementación. Las **normas** del stack, la arquitectura, persistencia, recordatorios, límites sanitarios y metodología están en [CONSTITUTION.md](CONSTITUTION.md). Objetivo y alcance funcional del producto: [README.md](../README.md).
+
+Estas rutas son la referencia válida para ubicar archivos. El stack del cliente está **aprobado** en la constitución: Capacitor, React, TypeScript, Vite, Tailwind CSS, daisyUI, Zustand, SQLite y Vitest.
 
 ## Stack tecnológico aprobado
 
@@ -36,6 +38,13 @@ Estas rutas son la referencia válida para ubicar archivos. El stack del cliente
 - Organización **solo por capa** bajo `src/`.
 - Priorizar **simplicidad** y mantenibilidad; evitar sobreingeniería.
 - Dominio y aplicación independientes de React, Tailwind, SQLite y plugins Capacitor; la infraestructura implementa puertos.
+
+## Persistencia (implementación)
+
+- Plugin de comunidad SQLite en móvil; ver tabla de stack arriba.
+- **Historial:** los cambios de pauta no deben corromper registros históricos de tomas ya consolidados (regla en [CONSTITUTION.md](CONSTITUTION.md) §4).
+- **Deduplicación:** repositorios y casos de uso deben evitar registros duplicados en flujos de alta y sincronización de schedules.
+- **Desarrollo en navegador:** adaptador alternativo (p. ej. memoria o IndexedDB) solo para desarrollo y pruebas; misma interfaz de puerto que la implementación SQLite.
 
 ## Mapa de capas
 

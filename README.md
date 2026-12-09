@@ -10,7 +10,9 @@ Aplicación **mobile first** para organizar, registrar y hacer seguimiento de to
 | **Estado** | Definición inicial del proyecto |
 | **Repositorio** | [pauta-plus](https://github.com/Esther-ps/Pauta-plus) |
 
-pauta+ centraliza medicamentos y suplementos, programa recordatorios y deja un historial de cumplimiento. Es una herramienta de **organización personal e información documental**: no diagnostica, no recomienda tratamientos ni interpreta datos de forma clínica.
+pauta+ centraliza medicamentos y suplementos, permite configurar pautas y horarios, programa recordatorios, confirma u omite tomas, aplaza avisos y deja un historial de cumplimiento. Está pensada principalmente para personas de entre **30 y 50 años** que gestionan de forma autónoma sus rutinas. Un único rol funcional: **usuario particular autónomo**.
+
+Es una herramienta de **organización personal e información documental**: no diagnostica, no recomienda tratamientos ni interpreta datos de forma clínica. Los límites sanitarios y las obligaciones del proyecto están en [docs/CONSTITUTION.md](docs/CONSTITUTION.md).
 
 ## Visión
 
@@ -19,6 +21,7 @@ Convertir pauta+ en una herramienta cotidiana, sencilla y fiable para rutinas de
 ## Plataformas
 
 - **Mobile first:** diseño orientado al móvil; cliente empaquetado con Capacitor (detalle en [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)).
+- **Primera entrega:** cliente orientado a **Android**; **iOS** contemplado como evolución.
 - **Pruebas en esta fase:** navegador (Vite) y **emulador Android**; validación en dispositivo físico Android e **iOS** pendiente de medios.
 - **Escritorio:** no forma parte del alcance del producto.
 
@@ -26,7 +29,7 @@ Convertir pauta+ en una herramienta cotidiana, sencilla y fiable para rutinas de
 
 El MVP cubre el ciclo básico: registrar productos, configurar pautas y horarios, panel diario de tomas, recordatorios y notificaciones, confirmar u omitir tomas, aplazar avisos, historial básico y persistencia local.
 
-Quedan para una segunda fase: diario de síntomas, vademécum, estadísticas de cumplimiento y personalización ampliada. El detalle funcional y los límites del producto están en [docs/CONSTITUTION.md](docs/CONSTITUTION.md).
+Quedan para una segunda fase: diario de síntomas, integración documental con **CIMA-AEMPS** (vademécum), estadísticas de cumplimiento y personalización ampliada.
 
 ## Stack tecnológico
 
@@ -57,8 +60,8 @@ Quedan **fuera** del alcance inicial: NestJS, PostgreSQL, Docker, Auth0, backend
 | Documento | Contenido |
 | --- | --- |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Flujo de trabajo, delivery-workflow, simple mode |
-| [docs/CONSTITUTION.md](docs/CONSTITUTION.md) | Objetivo, alcance, principios y datos personales |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Stack, capas, recordatorios y decisiones técnicas |
+| [docs/CONSTITUTION.md](docs/CONSTITUTION.md) | Normas del proyecto, stack aprobado, límites sanitarios y datos personales |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Mapa de capas, recordatorios técnicos y decisiones de implementación |
 | [AGENTS.md](AGENTS.md) | Instrucciones para agentes de IA |
 
 ## Empezar (desarrollo)
