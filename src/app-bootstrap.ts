@@ -19,8 +19,9 @@ import { migrateUserSchema } from './infrastructure/sqlite/migrate-user-schema.j
 import { createCapacitorNotificationScheduler } from './infrastructure/notifications/capacitor-notification-scheduler.js';
 import type { AppRootProps } from './presentation/app/AppRoot.js';
 import { PRIVACY_PURPOSE_VERSION } from './application/consent/privacy-purpose.js';
-import { initCapacitorWebSqlite } from './platform/sqlite/init-capacitor-web-sqlite.js';
+import { Capacitor } from '@capacitor/core';
 import { openCapacitorSqlite } from './platform/sqlite/capacitor-sqlite-database.js';
+import { openIndexedDbSqlite } from './platform/sqlite/indexeddb-sqlite-database.js';
 
 export type AppPersistence = {
   products: ProductRepository;
@@ -29,20 +30,46 @@ export type AppPersistence = {
   close: () => Promise<void>;
 };
 
+const DB_OPEN_TIMEOUT_MS = 30_000;
+
 let persistenceOpenPromise: Promise<AppPersistence> | undefined;
+
+function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(message)), ms);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error: unknown) => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
+}
 
 export async function openAppPersistence(): Promise<AppPersistence> {
   if (persistenceOpenPromise) {
     return persistenceOpenPromise;
   }
 
-  persistenceOpenPromise = openAppPersistenceInternal();
+  persistenceOpenPromise = withTimeout(
+    openAppPersistenceInternal(),
+    DB_OPEN_TIMEOUT_MS,
+    'Timed out opening local database',
+  ).catch((error: unknown) => {
+    persistenceOpenPromise = undefined;
+    throw error;
+  });
   return persistenceOpenPromise;
 }
 
 async function openAppPersistenceInternal(): Promise<AppPersistence> {
-  await initCapacitorWebSqlite();
-  const handle = await openCapacitorSqlite();
+  const handle = Capacitor.getPlatform() === 'web'
+    ? await openIndexedDbSqlite()
+    : await openCapacitorSqlite();
   await migrateUserSchema(handle.executor);
 
   return {

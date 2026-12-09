@@ -1,14 +1,13 @@
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import initSqlJs, { type Database } from 'sql.js';
 import type { SqliteBindValue, SqliteExecutor } from './sqlite-executor.js';
 
-const moduleDir = dirname(fileURLToPath(import.meta.url));
-
 async function loadSqlJs() {
-  const wasmPath = join(moduleDir, '../../../node_modules/sql.js/dist/sql-wasm.wasm');
+  const browserLocation = (globalThis as typeof globalThis & { location?: { href: string } }).location;
   return initSqlJs({
-    locateFile: (file) => join(dirname(wasmPath), file),
+    locateFile: (file) =>
+      browserLocation
+        ? new URL(`/assets/${file}`, browserLocation.href).toString()
+        : new URL(`../../../node_modules/sql.js/dist/${file}`, import.meta.url).toString(),
   });
 }
 
