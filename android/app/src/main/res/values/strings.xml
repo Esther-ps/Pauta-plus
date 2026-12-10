@@ -4,4 +4,6 @@
     <string name="title_activity_main">pauta+</string>
     <string name="package_name">plus.pauta.app</string>
     <string name="custom_url_scheme">plus.pauta.app</string>
+    <string name="reminder_title">Recordatorio de pauta+</string>
+    <string name="reminder_body">Abre la aplicación para consultar el detalle.</string>
 </resources>

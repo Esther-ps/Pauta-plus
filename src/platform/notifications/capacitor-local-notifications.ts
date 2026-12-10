@@ -1,6 +1,21 @@
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import type { CapacitorHostPlatform } from './capacitor-host-platform.js';
+
+type AndroidReminderSlot = { scheduleId: string; time: string };
+type AndroidReminder = AndroidReminderSlot & {
+  startDate: string;
+  endDate: string | null;
+  frequency: 'once' | 'daily' | 'weekly';
+  weekdays: readonly (1 | 2 | 3 | 4 | 5 | 6 | 7)[];
+};
+
+const androidReminders = registerPlugin<{
+  isDisplayEnabled(): Promise<{ enabled: boolean }>;
+  listReminders(): Promise<{ reminders: AndroidReminder[] }>;
+  scheduleReminder(reminder: AndroidReminder): Promise<void>;
+  cancelReminder(slot: AndroidReminderSlot): Promise<void>;
+}>('ScheduleReminders');
 
 export function readCapacitorPlatform(): CapacitorHostPlatform {
   const platform = Capacitor.getPlatform();
@@ -45,4 +60,61 @@ export async function listPendingLocalNotificationIds(): Promise<number[]> {
 
 export async function cancelLocalNotification(id: number): Promise<void> {
   await LocalNotifications.cancel({ notifications: [{ id }] });
+}
+
+export async function checkLocalNotificationPermission() {
+  if (readCapacitorPlatform() !== 'android') {
+    return 'denied';
+  }
+  const { display } = await LocalNotifications.checkPermissions();
+  if (display !== 'granted') {
+    return display;
+  }
+  const { enabled } = await androidReminders.isDisplayEnabled();
+  return enabled ? 'granted' : 'denied';
+}
+
+export async function checkExactLocalNotificationPermission() {
+  if (readCapacitorPlatform() !== 'android') {
+    return 'denied';
+  }
+  const { exact_alarm } = await LocalNotifications.checkExactNotificationSetting();
+  return exact_alarm === 'granted' ? 'granted' : 'denied';
+}
+
+export async function listAndroidScheduleReminders(): Promise<AndroidReminder[]> {
+  if (readCapacitorPlatform() !== 'android') {
+    return [];
+  }
+  const { reminders } = await androidReminders.listReminders();
+  return reminders;
+}
+
+export async function scheduleAndroidReminder(reminder: AndroidReminder): Promise<void> {
+  await androidReminders.scheduleReminder(reminder);
+}
+
+export async function cancelAndroidReminder(slot: AndroidReminderSlot): Promise<void> {
+  if (readCapacitorPlatform() === 'android') {
+    await androidReminders.cancelReminder(slot);
+  }
+}
+
+export async function listenForAndroidReminderOpen(listener: (scheduleId: string) => void) {
+  if (readCapacitorPlatform() !== 'android') {
+    return async () => {};
+  }
+  const handle = await LocalNotifications.addListener('localNotificationActionPerformed', (action) => {
+    const extra: unknown = action.notification?.extra;
+    if (
+      action.actionId === 'tap' &&
+      typeof extra === 'object' &&
+      extra !== null &&
+      'scheduleReminderId' in extra &&
+      typeof extra.scheduleReminderId === 'string'
+    ) {
+      listener(extra.scheduleReminderId);
+    }
+  });
+  return () => handle.remove();
 }

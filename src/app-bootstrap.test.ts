@@ -1,0 +1,123 @@
+import { describe, expect, it, vi } from 'vitest';
+import { createAppRootProps } from './app-bootstrap.js';
+import { createFakeConsentRepository, createFakeProductRepository, createFakeWiper, grantedConsent } from './application/products/test-fakes.js';
+import type { ScheduleReminder, ScheduleReminderScheduler } from './domain/notifications/notification-scheduler.js';
+import type { Product } from './domain/products/product.js';
+import type { Schedule, ScheduleFieldInput } from './domain/schedules/schedule.js';
+import type { ScheduleRepository } from './domain/schedules/schedule-repository.js';
+
+let nativeScheduler: ScheduleReminderScheduler;
+vi.mock('./infrastructure/notifications/capacitor-notification-scheduler.js', () => ({
+  createCapacitorNotificationScheduler: () => nativeScheduler,
+}));
+
+const product: Product = {
+  id: 'test-product', name: 'Producto ficticio', productType: 'medication',
+  presentation: 'Ficticia', concentration: null, notes: null, active: true,
+};
+const fields: ScheduleFieldInput = {
+  productId: product.id, doseAmount: '2', doseUnit: 'unidades QA',
+  times: ['09:00'], frequency: 'daily', startDate: `${new Date().getFullYear() + 1}-01-01`,
+};
+
+function setup() {
+  const rows = new Map<string, Schedule>();
+  const schedules: ScheduleRepository = {
+    async findAll() { return [...rows.values()]; },
+    async findById(id) { return rows.get(id) ?? null; },
+    async save(schedule) { rows.set(schedule.id, schedule); },
+    async deleteById(id) { rows.delete(id); },
+  };
+  const consent = createFakeConsentRepository(grantedConsent('privacy-v1'));
+  const products = createFakeProductRepository([product]);
+  const wiper = createFakeWiper(() => {
+    rows.clear();
+    consent.current = null;
+    products.items.length = 0;
+  });
+  const reminders = new Map<string, ScheduleReminder>();
+  const notifications = {
+    platform: () => 'android',
+    requestPermission: async () => 'granted',
+    checkPermission: async () => 'granted',
+    checkExactPermission: async () => 'granted',
+    schedule: async () => undefined,
+    pendingIds: async () => [],
+    cancel: async () => undefined,
+    listScheduleReminders: async () => [...reminders.values()],
+    scheduleReminder: vi.fn<ScheduleReminderScheduler['scheduleReminder']>(async (reminder) => {
+      reminders.set(`${reminder.scheduleId}/${reminder.time}`, reminder);
+    }),
+    cancelScheduleReminder: async (reminder) => { reminders.delete(`${reminder.scheduleId}/${reminder.time}`); },
+    listenForReminderOpen: async () => async () => undefined,
+  } satisfies ScheduleReminderScheduler;
+  nativeScheduler = notifications;
+  const app = createAppRootProps({ products, schedules, consent, wiper, close: async () => undefined });
+
+  async function register() {
+    const result = await app.onRegisterSchedule(fields);
+    if (!result.ok) throw new Error(result.code);
+    return result.value.id;
+  }
+
+  return { app, register, reminders, notifications };
+}
+
+describe('mutaciones y recordatorios de pauta+', () => {
+  it('reconcilia al guardar, editar, pausar, reanudar y eliminar una pauta', async () => {
+    const { app, register, reminders } = setup();
+    const id = await register();
+    expect([...reminders.keys()]).toEqual([`${id}/09:00`]);
+
+    await app.onEditSchedule({ ...fields, id, times: ['10:00'] });
+    expect([...reminders.keys()]).toEqual([`${id}/10:00`]);
+
+    await app.onPauseSchedule({ id });
+    expect(reminders.size).toBe(0);
+
+    await app.onResumeSchedule({ id });
+    expect([...reminders.keys()]).toEqual([`${id}/10:00`]);
+
+    await app.onDeleteSchedule({ id });
+    expect(reminders.size).toBe(0);
+  });
+
+  it.each(['desactivación', 'eliminación'])('cancela desde la %s del producto', async (action) => {
+    const { app, register, reminders } = setup();
+    await register();
+    const result = action === 'desactivación'
+      ? await app.onDeactivateProduct({ id: product.id })
+      : await app.onDeleteProduct({ id: product.id });
+
+    expect(result.ok).toBe(true);
+    expect(reminders.size).toBe(0);
+  });
+
+  it.each(['retirada', 'borrado'])('cancela desde la acción de %s y bloquea enlaces antiguos', async (action) => {
+    const { app, register, reminders } = setup();
+    const id = await register();
+    const result = action === 'retirada' ? await app.onWithdrawConsent() : await app.onWipeLocalData();
+
+    expect(result.ok).toBe(true);
+    expect(reminders.size).toBe(0);
+    expect(await app.onFindReminderDetail(id)).toMatchObject({ ok: false, code: 'consent.required' });
+  });
+
+  it('serializa las mutaciones y la reconciliación durante un fallo de programación', async () => {
+    const { app, register, reminders, notifications } = setup();
+    const id = await register();
+    notifications.scheduleReminder.mockRejectedValueOnce(new Error('fallo de programación'));
+
+    const results = await Promise.all([
+      app.onEditSchedule({ ...fields, id, times: ['10:00'] }),
+      app.onRefreshReminders(),
+      app.onPauseSchedule({ id }),
+      app.onResumeSchedule({ id }),
+      app.onRefreshReminders(),
+    ]);
+
+    expect(results.filter((result) => result !== undefined).every((result) => result.ok)).toBe(true);
+    expect([...reminders.keys()]).toEqual([`${id}/10:00`]);
+    expect(notifications.scheduleReminder).toHaveBeenCalledTimes(4);
+  });
+});

@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import type { Result } from '../../application/result.js';
 import type { ConsentStatusView } from '../../application/consent/consent-view.js';
+import type { ReminderStatus } from '../../application/notifications/reconcile-schedule-reminders.js';
 import {
   BACK_HOME_LABEL,
   OPEN_PRIVACY_INFO_LABEL,
@@ -18,6 +20,10 @@ export type SettingsScreenProps = {
   onBack: () => void;
   onConsentWithdrawn: () => void;
   onDataWiped: () => void;
+  reminders?: {
+    status: Result<ReminderStatus> | null;
+    onRequest: () => Promise<void>;
+  };
 };
 
 export function SettingsScreen({
@@ -27,7 +33,11 @@ export function SettingsScreen({
   onBack,
   onConsentWithdrawn,
   onDataWiped,
+  reminders,
 }: SettingsScreenProps) {
+  const [requestingPermission, setRequestingPermission] = useState(false);
+  const reminderStatus = reminders?.status?.ok ? reminders.status.value : null;
+
   return (
     <main className="min-h-dvh bg-base-200 p-6">
       <article className="card mx-auto w-full max-w-md bg-base-100 shadow-sm border border-base-300">
@@ -41,6 +51,54 @@ export function SettingsScreen({
           >
             {OPEN_PRIVACY_INFO_LABEL}
           </button>
+
+          {reminders && (
+            <section className="space-y-2" aria-labelledby="reminders-title">
+              <h2 id="reminders-title" className="text-lg font-semibold">Recordatorios</h2>
+              <div className="space-y-2 text-sm text-base-content/80" role="status">
+                {!reminders.status && <p>Comprobando los permisos de notificaciones…</p>}
+                {reminderStatus?.availability === 'unsupported' && (
+                  <p>Los recordatorios de pauta+ están disponibles en Android.</p>
+                )}
+                {reminderStatus?.availability === 'consent-required' && (
+                  <p>Activa el consentimiento en pauta+ para programar los recordatorios.</p>
+                )}
+                {reminderStatus?.availability === 'prompt' && (
+                  <p>Permite las notificaciones para recibir avisos a las horas de tus pautas activas.</p>
+                )}
+                {reminderStatus?.availability === 'denied' && (
+                  <p>
+                    Las notificaciones están desactivadas. Puedes activarlas en Ajustes de Android,
+                    en Aplicaciones → pauta+ → Notificaciones.
+                  </p>
+                )}
+                {reminderStatus?.availability === 'enabled' && (
+                  <>
+                    <p>Notificaciones permitidas.</p>
+                    {!reminderStatus.exact && (
+                      <p>
+                        Android puede retrasar los avisos. Puedes comprobar el permiso de alarmas
+                        exactas en Ajustes de Android.
+                      </p>
+                    )}
+                  </>
+                )}
+              </div>
+              {reminderStatus?.availability === 'prompt' && (
+                <button
+                  type="button"
+                  className="btn btn-outline btn-secondary w-full"
+                  disabled={requestingPermission}
+                  onClick={() => {
+                    setRequestingPermission(true);
+                    void reminders.onRequest().finally(() => setRequestingPermission(false));
+                  }}
+                >
+                  Permitir notificaciones
+                </button>
+              )}
+            </section>
+          )}
 
           <section className="space-y-2">
             <p className="text-sm text-base-content/80">{WITHDRAW_CONSENT_HELP}</p>

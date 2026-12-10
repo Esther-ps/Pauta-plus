@@ -1,0 +1,218 @@
+import { describe, expect, it, vi } from 'vitest';
+import type {
+  ScheduleReminder,
+  ScheduleReminderPermission,
+  ScheduleReminderScheduler,
+} from '../../domain/notifications/notification-scheduler.js';
+import type { Product } from '../../domain/products/product.js';
+import type { Schedule } from '../../domain/schedules/schedule.js';
+import type { ScheduleRepository } from '../../domain/schedules/schedule-repository.js';
+import { createFakeConsentRepository, createFakeProductRepository, grantedConsent } from '../products/test-fakes.js';
+import { findScheduleReminderDetail } from './find-schedule-reminder-detail.js';
+import { reconcileScheduleReminders } from './reconcile-schedule-reminders.js';
+
+const medication: Product = {
+  id: 'medication', name: 'Medicamento ficticio', productType: 'medication',
+  presentation: 'Ficticia', concentration: null, notes: null, active: true,
+};
+const supplement: Product = {
+  ...medication, id: 'supplement', name: 'Suplemento ficticio', productType: 'supplement',
+};
+const first: Schedule = {
+  id: 'first', productId: medication.id, doseAmount: '2', doseUnit: 'unidades QA',
+  times: ['09:00', '10:00'], frequency: 'daily', weekdays: [],
+  startDate: '2026-12-10', endDate: '2026-12-11', status: 'active',
+};
+const second: Schedule = { ...first, id: 'second', productId: supplement.id, times: ['09:00'] };
+
+function setup() {
+  const rows = new Map([[first.id, first], [second.id, second]]);
+  const schedules: ScheduleRepository = {
+    async findAll() { return [...rows.values()]; },
+    async findById(id) { return rows.get(id) ?? null; },
+    async save(schedule) { rows.set(schedule.id, schedule); },
+    async deleteById(id) { rows.delete(id); },
+  };
+  const inventory: ScheduleReminder[] = [];
+  let display: ScheduleReminderPermission = 'granted';
+  let exact = false;
+  const notifications = {
+    platform: () => 'android',
+    requestPermission: vi.fn(async () => { display = 'granted'; return 'granted' as const; }),
+    checkPermission: async () => display,
+    checkExactPermission: async () => exact ? 'granted' : 'denied',
+    schedule: async () => undefined,
+    pendingIds: async () => [],
+    cancel: async () => undefined,
+    listScheduleReminders: async () => [...inventory],
+    scheduleReminder: vi.fn<ScheduleReminderScheduler['scheduleReminder']>(async (reminder) => {
+      inventory.push(reminder);
+    }),
+    cancelScheduleReminder: vi.fn<ScheduleReminderScheduler['cancelScheduleReminder']>(async (slot) => {
+      const index = inventory.findIndex((entry) => entry.scheduleId === slot.scheduleId && entry.time === slot.time);
+      if (index >= 0) inventory.splice(index, 1);
+    }),
+    listenForReminderOpen: async () => async () => undefined,
+  } satisfies ScheduleReminderScheduler;
+  const deps = {
+    consent: createFakeConsentRepository(grantedConsent()),
+    products: createFakeProductRepository([medication, supplement]),
+    schedules,
+    notifications,
+    clock: () => new Date(2026, 11, 10, 8),
+  };
+  const slots = () => inventory.map(({ scheduleId, time }) => [scheduleId, time]).sort();
+  return {
+    deps, inventory, slots, notifications,
+    setDisplay: (value: ScheduleReminderPermission) => { display = value; },
+    setExact: (value: boolean) => { exact = value; },
+    reconcile: (options?: { requestPermission?: boolean }) => reconcileScheduleReminders(deps, options),
+  };
+}
+
+describe('recordatorios de pautas', () => {
+  it('conserva horarios simultáneos de pautas distintas, sin duplicarlos al reconciliar', async () => {
+    const { reconcile, slots, inventory, notifications } = setup();
+
+    expect(await reconcile()).toEqual({ ok: true, value: { availability: 'enabled', exact: false } });
+    await reconcile();
+
+    expect(slots()).toEqual([['first', '09:00'], ['first', '10:00'], ['second', '09:00']]);
+    expect(notifications.scheduleReminder).toHaveBeenCalledTimes(3);
+    expect(inventory[0]).toEqual({
+      scheduleId: 'first', time: '09:00', frequency: 'daily', weekdays: [],
+      startDate: '2026-12-10', endDate: '2026-12-11',
+    });
+  });
+
+  it('reemplaza horarios y reglas, cancela al pausar y rearma al reanudar', async () => {
+    const { deps, reconcile, slots, inventory } = setup();
+    await reconcile();
+
+    const edited: Schedule = { ...first, times: ['09:00', '11:00'], endDate: '2026-12-12' };
+    await deps.schedules.save(edited);
+    await reconcile();
+    expect(slots()).toEqual([['first', '09:00'], ['first', '11:00'], ['second', '09:00']]);
+    expect(inventory.filter(({ scheduleId }) => scheduleId === first.id)).toEqual([
+      expect.objectContaining({ endDate: edited.endDate }),
+      expect.objectContaining({ endDate: edited.endDate }),
+    ]);
+
+    await deps.schedules.save({ ...edited, status: 'paused' });
+    await reconcile();
+    expect(slots()).toEqual([['second', '09:00']]);
+
+    await deps.schedules.save(edited);
+    await reconcile();
+    expect(slots()).toEqual([['first', '09:00'], ['first', '11:00'], ['second', '09:00']]);
+
+    await deps.schedules.deleteById(first.id);
+    await reconcile();
+    expect(slots()).toEqual([['second', '09:00']]);
+  });
+
+  it('cancela las pautas de un producto inactivo o eliminado', async () => {
+    const { deps, reconcile, slots } = setup();
+    await reconcile();
+    await deps.products.save({ ...medication, active: false });
+    await reconcile();
+    expect(slots()).toEqual([['second', '09:00']]);
+
+    await deps.products.deleteById(supplement.id);
+    await reconcile();
+    expect(slots()).toEqual([]);
+  });
+
+  it('reconcilia al recuperar permiso y solo solicita el permiso a petición explícita', async () => {
+    const { setDisplay, reconcile, slots, notifications } = setup();
+    setDisplay('prompt');
+    expect(await reconcile()).toEqual({ ok: true, value: { availability: 'prompt' } });
+    expect(notifications.requestPermission).not.toHaveBeenCalled();
+    expect(slots()).toEqual([]);
+
+    expect(await reconcile({ requestPermission: true })).toEqual({
+      ok: true, value: { availability: 'enabled', exact: false },
+    });
+    expect(notifications.requestPermission).toHaveBeenCalledTimes(1);
+    expect(slots()).toHaveLength(3);
+
+    setDisplay('denied');
+    expect(await reconcile({ requestPermission: true })).toEqual({ ok: true, value: { availability: 'denied' } });
+    expect(notifications.requestPermission).toHaveBeenCalledTimes(1);
+    expect(slots()).toEqual([]);
+
+    setDisplay('granted');
+    await reconcile();
+    expect(slots()).toHaveLength(3);
+  });
+
+  it('reintenta una programación fallida conservando los horarios programados con éxito', async () => {
+    const { reconcile, slots, notifications } = setup();
+    notifications.scheduleReminder.mockRejectedValueOnce(new Error('fallo de programación'));
+
+    expect(await reconcile()).toMatchObject({ ok: false, code: 'technical.unexpected' });
+    expect(slots()).toEqual([['first', '10:00'], ['second', '09:00']]);
+
+    expect(await reconcile()).toMatchObject({ ok: true });
+    expect(slots()).toEqual([['first', '09:00'], ['first', '10:00'], ['second', '09:00']]);
+  });
+
+  it('refresca la precisión del permiso sin duplicar la programación', async () => {
+    const { reconcile, setExact, notifications } = setup();
+    expect(await reconcile()).toEqual({ ok: true, value: { availability: 'enabled', exact: false } });
+
+    setExact(true);
+    expect(await reconcile()).toEqual({ ok: true, value: { availability: 'enabled', exact: true } });
+    expect(notifications.scheduleReminder).toHaveBeenCalledTimes(3);
+  });
+
+  it('retira una regla vencida aunque siga presente en el inventario', async () => {
+    const { deps, reconcile, slots } = setup();
+    await reconcile();
+
+    deps.clock = () => new Date(2026, 11, 12, 8);
+
+    expect(await reconcile()).toMatchObject({ ok: true });
+    expect(slots()).toEqual([]);
+    expect(await findScheduleReminderDetail(deps, first.id)).toMatchObject({ ok: false });
+  });
+
+  it('reintenta una cancelación fallida sin programar el reemplazo prematuramente', async () => {
+    const { deps, reconcile, slots, notifications } = setup();
+    await reconcile();
+    await deps.schedules.save({ ...first, times: ['11:00'] });
+    notifications.cancelScheduleReminder.mockRejectedValueOnce(new Error('fallo al cancelar'));
+
+    expect(await reconcile()).toMatchObject({ ok: false, code: 'technical.unexpected' });
+    expect(slots()).toEqual([['first', '09:00'], ['second', '09:00']]);
+
+    expect(await reconcile()).toMatchObject({ ok: true });
+    expect(slots()).toEqual([['first', '11:00'], ['second', '09:00']]);
+  });
+
+  it.each(['retirada', 'borrado'])('cancela avisos y protege el detalle tras %s de consentimiento', async (action) => {
+    const { deps, reconcile, slots } = setup();
+    await reconcile();
+    deps.consent.current = action === 'borrado'
+      ? null
+      : { ...grantedConsent(), withdrawnAt: '2026-12-10T07:00:00.000Z' };
+
+    expect(await reconcile()).toEqual({ ok: true, value: { availability: 'consent-required' } });
+    expect(slots()).toEqual([]);
+    expect(await findScheduleReminderDetail(deps, first.id)).toMatchObject({ ok: false, code: 'consent.required' });
+  });
+
+  it('consulta los datos actuales al abrir un aviso y protege detalles posteriores a la baja', async () => {
+    const { deps } = setup();
+    await deps.schedules.save({ ...first, doseAmount: '3,5', doseUnit: 'medidas QA' });
+    await deps.products.save({ ...medication, name: 'Nombre actualizado QA' });
+    expect(await findScheduleReminderDetail(deps, first.id)).toEqual({
+      ok: true, value: { productName: 'Nombre actualizado QA', doseAmount: '3,5', doseUnit: 'medidas QA' },
+    });
+
+    await deps.products.save({ ...medication, active: false });
+    expect(await findScheduleReminderDetail(deps, first.id)).toMatchObject({ ok: false });
+    await deps.schedules.deleteById(second.id);
+    expect(await findScheduleReminderDetail(deps, second.id)).toMatchObject({ ok: false });
+  });
+});
