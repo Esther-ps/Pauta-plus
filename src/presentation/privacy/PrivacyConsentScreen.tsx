@@ -5,6 +5,7 @@ import {
   PRIVACY_CONSENT_LABEL,
   PRIVACY_INTRO,
   PRIVACY_NOTE,
+  PRIVACY_REMINDERS,
   PRIVACY_RIGHTS,
   PRIVACY_TITLE,
 } from './privacy-content.js';
@@ -28,6 +29,7 @@ export function PrivacyConsentScreen(props: PrivacyConsentScreenProps) {
           <h1 className="card-title text-2xl text-primary">{PRIVACY_TITLE}</h1>
           <p className="text-base text-base-content">{PRIVACY_INTRO}</p>
           <p className="text-base text-base-content">{PRIVACY_RIGHTS}</p>
+          <p className="text-base text-base-content">{PRIVACY_REMINDERS}</p>
           <p className="text-sm text-base-content/80">{PRIVACY_NOTE}</p>
           {props.mode === 'info' ? (
             <button type="button" className="btn btn-ghost w-full" onClick={props.onBack}>

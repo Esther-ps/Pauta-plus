@@ -15,7 +15,7 @@ Estas rutas son la referencia válida para ubicar archivos. El stack del cliente
 | Estado | Zustand | Stores de UI o capa acordada por tarea; dominio sin Zustand |
 | Estilos | Tailwind + daisyUI | Tema `pauta` en `src/presentation/theme/pauta-daisyui.css`; guía [STYLE.md](STYLE.md); mobile first |
 | Persistencia | SQLite | Plugin de comunidad (p. ej. `@capacitor-community/sqlite`); no usar Preferences para el modelo principal |
-| Recordatorios | `@capacitor/local-notifications` | PoC en emulador Android antes del sistema completo; físico e iOS cuando haya medios |
+| Recordatorios | `@capacitor/local-notifications` + scheduler nativo Android | Avisos locales offline; físico e iOS cuando haya medios |
 | Ciclo de vida | `@capacitor/app` | Reconciliar schedules al volver al primer plano |
 | Tests | Vitest | Unitarios y de aplicación/dominio; UI en navegador en desarrollo |
 | Información farmacológica | API CIMA-AEMPS | Consulta documental; requiere red puntual |
@@ -77,22 +77,23 @@ Organización solo por capa. La gestión de pautas reúne el modelo y el puerto 
 
 ## Sistema de recordatorios
 
-Funcionalidad **prioritaria**. Puerto en dominio; adaptador en infraestructura; orquestación en aplicación; reglas e ids en dominio.
+Puerto en dominio; adaptador en infraestructura; orquestación en aplicación; reglas e ids en dominio. La implementación actual programa avisos locales en Android según las pautas activas guardadas en SQLite. El adaptador reutiliza Capacitor Local Notifications para permisos, publicación y navegación al aviso; un plugin Android pequeño mantiene las alarmas pendientes y restaura la programación al reiniciar el dispositivo.
 
-### Requisitos de producto (arquitectura debe permitir)
+### Comportamiento implementado
 
-- Notificaciones locales: diarias, varias tomas al día, días concretos de la semana, tratamientos temporales e indefinidos.
-- Aplazamiento, cancelación y reprogramación.
-- Uso con pantalla bloqueada, segundo plano y app cerrada (dentro de lo que el SO permita).
-- Programación sin internet.
-- Permisos y recuperación tras reinicio cuando la plataforma lo permita (`@capacitor/app` + persistencia en SQLite).
-- Zona horaria y prevención de duplicados.
+- Frecuencias diarias, varios horarios, días concretos de la semana y fechas de inicio/fin inclusivas; las pautas sin fecha final continúan mientras sigan activas.
+- El alta, la edición, la pausa, la reanudación y la eliminación de pautas reconcilian las alarmas locales. También lo hacen la edición, desactivación y eliminación de productos, la concesión y retirada del consentimiento y el borrado de datos locales. Reanudar una pauta válida de un producto activo programa sus próximos horarios.
+- La reconciliación se ejecuta al iniciar y al volver la aplicación al primer plano. Los avisos y alarmas pendientes se mantienen en el dispositivo y funcionan sin internet.
+- El texto de la notificación en pantalla bloqueada es genérico y privado. Al abrirla, la app muestra los datos de producto y dosis solo si siguen vigentes y el consentimiento está activo.
+- Si no se concede el permiso de notificaciones, la app informa en Ajustes y no programa avisos. Cuando Android no concede alarmas exactas, el scheduler usa alarmas no exactas.
+- La programación evita duplicar el mismo horario y el receptor nativo restaura alarmas válidas después del reinicio del dispositivo.
+- El sistema se limita a recordar las pautas registradas por la persona; no recomienda tratamientos ni ofrece registro de tomas, aplazamiento o historial.
 
 ### Metodología de validación
 
-1. Desarrollo de UI y lógica de scheduling probables primero en **navegador** (limitaciones: sin notificaciones reales).
-2. **PoC en emulador Android** (permisos, programación básica, aplazamiento) antes del sistema completo.
-3. Revalidar en **dispositivo físico** e **iOS** cuando haya medios; actualizar esta sección con resultados.
+1. Las reglas de calendario y reconciliación se comprueban con Vitest; el navegador no entrega notificaciones nativas.
+2. Validar en **emulador Android** programación, cancelación, privacidad, entrega sin conexión, proceso cerrado y recuperación tras reinicio.
+3. La validación en **dispositivo físico** e **iOS** sigue pendiente; no se garantiza comportamiento en esas plataformas hasta probarlas.
 4. No garantizar comportamiento no contrastado en la plataforma usada.
 
 ### Restricciones conocidas (Android)

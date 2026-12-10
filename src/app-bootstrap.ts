@@ -1,5 +1,11 @@
 import { cancelProbeNotification } from './application/notifications/cancel-probe-notification.js';
 import { scheduleProbeNotification } from './application/notifications/schedule-probe-notification.js';
+import { findScheduleReminderDetail } from './application/notifications/find-schedule-reminder-detail.js';
+import {
+  reconcileScheduleReminders,
+  type ReminderStatus,
+} from './application/notifications/reconcile-schedule-reminders.js';
+import type { Result } from './application/result.js';
 import { findConsentStatus } from './application/consent/find-consent-status.js';
 import { grantConsent } from './application/consent/grant-consent.js';
 import { withdrawConsent } from './application/consent/withdraw-consent.js';
@@ -102,25 +108,60 @@ export function createAppRootProps(persistence: AppPersistence): AppRootProps {
     schedules: persistence.schedules,
     consent: persistence.consent,
   };
+  const reminderDeps = { ...scheduleDeps, clock, notifications };
+  type ReminderStatusListener = (status: Result<ReminderStatus>) => void;
+  const reminderStatusListeners = new Set<ReminderStatusListener>();
+  let latestReminderStatus: Result<ReminderStatus> | undefined;
+  let reminderWork: Promise<unknown> = Promise.resolve();
+
+  function runReminderWork<T>(operation: () => Promise<T>): Promise<T> {
+    const result = reminderWork.then(operation);
+    reminderWork = result.then(() => undefined, () => undefined);
+    return result;
+  }
+
+  async function refreshReminders(requestPermission = false): Promise<void> {
+    const status = await reconcileScheduleReminders(reminderDeps, { requestPermission });
+    latestReminderStatus = status;
+    for (const listener of reminderStatusListeners) listener(status);
+  }
+
+  function reconcileAfter<T>(operation: () => Promise<Result<T>>): Promise<Result<T>> {
+    return runReminderWork(async () => {
+      const result = await operation();
+      if (result.ok) await refreshReminders();
+      return result;
+    });
+  }
 
   return {
     onFindConsentStatus: () => findConsentStatus(consentDeps),
     onGrantConsent: () =>
-      grantConsent(consentDeps, { purposeVersion: PRIVACY_PURPOSE_VERSION }),
-    onWithdrawConsent: () => withdrawConsent(consentDeps),
-    onWipeLocalData: () => wipeLocalData({ wiper: persistence.wiper }),
+      reconcileAfter(() => grantConsent(consentDeps, { purposeVersion: PRIVACY_PURPOSE_VERSION })),
+    onWithdrawConsent: () => reconcileAfter(() => withdrawConsent(consentDeps)),
+    onWipeLocalData: () => reconcileAfter(() => wipeLocalData({ wiper: persistence.wiper })),
     onFindProducts: () => findProducts(productDeps),
     onRegisterProduct: (command) =>
       registerProduct({ ...productDeps, consent: persistence.consent, ids }, command),
-    onEditProduct: (command) => editProduct(productDeps, command),
-    onDeactivateProduct: (command) => deactivateProductUseCase(productDeps, command),
-    onDeleteProduct: (command) => deleteProduct(productDeps, command),
+    onEditProduct: (command) => reconcileAfter(() => editProduct(productDeps, command)),
+    onDeactivateProduct: (command) => reconcileAfter(() => deactivateProductUseCase(productDeps, command)),
+    onDeleteProduct: (command) => reconcileAfter(() => deleteProduct(productDeps, command)),
     onFindSchedules: () => findSchedules(scheduleDeps),
-    onRegisterSchedule: (command) => registerSchedule({ ...scheduleDeps, ids }, command),
-    onEditSchedule: (command) => editSchedule(scheduleDeps, command),
-    onPauseSchedule: (command) => pauseSchedule(scheduleDeps, command),
-    onResumeSchedule: (command) => resumeSchedule(scheduleDeps, command),
-    onDeleteSchedule: (command) => deleteSchedule(scheduleDeps, command),
+    onRegisterSchedule: (command) => reconcileAfter(() => registerSchedule({ ...scheduleDeps, ids }, command)),
+    onEditSchedule: (command) => reconcileAfter(() => editSchedule(scheduleDeps, command)),
+    onPauseSchedule: (command) => reconcileAfter(() => pauseSchedule(scheduleDeps, command)),
+    onResumeSchedule: (command) => reconcileAfter(() => resumeSchedule(scheduleDeps, command)),
+    onDeleteSchedule: (command) => reconcileAfter(() => deleteSchedule(scheduleDeps, command)),
+    onRefreshReminders: () => runReminderWork(refreshReminders),
+    onRequestReminderPermission: () => runReminderWork(() => refreshReminders(true)),
+    onWatchReminderStatus: (listener) => {
+      reminderStatusListeners.add(listener);
+      if (latestReminderStatus) listener(latestReminderStatus);
+      return () => { reminderStatusListeners.delete(listener); };
+    },
+    onListenForReminderOpen: notifications.listenForReminderOpen,
+    onFindReminderDetail: (scheduleId) =>
+      runReminderWork(() => findScheduleReminderDetail(reminderDeps, scheduleId)),
     onScheduleProbe: () => scheduleProbeNotification({ notifications, clock }),
     onCancelProbe: () => cancelProbeNotification({ notifications }),
   };
