@@ -25,4 +25,14 @@ describe('useAppScreenStore', () => {
     store.openPrivacy();
     expect(useAppScreenStore.getState().screen).toBe('privacy');
   });
+
+  it('permite volver desde la consulta de privacidad a ajustes', () => {
+    const store = useAppScreenStore.getState();
+    store.openSettings();
+    store.openPrivacyInfo();
+    expect(useAppScreenStore.getState().screen).toBe('privacy-info');
+
+    store.openSettings();
+    expect(useAppScreenStore.getState().screen).toBe('settings');
+  });
 });

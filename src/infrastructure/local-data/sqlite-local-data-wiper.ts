@@ -10,6 +10,7 @@ async function persistIfNeeded(executor: SqliteExecutor): Promise<void> {
 export function createSqliteLocalDataWiper(executor: SqliteExecutor): LocalDataWiper {
   return {
     async wipeAll() {
+      // The product deletion trigger removes its schedules in the same statement.
       await executor.execute('DELETE FROM products;');
       await executor.execute('DELETE FROM consent_state;');
       await persistIfNeeded(executor);

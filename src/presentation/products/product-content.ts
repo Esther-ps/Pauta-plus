@@ -22,7 +22,7 @@ export const ACTIVE_STATUS_LABEL = 'Activo';
 export const INACTIVE_STATUS_LABEL = 'Inactivo';
 
 export const DELETE_CONFIRM_MESSAGE =
-  '¿Eliminar este producto del dispositivo? Es distinto de desactivarlo.';
+  '¿Eliminar este producto del dispositivo? También se eliminarán las pautas asociadas.';
 
 export const FIELD_NAME = 'Nombre';
 

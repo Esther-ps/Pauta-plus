@@ -2,6 +2,7 @@ import type { Result } from '../../application/result.js';
 import type { ConsentStatusView } from '../../application/consent/consent-view.js';
 import {
   BACK_HOME_LABEL,
+  OPEN_PRIVACY_INFO_LABEL,
   SETTINGS_TITLE,
   WIPE_CONFIRM_MESSAGE,
   WIPE_DATA_HELP,
@@ -11,6 +12,7 @@ import {
 } from './settings-content.js';
 
 export type SettingsScreenProps = {
+  onOpenPrivacyInfo: () => void;
   onWithdrawConsent: () => Promise<Result<ConsentStatusView>>;
   onWipeLocalData: () => Promise<Result<null>>;
   onBack: () => void;
@@ -19,6 +21,7 @@ export type SettingsScreenProps = {
 };
 
 export function SettingsScreen({
+  onOpenPrivacyInfo,
   onWithdrawConsent,
   onWipeLocalData,
   onBack,
@@ -30,6 +33,14 @@ export function SettingsScreen({
       <article className="card mx-auto w-full max-w-md bg-base-100 shadow-sm border border-base-300">
         <div className="card-body space-y-4">
           <h1 className="card-title text-2xl text-primary">{SETTINGS_TITLE}</h1>
+
+          <button
+            type="button"
+            className="btn btn-outline btn-secondary w-full"
+            onClick={onOpenPrivacyInfo}
+          >
+            {OPEN_PRIVACY_INFO_LABEL}
+          </button>
 
           <section className="space-y-2">
             <p className="text-sm text-base-content/80">{WITHDRAW_CONSENT_HELP}</p>

@@ -1,0 +1,42 @@
+import type { ScheduleView } from '../../application/schedules/schedule-view.js';
+
+export const FREQUENCY_LABELS: Record<ScheduleView['frequency'], string> = {
+  daily: 'Diaria',
+  weekly: 'Días concretos de la semana',
+  once: 'Puntual',
+};
+
+export const WEEKDAYS = [
+  { value: 1, label: 'Lunes' },
+  { value: 2, label: 'Martes' },
+  { value: 3, label: 'Miércoles' },
+  { value: 4, label: 'Jueves' },
+  { value: 5, label: 'Viernes' },
+  { value: 6, label: 'Sábado' },
+  { value: 7, label: 'Domingo' },
+] as const;
+
+const ERROR_MESSAGES: Readonly<Record<string, string>> = {
+  'consent.required': 'Para acceder a las pautas, acepta el consentimiento de privacidad.',
+  'product.not_found': 'Selecciona un medicamento o suplemento del catálogo.',
+  'product.inactive': 'Selecciona un medicamento o suplemento activo.',
+  'schedule.not_found': 'La pauta ya no está disponible.',
+  'schedule.dose_invalid': 'Introduce una dosis mayor que cero.',
+  'schedule.dose_unit_missing': 'Introduce la unidad de la dosis.',
+  'schedule.times_invalid': 'Indica al menos una hora de toma y completa todos los horarios.',
+  'schedule.times_repeated': 'Cada horario de toma debe ser distinto.',
+  'schedule.frequency_invalid': 'Selecciona una frecuencia.',
+  'schedule.weekdays_invalid': 'Selecciona al menos un día de la semana.',
+  'schedule.start_date_invalid': 'Introduce una fecha de toma o de inicio válida.',
+  'schedule.end_date_invalid': 'Introduce una fecha de finalización válida.',
+  'schedule.end_date_before_start': 'La fecha de finalización debe ser igual o posterior a la de inicio.',
+};
+
+export function scheduleMessageForCode(code: string, fallback: string): string {
+  return ERROR_MESSAGES[code] ?? fallback;
+}
+
+export function formatScheduleDate(date: string): string {
+  const [year, month, day] = date.split('-');
+  return `${day}/${month}/${year}`;
+}

@@ -65,7 +65,7 @@ Estas rutas son la referencia válida para ubicar archivos. El stack del cliente
 
 ## Módulos
 
-Organización solo por capa.
+Organización solo por capa. La gestión de pautas reúne el modelo y el puerto de repositorio en `src/domain/schedules/`, los casos de uso en `src/application/schedules/`, el repositorio SQLite en `src/infrastructure/schedules/` y las pantallas en `src/presentation/schedules/`. `src/app-bootstrap.ts` conecta los casos de uso con los repositorios de consentimiento, productos y pautas.
 
 ## Framework
 

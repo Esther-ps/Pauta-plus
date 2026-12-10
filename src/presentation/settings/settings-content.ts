@@ -1,5 +1,7 @@
 export const SETTINGS_TITLE = 'Ajustes';
 
+export const OPEN_PRIVACY_INFO_LABEL = 'Consultar información de privacidad';
+
 export const WITHDRAW_CONSENT_LABEL = 'Retirar el consentimiento';
 
 export const WITHDRAW_CONSENT_HELP =
@@ -8,9 +10,9 @@ export const WITHDRAW_CONSENT_HELP =
 export const WIPE_DATA_LABEL = 'Borrar todos los datos locales';
 
 export const WIPE_DATA_HELP =
-  'Elimina productos y la constancia de consentimiento de este dispositivo. Esta acción no se puede deshacer desde la app.';
+  'Se eliminarán los productos, las pautas y la constancia del consentimiento de este dispositivo. Esta acción no se puede deshacer desde la app.';
 
 export const WIPE_CONFIRM_MESSAGE =
-  '¿Borrar todos los datos de pauta+ en este dispositivo? No quedarán productos ni consentimiento guardado.';
+  '¿Borrar todos los datos de pauta+ en este dispositivo? Se eliminarán los productos, las pautas y la constancia del consentimiento.';
 
 export const BACK_HOME_LABEL = 'Volver al inicio';

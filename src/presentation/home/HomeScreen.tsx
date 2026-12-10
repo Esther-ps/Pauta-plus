@@ -4,6 +4,7 @@ import {
   APP_TAGLINE,
   CANCEL_PROBE_ACTION_LABEL,
   OPEN_PRODUCTS_LABEL,
+  OPEN_SCHEDULES_LABEL,
   OPEN_SETTINGS_LABEL,
   SCHEDULE_PROBE_ACTION_LABEL,
 } from './home-content.js';
@@ -19,6 +20,7 @@ type HomeScreenProps = {
   onScheduleProbe: ProbeAction;
   onCancelProbe: ProbeAction;
   onOpenProducts?: () => void;
+  onOpenSchedules?: () => void;
   onOpenSettings?: () => void;
 };
 
@@ -33,6 +35,7 @@ export function HomeScreen({
   onScheduleProbe,
   onCancelProbe,
   onOpenProducts,
+  onOpenSchedules,
   onOpenSettings,
 }: HomeScreenProps) {
   const status = useProbeUiStore((state) => state.status);
@@ -84,7 +87,7 @@ export function HomeScreen({
             <p className="text-lg text-base-content">{APP_TAGLINE}</p>
           </header>
 
-          {(onOpenProducts || onOpenSettings) && (
+          {(onOpenProducts || onOpenSchedules || onOpenSettings) && (
             <section className="flex w-full flex-col gap-3" aria-label="Navegación principal">
               {onOpenProducts ? (
                 <button
@@ -93,6 +96,15 @@ export function HomeScreen({
                   onClick={onOpenProducts}
                 >
                   {OPEN_PRODUCTS_LABEL}
+                </button>
+              ) : null}
+              {onOpenSchedules ? (
+                <button
+                  type="button"
+                  className="btn btn-primary w-full"
+                  onClick={onOpenSchedules}
+                >
+                  {OPEN_SCHEDULES_LABEL}
                 </button>
               ) : null}
               {onOpenSettings ? (

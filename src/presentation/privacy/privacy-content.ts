@@ -9,6 +9,7 @@ export const PRIVACY_RIGHTS =
   'Puedes consultar, editar y eliminar tus datos desde la aplicación. La desactivación de un producto no borra su registro hasta que lo elimines.';
 
 export const PRIVACY_CONSENT_LABEL = 'Acepto y quiero continuar';
+export const PRIVACY_BACK_TO_SETTINGS_LABEL = 'Volver a Ajustes';
 
 export const PRIVACY_NOTE =
   'Esta información no sustituye asesoramiento médico ni legal. El consentimiento facilita el tratamiento local de tus datos personales.';

@@ -9,9 +9,10 @@ import { HomeScreen } from '../home/HomeScreen.js';
 import { useAppScreenStore } from '../navigation/app-screen-store.js';
 import { PrivacyConsentScreen } from '../privacy/PrivacyConsentScreen.js';
 import { ProductsScreen } from '../products/ProductsScreen.js';
+import { SchedulesScreen, type ScheduleActions } from '../schedules/SchedulesScreen.js';
 import { SettingsScreen } from '../settings/SettingsScreen.js';
 
-export type AppRootProps = {
+export type AppRootProps = ScheduleActions & {
   onFindConsentStatus: () => Promise<Result<ConsentStatusView>>;
   onGrantConsent: () => Promise<Result<ConsentStatusView>>;
   onWithdrawConsent: () => Promise<Result<ConsentStatusView>>;
@@ -29,7 +30,9 @@ export function AppRoot(props: AppRootProps) {
   const screen = useAppScreenStore((state) => state.screen);
   const openHome = useAppScreenStore((state) => state.openHome);
   const openPrivacy = useAppScreenStore((state) => state.openPrivacy);
+  const openPrivacyInfo = useAppScreenStore((state) => state.openPrivacyInfo);
   const openProducts = useAppScreenStore((state) => state.openProducts);
+  const openSchedules = useAppScreenStore((state) => state.openSchedules);
   const openSettings = useAppScreenStore((state) => state.openSettings);
   const [bootstrapped, setBootstrapped] = useState(false);
 
@@ -62,6 +65,10 @@ export function AppRoot(props: AppRootProps) {
     );
   }
 
+  if (screen === 'privacy-info') {
+    return <PrivacyConsentScreen mode="info" onBack={openSettings} />;
+  }
+
   if (screen === 'products') {
     return (
       <ProductsScreen
@@ -75,9 +82,25 @@ export function AppRoot(props: AppRootProps) {
     );
   }
 
+  if (screen === 'schedules') {
+    return (
+      <SchedulesScreen
+        onBack={openHome}
+        onFindProducts={props.onFindProducts}
+        onFindSchedules={props.onFindSchedules}
+        onRegisterSchedule={props.onRegisterSchedule}
+        onEditSchedule={props.onEditSchedule}
+        onPauseSchedule={props.onPauseSchedule}
+        onResumeSchedule={props.onResumeSchedule}
+        onDeleteSchedule={props.onDeleteSchedule}
+      />
+    );
+  }
+
   if (screen === 'settings') {
     return (
       <SettingsScreen
+        onOpenPrivacyInfo={openPrivacyInfo}
         onWithdrawConsent={props.onWithdrawConsent}
         onWipeLocalData={props.onWipeLocalData}
         onBack={openHome}
@@ -92,6 +115,7 @@ export function AppRoot(props: AppRootProps) {
       onScheduleProbe={props.onScheduleProbe}
       onCancelProbe={props.onCancelProbe}
       onOpenProducts={openProducts}
+      onOpenSchedules={openSchedules}
       onOpenSettings={openSettings}
     />
   );
