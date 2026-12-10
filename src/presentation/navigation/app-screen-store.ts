@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-export type AppScreen = 'privacy' | 'privacy-info' | 'home' | 'products' | 'schedules' | 'settings';
+export type AppScreen = 'privacy' | 'privacy-info' | 'home' | 'products' | 'schedules' | 'settings' | 'reminder';
 
 type AppScreenState = {
   screen: AppScreen;

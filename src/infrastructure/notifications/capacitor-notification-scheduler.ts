@@ -1,15 +1,21 @@
 import type {
   NotificationPermission,
   NotificationPlatform,
-  NotificationScheduler,
+  ScheduleReminderScheduler,
   ScheduleNotificationInput,
 } from '../../domain/notifications/notification-scheduler.js';
 import type { CapacitorHostPlatform } from '../../platform/notifications/capacitor-host-platform.js';
 import {
   cancelLocalNotification,
+  cancelAndroidReminder,
+  checkExactLocalNotificationPermission,
+  checkLocalNotificationPermission,
+  listAndroidScheduleReminders,
   listPendingLocalNotificationIds,
+  listenForAndroidReminderOpen,
   readCapacitorPlatform,
   requestLocalNotificationPermission,
+  scheduleAndroidReminder,
   scheduleLocalNotification,
 } from '../../platform/notifications/capacitor-local-notifications.js';
 
@@ -17,7 +23,7 @@ function toNotificationPlatform(host: CapacitorHostPlatform): NotificationPlatfo
   return host;
 }
 
-export function createCapacitorNotificationScheduler(): NotificationScheduler {
+export function createCapacitorNotificationScheduler(): ScheduleReminderScheduler {
   return {
     platform: () => toNotificationPlatform(readCapacitorPlatform()),
     requestPermission: async (): Promise<NotificationPermission> =>
@@ -26,5 +32,11 @@ export function createCapacitorNotificationScheduler(): NotificationScheduler {
       scheduleLocalNotification(input),
     pendingIds: async (): Promise<number[]> => listPendingLocalNotificationIds(),
     cancel: async (id: number): Promise<void> => cancelLocalNotification(id),
+    checkPermission: checkLocalNotificationPermission,
+    checkExactPermission: checkExactLocalNotificationPermission,
+    listScheduleReminders: listAndroidScheduleReminders,
+    scheduleReminder: scheduleAndroidReminder,
+    cancelScheduleReminder: cancelAndroidReminder,
+    listenForReminderOpen: listenForAndroidReminderOpen,
   };
 }

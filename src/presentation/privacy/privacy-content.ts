@@ -8,6 +8,9 @@ export const PRIVACY_INTRO =
 export const PRIVACY_RIGHTS =
   'Puedes consultar, editar y eliminar tus datos desde la aplicación. La desactivación de un producto no borra su registro hasta que lo elimines.';
 
+export const PRIVACY_REMINDERS =
+  'Si permites las notificaciones, este dispositivo te avisa a las horas de tus pautas. El aviso es genérico también en la pantalla de bloqueo. Al abrirlo puedes consultar el nombre, la dosis y su unidad dentro de pauta+. Puedes gestionar los avisos en Ajustes y en los permisos de Android.';
+
 export const PRIVACY_CONSENT_LABEL = 'Acepto y quiero continuar';
 export const PRIVACY_BACK_TO_SETTINGS_LABEL = 'Volver a Ajustes';
 

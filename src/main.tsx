@@ -10,15 +10,17 @@ function BootstrapGate() {
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
+    let active = true;
     void (async () => {
       try {
         const persistence = await openAppPersistence();
-        setProps(createAppRootProps(persistence));
+        if (active) setProps(createAppRootProps(persistence));
       } catch (error: unknown) {
         console.error('Failed to open local database', error);
-        setFailed(true);
+        if (active) setFailed(true);
       }
     })();
+    return () => { active = false; };
   }, []);
 
   if (failed) {

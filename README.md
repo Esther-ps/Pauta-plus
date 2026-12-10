@@ -27,7 +27,7 @@ Convertir pauta+ en una herramienta cotidiana, sencilla y fiable para rutinas de
 
 ## Alcance del MVP
 
-El cliente actual incluye el catálogo de productos y la gestión local de pautas. Quedan pendientes para completar el MVP el panel diario, los recordatorios automáticos, el aplazamiento de avisos y el historial de tomas confirmadas u omitidas. En Inicio hay una notificación de prueba independiente de las pautas. La gestión de pautas no utiliza inteligencia artificial.
+El cliente incluye el catálogo de productos, la gestión local de pautas y los recordatorios automáticos en Android. Quedan pendientes para completar el MVP el panel diario, el aplazamiento de avisos y el historial de tomas confirmadas u omitidas.
 
 Quedan para una segunda fase: diario de síntomas, integración documental con **CIMA-AEMPS** (vademécum), estadísticas de cumplimiento y personalización ampliada.
 
@@ -39,7 +39,15 @@ Quedan para una segunda fase: diario de síntomas, integración documental con *
 
 Desde **Pautas** puedes consultar, editar, pausar, reanudar y eliminar las pautas guardadas. Si desactivas un producto, sus pautas siguen disponibles. Si eliminas el producto, también se eliminan sus pautas. Eliminar una pauta conserva el producto.
 
-En **Chrome** se comprobó que un doble clic en Guardar crea una sola pauta activa y que, al editarla, mantiene su estado. También se verificaron el guardado con teclado, la pausa y la reanudación. Los cambios se conservaron al recargar la página y al cerrar y volver a abrir Chrome. La comprobación de las pautas en **Android** está pendiente.
+En **Chrome** se comprobó que un doble clic en Guardar crea una sola pauta activa y que, al editarla, mantiene su estado. También se verificaron el guardado con teclado, la pausa y la reanudación. Los cambios se conservaron al recargar la página y al cerrar y volver a abrir Chrome.
+
+### Recibir un recordatorio en Android
+
+En **Ajustes → Recordatorios**, pulsa **Permitir notificaciones**. Si Android las tiene bloqueadas, actívalas en los ajustes del sistema para pauta+. El permiso para mostrar avisos y el acceso a alarmas exactas son independientes. Sin acceso a alarmas exactas, Android puede entregar el aviso después de la hora elegida.
+
+pauta+ programa en el dispositivo los horarios de cada pauta activa, según su frecuencia y sus fechas, incluso sin conexión. Puedes salir de la aplicación después de guardar. La notificación muestra «Recordatorio de pauta+», también en la pantalla de bloqueo. Tócala y desbloquea el dispositivo si te lo pide. Si la pauta sigue vigente, verás en la aplicación el nombre del producto, la dosis y la unidad que registraste.
+
+Al editar la pauta se actualizan sus avisos. Pausarla o eliminarla, desactivar o eliminar su producto, retirar el consentimiento o borrar los datos locales cancela los recordatorios correspondientes. Al reanudar una pauta vigente de un producto activo se vuelven a programar sus próximos horarios. pauta+ revisa los avisos al abrirse y al volver al primer plano. Tras reiniciar el dispositivo, Android puede restaurarlos cuando el sistema permita ejecutar la aplicación.
 
 ## Stack tecnológico
 
@@ -54,7 +62,7 @@ Stack acordado para el bootcamp (~10 días): **Capacitor** en lugar del planteam
 | Tailwind CSS + daisyUI | Estilos; tema **`pauta`** ([docs/STYLE.md](docs/STYLE.md)) |
 | Zustand | Estado de UI (p. ej. pantalla de prueba de notificaciones) |
 | `@capacitor-community/sqlite` y SQL.js | SQLite nativo en Android. En el navegador, SQL.js guarda la base en IndexedDB. |
-| @capacitor/local-notifications | PoC de recordatorios locales en Android |
+| @capacitor/local-notifications | Presentación de avisos locales en Android. El calendario de las pautas usa alarmas nativas. |
 | CIMA-AEMPS | Fase 2 (consulta documental) |
 | Vitest + dependency-cruiser | Pruebas y fronteras entre capas |
 | Android Studio | Emulador y build nativo |
@@ -128,7 +136,7 @@ Opcional (agentes y forge): `apm install` y copiar `.env.example` → `.env` con
 pnpm run dev
 ```
 
-Abre la URL de la terminal (p. ej. `http://localhost:5173`). Pantalla inicial con tema **pauta+**, lema y botones del PoC de notificaciones (en navegador la programación solo aplica en Android).
+Abre la URL de la terminal (p. ej. `http://localhost:5173`). En el navegador puedes gestionar productos y pautas. Para recibir notificaciones locales, ejecuta la aplicación en Android.
 
 ### Android (build nativo)
 
@@ -148,7 +156,12 @@ Abre **`android/`** en Android Studio y ejecuta la app en el emulador (pasos det
 3. Crea o inicia un emulador (Device Manager) con Android 13+ recomendado para probar permisos de notificación.
 4. Run ▶ sobre la configuración **app**.
 
-En el emulador, concede **notificaciones** cuando la app lo pida. En Android 12+, si el sistema ofrece **alarmas exactas**, actívalas para la app si quieres horarios precisos en la prueba de concepto.
+#### Comprobar un recordatorio de pauta
+
+1. Concede el consentimiento en la aplicación y el permiso en **Ajustes → Recordatorios**. Si Android ofrece el acceso a alarmas exactas, actívalo para hacer la prueba a una hora concreta.
+2. Desactiva el Wi-Fi y los datos móviles del emulador. Registra un producto ficticio y crea una pauta puntual para hoy, unos minutos después de la hora local del emulador.
+3. Envía la aplicación al fondo y bloquea la pantalla. A la hora prevista, comprueba que aparece un solo aviso genérico. Tócalo, desbloquea el dispositivo y comprueba el nombre, la dosis y la unidad en la aplicación.
+4. Repite con otro horario, edita la hora y comprueba que solo llegue el aviso actualizado. Pausa la pauta antes de un horario futuro y comprueba que ese aviso se cancela. Para comprobar la recuperación, reanuda una pauta con un horario futuro, reinicia el emulador y desbloquéalo antes de esa hora.
 
 **PoC de notificación:** pulsa «Programar notificación de prueba» y espera unos cinco segundos; debería mostrarse un aviso con título fijo `pauta+`. «Cancelar notificación de prueba» retira la programación si aún no se ha disparado.
 

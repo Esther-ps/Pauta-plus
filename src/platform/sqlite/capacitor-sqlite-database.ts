@@ -35,9 +35,6 @@ export async function openCapacitorSqlite(): Promise<CapacitorSqliteHandle> {
       const result = await connection.query(statement, values);
       return (result.values ?? []) as T[];
     },
-    async persist() {
-      await sqlite.saveToStore(PAUTA_DB_NAME);
-    },
   };
 
   return {
