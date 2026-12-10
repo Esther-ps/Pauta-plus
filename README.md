@@ -10,7 +10,7 @@ Aplicación **mobile first** para organizar, registrar y hacer seguimiento de to
 | **Estado** | Cliente inicial ejecutable (navegador y Android) |
 | **Repositorio** | [pauta-plus](https://github.com/Esther-ps/Pauta-plus) |
 
-pauta+ centraliza medicamentos y suplementos, permite configurar pautas y horarios, programa recordatorios, confirma u omite tomas, aplaza avisos y deja un historial de cumplimiento. Está pensada principalmente para personas de entre **30 y 50 años** que gestionan de forma autónoma sus rutinas. Un único rol funcional: **usuario particular autónomo**.
+pauta+ reúne los medicamentos, suplementos y pautas que registra cada persona. Está pensada principalmente para personas de entre **30 y 50 años** que gestionan de forma autónoma sus rutinas. Un único rol funcional: **usuario particular autónomo**.
 
 Es una herramienta de **organización personal e información documental**: no diagnostica, no recomienda tratamientos ni interpreta datos de forma clínica. Los límites sanitarios y las obligaciones del proyecto están en [docs/CONSTITUTION.md](docs/CONSTITUTION.md).
 
@@ -22,14 +22,24 @@ Convertir pauta+ en una herramienta cotidiana, sencilla y fiable para rutinas de
 
 - **Mobile first:** diseño orientado al móvil; cliente empaquetado con Capacitor (detalle en [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)).
 - **Primera entrega:** cliente orientado a **Android**; **iOS** contemplado como evolución.
-- **Pruebas en esta fase:** navegador (Vite) y **emulador Android**; validación en dispositivo físico Android e **iOS** pendiente de medios.
+- Los entornos previstos para las pruebas son el navegador y el emulador Android. La validación en un dispositivo físico Android y en iOS queda pendiente de medios.
 - **Escritorio:** no forma parte del alcance del producto.
 
 ## Alcance del MVP
 
-El MVP cubre el ciclo básico: registrar productos, configurar pautas y horarios, panel diario de tomas, recordatorios y notificaciones, confirmar u omitir tomas, aplazar avisos, historial básico y persistencia local.
+El cliente actual incluye el catálogo de productos y la gestión local de pautas. Quedan pendientes para completar el MVP el panel diario, los recordatorios automáticos, el aplazamiento de avisos y el historial de tomas confirmadas u omitidas. En Inicio hay una notificación de prueba independiente de las pautas. La gestión de pautas no utiliza inteligencia artificial.
 
 Quedan para una segunda fase: diario de síntomas, integración documental con **CIMA-AEMPS** (vademécum), estadísticas de cumplimiento y personalización ampliada.
+
+### Registrar y gestionar una pauta
+
+1. En Inicio, abre **Medicamentos y suplementos** y registra el producto si aún no está en el catálogo.
+2. Vuelve a Inicio y abre **Pautas → Añadir pauta**. Selecciona un producto activo e introduce la dosis, la unidad y uno o varios horarios. La aplicación registra los valores que escribes sin recomendar dosis ni tratamientos.
+3. Para una pauta puntual, elige la fecha de la toma. Para una pauta diaria o de días concretos de la semana, indica la fecha de inicio. Puedes dejarla sin fecha de fin o indicar el último día, incluido.
+
+Desde **Pautas** puedes consultar, editar, pausar, reanudar y eliminar las pautas guardadas. Si desactivas un producto, sus pautas siguen disponibles. Si eliminas el producto, también se eliminan sus pautas. Eliminar una pauta conserva el producto.
+
+En **Chrome** se comprobó que un doble clic en Guardar crea una sola pauta activa y que, al editarla, mantiene su estado. También se verificaron el guardado con teclado, la pausa y la reanudación. Los cambios se conservaron al recargar la página y al cerrar y volver a abrir Chrome. La comprobación de las pautas en **Android** está pendiente.
 
 ## Stack tecnológico
 
@@ -43,14 +53,14 @@ Stack acordado para el bootcamp (~10 días): **Capacitor** en lugar del planteam
 | Vite | Servidor de desarrollo y build web (`dist/`) |
 | Tailwind CSS + daisyUI | Estilos; tema **`pauta`** ([docs/STYLE.md](docs/STYLE.md)) |
 | Zustand | Estado de UI (p. ej. pantalla de prueba de notificaciones) |
-| `@capacitor-community/sqlite` + `jeep-sqlite` | Persistencia local (Android nativo; IndexedDB en navegador vía jeep-sqlite) |
+| `@capacitor-community/sqlite` y SQL.js | SQLite nativo en Android. En el navegador, SQL.js guarda la base en IndexedDB. |
 | @capacitor/local-notifications | PoC de recordatorios locales en Android |
 | CIMA-AEMPS | Fase 2 (consulta documental) |
 | Vitest + dependency-cruiser | Pruebas y fronteras entre capas |
 | Android Studio | Emulador y build nativo |
 | Git / GitHub | Forge e integración (`staging` → `main`) |
 
-**Cliente actual:** catálogo local de medicamentos y suplementos (alta, edición, desactivación y eliminación), pantalla inicial de privacidad y consentimiento explícito, Ajustes con retirada del consentimiento y borrado de todos los datos locales, persistencia SQLite en Android y almacén web jeep-sqlite en el navegador, PoC de notificación local en el inicio y arquitectura por capas. Usa datos ficticios en desarrollo y pruebas; antes de distribuir la app con datos reales conviene completar las comprobaciones jurídicas y de seguridad documentadas en la constitución.
+La aplicación pide consentimiento explícito antes de abrir el catálogo y las pautas. Desde **Ajustes** puedes volver a consultar para qué se usan tus datos, dónde se guardan y cómo ejercer tus derechos. También puedes retirar el consentimiento. Si confirmas el borrado de todos los datos locales, se eliminan los productos, sus pautas y la constancia de consentimiento. Usa datos ficticios en desarrollo y pruebas. Antes de distribuir la app con datos reales, consulta las comprobaciones jurídicas y de seguridad documentadas en la constitución.
 
 Versiones exactas en `pnpm-lock.yaml`. Al añadir dependencias del stack, validar compatibilidad (Capacitor, Vite, Tailwind, daisyUI, plugins nativos).
 

@@ -1,6 +1,7 @@
 import type { Result } from '../../application/result.js';
 import type { ConsentStatusView } from '../../application/consent/consent-view.js';
 import {
+  PRIVACY_BACK_TO_SETTINGS_LABEL,
   PRIVACY_CONSENT_LABEL,
   PRIVACY_INTRO,
   PRIVACY_NOTE,
@@ -8,15 +9,18 @@ import {
   PRIVACY_TITLE,
 } from './privacy-content.js';
 
-export type PrivacyConsentScreenProps = {
-  onGrantConsent: () => Promise<Result<ConsentStatusView>>;
-  onConsentGranted: () => void;
-};
+export type PrivacyConsentScreenProps =
+  | {
+      mode?: 'consent';
+      onGrantConsent: () => Promise<Result<ConsentStatusView>>;
+      onConsentGranted: () => void;
+    }
+  | {
+      mode: 'info';
+      onBack: () => void;
+    };
 
-export function PrivacyConsentScreen({
-  onGrantConsent,
-  onConsentGranted,
-}: PrivacyConsentScreenProps) {
+export function PrivacyConsentScreen(props: PrivacyConsentScreenProps) {
   return (
     <main className="min-h-dvh bg-base-200 flex flex-col items-center justify-center p-6">
       <article className="card w-full max-w-md bg-base-100 shadow-sm border border-base-300">
@@ -25,20 +29,26 @@ export function PrivacyConsentScreen({
           <p className="text-base text-base-content">{PRIVACY_INTRO}</p>
           <p className="text-base text-base-content">{PRIVACY_RIGHTS}</p>
           <p className="text-sm text-base-content/80">{PRIVACY_NOTE}</p>
-          <button
-            type="button"
-            className="btn btn-primary w-full"
-            onClick={() => {
-              void (async () => {
-                const result = await onGrantConsent();
-                if (result.ok && result.value.granted) {
-                  onConsentGranted();
-                }
-              })();
-            }}
-          >
-            {PRIVACY_CONSENT_LABEL}
-          </button>
+          {props.mode === 'info' ? (
+            <button type="button" className="btn btn-ghost w-full" onClick={props.onBack}>
+              {PRIVACY_BACK_TO_SETTINGS_LABEL}
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="btn btn-primary w-full"
+              onClick={() => {
+                void (async () => {
+                  const result = await props.onGrantConsent();
+                  if (result.ok && result.value.granted) {
+                    props.onConsentGranted();
+                  }
+                })();
+              }}
+            >
+              {PRIVACY_CONSENT_LABEL}
+            </button>
+          )}
         </div>
       </article>
     </main>
