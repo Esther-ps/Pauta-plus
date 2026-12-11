@@ -6,11 +6,11 @@ Normas del proyecto, stack aprobado, límites sanitarios y datos personales: [do
 
 ## Documentos
 
-- [README.md](README.md): presentación del producto, MVP, stack Capacitor/React/Tailwind y enlaces de inicio.
+- [README.md](README.md): presentación del producto, MVP, estado implementado/pendiente, stack y arranque.
 - [docs/CONSTITUTION.md](docs/CONSTITUTION.md): constitución normativa, stack, restricciones y datos personales (RGPD).
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): mapa de capas, rutas bajo `src/` y decisiones técnicas estables.
 - [docs/STYLE.md](docs/STYLE.md): tema daisyUI, paleta e identidad visual.
-- [CONTRIBUTING.md](CONTRIBUTING.md): metodología SDD, delivery-workflow, simple mode y requisitos del entorno.
+- [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md): metodología SDD, delivery-workflow, simple mode y requisitos del entorno.
 
 ## Comandos
 
@@ -46,4 +46,4 @@ Los agentes deben cumplir [docs/CONSTITUTION.md](docs/CONSTITUTION.md), en parti
 - Mantener datos ficticios en desarrollo; no commitear secretos ni datos reales de salud.
 - No incluir referencias innecesarias a números de issue o pull request en documentación versionada ni comentarios de código.
 
-Presentación del producto y alcance del MVP: [README.md](README.md). Flujo SDD y simple mode: [CONTRIBUTING.md](CONTRIBUTING.md).
+Presentación del producto y alcance del MVP: [README.md](README.md). Flujo SDD y simple mode: [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md).

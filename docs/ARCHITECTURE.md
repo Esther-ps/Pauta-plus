@@ -4,6 +4,16 @@ Mapa técnico de capas, integraciones y decisiones de implementación. Las **nor
 
 Estas rutas son la referencia válida para ubicar archivos. El stack del cliente está **aprobado** en la constitución: Capacitor, React, TypeScript, Vite, Tailwind CSS, daisyUI, Zustand, SQLite y Vitest. Comandos de instalación, build, pruebas y sync Android: [README.md](../README.md#comandos).
 
+## Alcance implementado vs pendiente (entrega intermedia)
+
+| Estado | Ámbito |
+| --- | --- |
+| **Implementado** | Capas bajo `src/`; SQLite/SQL.js; CIMA REST; ML Kit en Android; recordatorios de pauta; consentimiento `privacy-v2`; reconocimiento de envase con revisión humana y enlace opcional a CIMA. |
+| **Pendiente** | Aplazamiento de avisos; exportación de datos; pulido visual; cliente iOS; certificación en dispositivo físico. |
+| **Descartado en esta fase** | Backend/sincronización; diario de síntomas y registro de efectos secundarios. |
+
+Carta funcional para usuarios y tabla resumida: [README.md](../README.md#estado-en-esta-entrega-revisión-intermedia).
+
 ## Stack tecnológico aprobado
 
 | Capa del producto | Tecnología | Notas |
@@ -128,9 +138,10 @@ Puerto en dominio; adaptador en infraestructura; orquestación en aplicación; r
 ### Metodología de validación
 
 1. Las reglas de calendario y reconciliación se comprueban con Vitest; el navegador no entrega notificaciones nativas.
-2. Validar en **emulador Android** programación, cancelación, privacidad, entrega sin conexión, proceso cerrado y recuperación tras reinicio.
-3. La validación en **dispositivo físico** e **iOS** sigue pendiente; no se garantiza comportamiento en esas plataformas hasta probarlas.
-4. No garantizar comportamiento no contrastado en la plataforma usada.
+2. En **emulador Android** se contrastan, según el plan de cada tarea, programación y cancelación de avisos de pauta, privacidad del texto del aviso, entrega sin conexión y recuperación tras reinicio. La apertura de la toma desde la notificación en el emulador puede seguir pendiente de evidencia explícita.
+3. La notificación de **prueba** desde Inicio (`schedule-probe-notification`) es auxiliar para permisos; no sustituye la validación de los recordatorios ligados a pautas.
+4. La validación en **dispositivo físico** e **iOS** sigue pendiente; no se garantiza comportamiento en esas plataformas hasta probarlas.
+5. No documentar como garantizado un comportamiento nativo no contrastado en la plataforma usada.
 
 ### Restricciones conocidas (Android)
 
