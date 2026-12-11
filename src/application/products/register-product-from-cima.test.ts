@@ -66,6 +66,40 @@ describe('registerProductFromCima', () => {
     expect(products.items[0]?.productType).toBe('medication');
   });
 
+  it('reactiva un medicamento desactivado con el mismo nregistro y conserva el id', async () => {
+    const existing: Product = {
+      id: 'med-archived',
+      name: 'Nombre antiguo',
+      productType: 'medication',
+      presentation: 'Antigua',
+      concentration: null,
+      notes: 'historial',
+      cimaNregistro: '51347',
+      active: false,
+    };
+    const products = createFakeProductRepository([existing]);
+    const consent = createFakeConsentRepository(grantedConsent());
+    const ids = { next: () => 'should-not-be-used' };
+
+    const result = await registerProductFromCima(
+      { products, consent, ids, cima: createCimaStub() },
+      { nregistro: '51347', presentationNationalCode: '712729' },
+    );
+
+    expect(result).toMatchObject({
+      ok: true,
+      value: {
+        id: 'med-archived',
+        name: detail.commercialName,
+        presentation: detail.presentations[0].name,
+        active: true,
+      },
+    });
+    expect(products.items).toHaveLength(1);
+    expect(products.items[0]?.id).toBe('med-archived');
+    expect(ids.next()).toBe('should-not-be-used');
+  });
+
   it('rechaza duplicado activo por el mismo nregistro', async () => {
     const existing: Product = {
       id: 'old',

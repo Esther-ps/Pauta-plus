@@ -6,7 +6,11 @@ import {
 } from '../../domain/errors/catalog.js';
 import type { CimaMedicinesPort } from '../../domain/cima/cima-medicines-port.js';
 import { mapCimaDetailToProductDraft } from '../../domain/cima/map-cima-detail-to-product-draft.js';
-import { createProduct, type ProductFieldInput } from '../../domain/products/product.js';
+import {
+  createProduct,
+  editProductFields,
+  type ProductFieldInput,
+} from '../../domain/products/product.js';
 import { mapCimaQueryResult } from '../cima/map-cima-query-result.js';
 import { technicalUnexpected, type Result } from '../result.js';
 import type { RegisterProductDeps } from './register-product-deps.js';
@@ -98,6 +102,22 @@ export async function registerProductFromCima(
     command.presentationNationalCode,
   );
   const input = applyDraftOverrides(draft, command);
+
+  if (existing) {
+    const updated = editProductFields(existing, input);
+    if ('kind' in updated) {
+      return { ok: false, kind: updated.kind, code: updated.code };
+    }
+    const reactivated = { ...updated, active: true };
+
+    try {
+      await deps.products.save(reactivated);
+    } catch {
+      return technicalUnexpected();
+    }
+
+    return { ok: true, value: toProductView(reactivated) };
+  }
 
   const id = deps.ids.next();
   const product = createProduct(id, input);

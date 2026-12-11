@@ -41,9 +41,17 @@ export function createSqliteProductRepository(executor: SqliteExecutor, clock = 
       await withSqliteTransaction(executor, async () => {
         const [old] = await executor.query<ProductRow>('SELECT * FROM products WHERE id = ?;', [product.id]);
         const cutoff = clock();
-        const changesIntakes = old && (old.name !== product.name || (old.active === 1) !== product.active);
-        const schedules = changesIntakes ? await executor.query<ScheduleRow>(
-          "SELECT * FROM schedules WHERE product_id = ? AND status = 'active';", [product.id]) : [];
+        const reactivating = old && old.active === 0 && product.active;
+        const changesIntakes =
+          old &&
+          !reactivating &&
+          (old.name !== product.name || (old.active === 1) !== product.active);
+        const schedules = changesIntakes
+          ? await executor.query<ScheduleRow>(
+              "SELECT * FROM schedules WHERE product_id = ? AND status = 'active';",
+              [product.id],
+            )
+          : [];
         for (const schedule of schedules) await closeScheduleVersion(executor, schedule.id, cutoff);
         await executor.execute(
           `INSERT INTO products (
@@ -68,8 +76,10 @@ export function createSqliteProductRepository(executor: SqliteExecutor, clock = 
             product.active ? 1 : 0,
           ],
         );
-        if (product.active) for (const row of schedules) {
-          await openScheduleVersion(executor, mapScheduleRowForIntakes(row), cutoff);
+        if (product.active && !reactivating) {
+          for (const row of schedules) {
+            await openScheduleVersion(executor, mapScheduleRowForIntakes(row), cutoff);
+          }
         }
       });
     },
