@@ -6,6 +6,8 @@ import {
 } from '../../domain/errors/catalog.js';
 import type { CimaMedicinesPort } from '../../domain/cima/cima-medicines-port.js';
 import { mapCimaDetailToProductDraft } from '../../domain/cima/map-cima-detail-to-product-draft.js';
+import { pauseSchedule as pauseScheduleState } from '../../domain/schedules/schedule.js';
+import type { ScheduleRepository } from '../../domain/schedules/schedule-repository.js';
 import {
   createProduct,
   editProductFields,
@@ -18,6 +20,7 @@ import { toProductView, type ProductView } from './product-view.js';
 
 export type RegisterProductFromCimaDeps = RegisterProductDeps & {
   cima: CimaMedicinesPort;
+  schedules: ScheduleRepository;
 };
 
 export type RegisterProductFromCimaCommand = {
@@ -43,6 +46,25 @@ function parseNregistro(raw: string): string | null {
     return null;
   }
   return trimmed;
+}
+
+async function pauseActiveSchedulesForProduct(
+  schedules: ScheduleRepository,
+  productId: string,
+): Promise<boolean> {
+  try {
+    const rows = await schedules.findAll();
+    for (const schedule of rows) {
+      if (schedule.productId !== productId || schedule.status !== 'active') {
+        continue;
+      }
+      const paused = pauseScheduleState(schedule);
+      await schedules.save(paused);
+    }
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function applyDraftOverrides(
@@ -113,6 +135,10 @@ export async function registerProductFromCima(
     try {
       await deps.products.save(reactivated);
     } catch {
+      return technicalUnexpected();
+    }
+
+    if (!(await pauseActiveSchedulesForProduct(deps.schedules, reactivated.id))) {
       return technicalUnexpected();
     }
 

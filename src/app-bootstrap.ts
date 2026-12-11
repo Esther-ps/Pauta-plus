@@ -185,9 +185,9 @@ export function createAppRootProps(persistence: AppPersistence): AppRootProps {
     onFindCimaMedicines: (command) => findCimaMedicines(cimaDeps, command),
     onFindCimaMedicine: (command) => findCimaMedicine(cimaDeps, command),
     onRegisterProductFromCima: (command) =>
-      runLocalWork(() =>
+      reconcileAfter(() =>
         registerProductFromCima(
-          { ...productDeps, consent: persistence.consent, ids, cima },
+          { ...productDeps, consent: persistence.consent, ids, cima, schedules: persistence.schedules },
           command,
         )),
     onEditProduct: (command) => reconcileAfter(() => editProduct(productDeps, command)),
