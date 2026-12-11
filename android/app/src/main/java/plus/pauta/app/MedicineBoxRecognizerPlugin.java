@@ -1,5 +1,6 @@
 package plus.pauta.app;
 
+import android.net.Uri;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -10,6 +11,9 @@ import com.google.mlkit.vision.text.Text;
 import com.google.mlkit.vision.text.TextRecognition;
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions;
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
 
 @CapacitorPlugin(name = "MedicineBoxRecognizer")
 public class MedicineBoxRecognizerPlugin extends Plugin {
@@ -22,8 +26,22 @@ public class MedicineBoxRecognizerPlugin extends Plugin {
             return;
         }
 
+        File workFile;
         try {
-            InputImage image = InputImage.fromFilePath(getContext(), android.net.Uri.fromFile(new File(path)));
+            workFile = prepareWorkFile(path);
+        } catch (IOException error) {
+            call.reject("Could not read the image");
+            return;
+        }
+
+        if (workFile == null) {
+            call.reject("Could not read the image");
+            return;
+        }
+
+        final File fileToDelete = workFile;
+        try {
+            InputImage image = InputImage.fromFilePath(getContext(), android.net.Uri.fromFile(workFile));
             TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
                 .process(image)
                 .addOnSuccessListener(text -> {
@@ -32,18 +50,18 @@ public class MedicineBoxRecognizerPlugin extends Plugin {
                         result.put("rawText", joinLines(text));
                         call.resolve(result);
                     } finally {
-                        deleteQuietly(path);
+                        deleteIfAppTemporary(fileToDelete);
                     }
                 })
                 .addOnFailureListener(error -> {
                     try {
                         call.reject("Recognition failed");
                     } finally {
-                        deleteQuietly(path);
+                        deleteIfAppTemporary(fileToDelete);
                     }
                 });
         } catch (Exception error) {
-            deleteQuietly(path);
+            deleteIfAppTemporary(fileToDelete);
             call.reject("Could not read the image");
         }
     }
@@ -52,9 +70,77 @@ public class MedicineBoxRecognizerPlugin extends Plugin {
     public void discard(PluginCall call) {
         String path = call.getString("path");
         if (path != null) {
-            deleteQuietly(path);
+            File file = resolveFile(path);
+            deleteIfAppTemporary(file);
         }
         call.resolve();
+    }
+
+    /**
+     * Returns a file under app cache/files for ML Kit. Gallery originals outside app storage are
+     * copied into cache; only that copy is ever deleted.
+     */
+    private File prepareWorkFile(String path) throws IOException {
+        File source = resolveFile(path);
+        if (source == null || !source.isFile()) {
+            return null;
+        }
+        if (isUnderAppStorage(source)) {
+            return source;
+        }
+        return copyToAppScanCache(source);
+    }
+
+    private File copyToAppScanCache(File source) throws IOException {
+        File dir = new File(getContext().getCacheDir(), "medicine-box-scan");
+        if (!dir.exists() && !dir.mkdirs()) {
+            throw new IOException("Could not create scan cache directory");
+        }
+        File dest = new File(dir, "work-" + System.currentTimeMillis() + ".jpg");
+        try (FileInputStream in = new FileInputStream(source); FileOutputStream out = new FileOutputStream(dest)) {
+            byte[] buffer = new byte[8192];
+            int read;
+            while ((read = in.read(buffer)) != -1) {
+                out.write(buffer, 0, read);
+            }
+        }
+        return dest;
+    }
+
+    private File resolveFile(String path) {
+        if (path.startsWith("file://")) {
+            Uri uri = Uri.parse(path);
+            if ("file".equals(uri.getScheme()) && uri.getPath() != null) {
+                return new File(uri.getPath());
+            }
+        }
+        return new File(path);
+    }
+
+    private boolean isUnderAppStorage(File file) {
+        try {
+            String canonical = file.getCanonicalPath();
+            String cache = getContext().getCacheDir().getCanonicalPath();
+            String files = getContext().getFilesDir().getCanonicalPath();
+            return isPathUnder(canonical, cache) || isPathUnder(canonical, files);
+        } catch (IOException ignored) {
+            return false;
+        }
+    }
+
+    private static boolean isPathUnder(String path, String root) {
+        return path.equals(root) || path.startsWith(root + File.separator);
+    }
+
+    private void deleteIfAppTemporary(File file) {
+        if (file == null || !isUnderAppStorage(file)) {
+            return;
+        }
+        try {
+            file.delete();
+        } catch (Exception ignored) {
+            // Best-effort cleanup of app-owned temporary files only.
+        }
     }
 
     private static String joinLines(Text text) {
@@ -68,13 +154,5 @@ public class MedicineBoxRecognizerPlugin extends Plugin {
             }
         }
         return builder.toString();
-    }
-
-    private static void deleteQuietly(String path) {
-        try {
-            new File(path).delete();
-        } catch (Exception ignored) {
-            // Best-effort cleanup of the temporary capture file.
-        }
     }
 }

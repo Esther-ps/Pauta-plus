@@ -53,7 +53,7 @@ describe('discardMedicineBoxImage', () => {
     expect(port.discardCalls[1]).toEqual({ id: 'capture-2' });
   });
 
-  it('returns consent.required without discarding when consent is missing', async () => {
+  it('discards the temporary file even when consent is no longer active', async () => {
     const port = createTrackingPort();
     const result = await discardMedicineBoxImage(
       {
@@ -63,7 +63,7 @@ describe('discardMedicineBoxImage', () => {
       { handle },
     );
 
-    expect(result).toEqual({ ok: false, kind: 'CONFLICT', code: 'consent.required' });
-    expect(port.discardCalls).toHaveLength(0);
+    expect(result).toEqual({ ok: true, value: undefined });
+    expect(port.discardCalls).toEqual([handle]);
   });
 });
