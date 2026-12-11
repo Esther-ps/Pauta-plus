@@ -27,7 +27,17 @@ Convertir pauta+ en una herramienta cotidiana, sencilla y fiable para rutinas de
 
 ## Alcance del MVP
 
-El cliente incluye el catálogo de medicamentos y suplementos, las pautas, los recordatorios locales en Android, el seguimiento de tomas y la consulta documental **CIMA-AEMPS** en el vademécum. Tras dar el consentimiento, la aplicación abre el **Panel diario**.
+El cliente incluye el catálogo de medicamentos y suplementos, las pautas, los recordatorios locales en Android, el seguimiento de tomas, la consulta documental **CIMA-AEMPS** en el vademécum y, en Android, la lectura del envase para proponer el alta. Tras dar el consentimiento (`privacy-v2`), la aplicación abre el **Panel diario**.
+
+### Estado en esta entrega (revisión intermedia)
+
+| Estado | Funcionalidad |
+| --- | --- |
+| **Implementado** | Catálogo y pautas; panel diario, historial y resumen; consentimiento y borrado local; vademécum **CIMA-AEMPS**; recordatorios de pauta en Android; reconocimiento de texto del envase con **Google ML Kit** en Android (sin servicio de IA en la nube para ese paso). |
+| **Pendiente** | Aplazamiento de recordatorios; exportación reutilizable de datos; acabado visual; validación sistemática en dispositivo físico Android; cliente **iOS**. |
+| **Descartado en esta fase** | Backend propio, sincronización en la nube y autenticación externa; diario de síntomas y registro de efectos secundarios; app de escritorio. |
+
+Detalle técnico de CIMA, ML Kit, SQLite y avisos: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Privacidad y límites sanitarios: [docs/CONSTITUTION.md](docs/CONSTITUTION.md).
 
 ### Consultar y registrar tomas
 
@@ -36,17 +46,21 @@ El cliente incluye el catálogo de medicamentos y suplementos, las pautas, los r
 3. En **Historial**, elige las fechas inicial y final, selecciona un producto si quieres acotar la búsqueda y pulsa **Filtrar historial**. Si pausas, editas o eliminas una pauta, el historial conserva las tomas que ya vencieron y las que ya marcaste. Las pendientes posteriores al momento del cambio se ajustan a la pauta vigente. Esta regla también se aplica al cambiar o desactivar el producto.
 4. En **Resumen visual**, consulta el día elegido, su semana de lunes a domingo y el mes natural. El porcentaje divide las realizadas entre las realizadas, las omitidas y las que han llegado a su hora sin registro. Las futuras pendientes quedan fuera del cálculo. El total de pendientes incluye las de días anteriores sin registrar. El desglose indica cuántas son. Solo una omisión marcada por la persona figura como omitida.
 
-Las pruebas de interacción en Chrome con consultas simuladas cubrieron el registro, la rectificación, el rechazo de horas futuras, el cambio de día y la apertura de una toma de ayer desde el panel de hoy. Queda por comprobar la persistencia del historial de tomas tras cerrar y volver a abrir Chrome.
+En desarrollo en **Chrome** (SQL.js/IndexedDB, sin APIs nativas) se comprobaron en sesiones manuales el registro, la rectificación, el rechazo de horas futuras, el cambio de día y la apertura de una toma de ayer desde el panel de hoy. La persistencia del historial tras cerrar y volver a abrir el navegador sigue pendiente de contrastar de forma explícita en el plan de pruebas.
 
 ### Registrar y gestionar una pauta
 
-1. En Inicio, abre **Medicamentos y suplementos** y registra el producto si aún no está en el catálogo. También puedes abrir **Vademécum CIMA-AEMPS**, buscar por nombre comercial, principio activo o código nacional y, tras revisar la ficha oficial, confirmar el alta en el catálogo. El vademécum necesita internet; el registro manual sigue disponible y no depende de CIMA.
+1. En Inicio, abre **Medicamentos y suplementos** y registra el producto si aún no está en el catálogo. También puedes abrir **Vademécum CIMA-AEMPS**, buscar por nombre comercial, principio activo o código nacional y, tras revisar la ficha oficial, confirmar el alta en el catálogo. En Android, el catálogo y el vademécum pueden leer la caja (apartado siguiente). El vademécum necesita internet; el registro manual sigue disponible y no depende de CIMA.
 2. Vuelve a Inicio y abre **Pautas → Añadir pauta**. Selecciona un producto activo e introduce la dosis, la unidad y uno o varios horarios. La aplicación registra los valores que escribes sin recomendar dosis ni tratamientos.
 3. Para una pauta puntual, elige la fecha de la toma. Para una pauta diaria o de días concretos de la semana, indica la fecha de inicio. Puedes dejarla sin fecha de fin o indicar el último día, incluido.
 
 Desde **Pautas** puedes consultar, editar, pausar, reanudar y eliminar las pautas guardadas. Si desactivas un producto, sus pautas siguen disponibles. Si eliminas el producto, también se eliminan sus pautas. Eliminar una pauta conserva el producto.
 
-En **Chrome** se comprobó que un doble clic en Guardar crea una sola pauta activa y que, al editarla, mantiene su estado. También se verificaron el guardado con teclado, la pausa y la reanudación. Los cambios se conservaron al recargar la página y al cerrar y volver a abrir Chrome.
+En **Chrome**, en comprobaciones manuales de desarrollo, un doble clic en Guardar no duplicó la pauta activa; el guardado con teclado, la pausa y la reanudación se probaron en la misma sesión y los datos persistieron al recargar la página.
+
+### Escanear el envase en Android
+
+En **Medicamentos y suplementos** y en **Vademécum CIMA-AEMPS**, la app **Android** lee el texto de la caja **en el dispositivo** con **Google ML Kit** (`text-recognition` 16.0.1, modelo en el APK): foto con cámara o imagen de galería. No hay llamada a un servicio de reconocimiento en la nube en este flujo. Revisas el borrador, puedes buscar coincidencias en CIMA (con red) y confirmas el alta. Sin red, si no hay ficha o no eliges una ficha de CIMA, el registro manual conserva los campos que hayas revisado. La imagen temporal se descarta al repetir, cancelar, terminar el reconocimiento o cerrar el flujo. En el **navegador** y en **iOS** el reconocimiento no está disponible. El alta deja el producto en el catálogo; la pauta se crea después en **Pautas**.
 
 ### Consultar CIMA-AEMPS en el vademécum
 
@@ -79,6 +93,8 @@ Stack acordado para el bootcamp (~10 días): **Capacitor** en lugar del planteam
 | Zustand | Estado de UI (p. ej. pantalla de prueba de notificaciones) |
 | `@capacitor-community/sqlite` y SQL.js | SQLite nativo en Android. En el navegador, SQL.js guarda la base en IndexedDB. |
 | @capacitor/local-notifications | Presentación de avisos locales en Android. El calendario de las pautas usa alarmas nativas. |
+| @capacitor/camera | Foto del envase en Android. En el navegador no hay reconocimiento. |
+| Google ML Kit Text Recognition 16.0.1 | OCR local del envase en Android; modelo latino en el APK; no sustituye CIMA ni recomienda tratamientos |
 | CIMA-AEMPS (API REST oficial) | Vademécum: búsqueda y ficha documental; requiere red en esa pantalla |
 | Vitest + dependency-cruiser | Pruebas y fronteras entre capas |
 | Android Studio | Emulador y build nativo |
@@ -90,19 +106,13 @@ Versiones exactas en `pnpm-lock.yaml`. Al añadir dependencias del stack, valida
 
 Quedan **fuera** del alcance inicial: NestJS, PostgreSQL, Docker, Auth0, backend propio e Ionic.
 
-## Documentación
-
-| Documento | Contenido |
-| --- | --- |
-| [CONTRIBUTING.md](CONTRIBUTING.md) | Flujo de trabajo, delivery-workflow, simple mode |
-| [docs/CONSTITUTION.md](docs/CONSTITUTION.md) | Normas del proyecto, stack aprobado, límites sanitarios y datos personales |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Mapa de capas, recordatorios técnicos y decisiones de implementación |
-| [docs/STYLE.md](docs/STYLE.md) | Tema daisyUI `pauta`, paleta e identidad visual |
-| [AGENTS.md](AGENTS.md) | Instrucciones para agentes de IA |
-
 ## Comandos
 
-Gestor oficial: **pnpm** (no uses `npm install` en el cliente). Versión fijada en el campo `packageManager` de `package.json`. Instalaciones reproducibles con `pnpm-lock.yaml` y `.npmrc` (`package-manager-strict=true`).
+Gestor oficial: **pnpm** (no uses `npm install`, `npm ci` ni `npx cap` en el cliente). Versión fijada en el campo `packageManager` de `package.json` (`pnpm@12.15.0`). Instalaciones reproducibles con `pnpm-lock.yaml` y `.npmrc` (`package-manager-strict=true`).
+
+Ejecuta todos los comandos de esta sección en la **raíz del repositorio** (la carpeta que contiene `package.json`), no dentro de `android/` ni `src/`.
+
+### Scripts de `package.json`
 
 | Comando | Descripción |
 | --- | --- |
@@ -115,13 +125,26 @@ Gestor oficial: **pnpm** (no uses `npm install` en el cliente). Versión fijada 
 | `pnpm audit` | Auditoría de vulnerabilidades conocidas |
 | `pnpm run cap:sync` | Copia `dist/` a `android/` y actualiza plugins Capacitor |
 
-**Build TypeScript:** `pnpm run build` usa referencias de proyecto (`tsconfig.app.json`, `tsconfig.node.json`, `tsconfig.vitest.json`). Los tests que importan `node:fs` requieren `@types/node` (ya declarado en `devDependencies`).
+**Build TypeScript:** `pnpm run build` usa referencias de proyecto (`tsconfig.app.json`, `tsconfig.node.json`, `tsconfig.vitest.json`). Solo comprobación de tipos, sin bundle: `pnpm exec tsc -b`. Los tests que importan `node:fs` requieren `@types/node` (ya declarado en `devDependencies`).
 
 **Plugins nativos (SQLite y otros):** `pnpm add <paquete>` y después `pnpm run build` + `pnpm run cap:sync`. Override de seguridad `tar@8.0.2` en `pnpm-workspace.yaml` (dependencia del CLI de Capacitor).
 
-**Comprobación local completa** (tras clonar o antes de fusionar cambios del cliente):
+### Capacitor (CLI vía pnpm)
 
-```bash
+No hay script `pnpm open android`. Usa el ejecutable del proyecto:
+
+| Comando | Descripción |
+| --- | --- |
+| `pnpm exec cap open android` | Abre la carpeta `android/` en Android Studio |
+| `pnpm exec cap run android` | `sync` + build + despliegue en emulador o dispositivo (requiere SDK y AVD) |
+
+`pnpm run cap:sync` equivale a `pnpm exec cap sync android` y **requiere** un `pnpm run build` previo con `dist/` actualizado.
+
+### Comprobación local completa
+
+Un comando por línea (válido en PowerShell y en Bash). En PowerShell antiguo no encadenes con `&&`; usa `;` o líneas separadas.
+
+```powershell
 pnpm install --frozen-lockfile
 pnpm audit
 pnpm test
@@ -130,42 +153,63 @@ pnpm run build
 pnpm run cap:sync
 ```
 
-Flujo delivery-workflow y APM: [CONTRIBUTING.md](CONTRIBUTING.md) (`apm install`, forge, variables en `.env`).
+Flujo delivery-workflow y APM: [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) (`apm install`, forge, variables en `.env`).
 
-## Empezar (desarrollo)
+## Requisitos
 
-Requisitos en Windows: **Node.js 24+**, **pnpm** (misma major que `packageManager`), [Git for Windows](https://git-scm.com/download/win) y, para Android, **[Android Studio](https://developer.android.com/studio)** con SDK y un **AVD** (emulador Android 13+ recomendado).
+| Herramienta | Notas |
+| --- | --- |
+| **Node.js 24+** | Runtime de desarrollo; `engines` en `package.json`. |
+| **pnpm** | Misma major que `packageManager` (`pnpm@12.15.0`). |
+| [Git for Windows](https://git-scm.com/download/win) | Bash para scripts del flujo en Windows. |
+| [Android Studio](https://developer.android.com/studio) | SDK, licencias y **AVD** Android 13+ para build y notificaciones nativas. |
 
-### Instalación
+Opcional para agentes y forge: [APM](https://github.com/microsoft/apm), [GitHub CLI](https://cli.github.com) y variables en `.env` — detalle en [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md).
 
-```bash
+## Arranque
+
+### 1. Clonar e instalar dependencias
+
+```powershell
 git clone https://github.com/Esther-ps/Pauta-plus.git
 cd Pauta-plus
 pnpm install --frozen-lockfile
 ```
 
-Opcional (agentes y forge): `apm install` y copiar `.env.example` → `.env` con `FORGE_TOKEN` — véase [CONTRIBUTING.md](CONTRIBUTING.md).
+### 2. Variables de entorno (opcional)
 
-### Navegador
+```powershell
+copy .env.example .env
+```
 
-```bash
+Define `FORGE_TOKEN` en `.env` si usas delivery-workflow con el forge. No subas `.env` al repositorio.
+
+### 3. Navegador
+
+```powershell
 pnpm run dev
 ```
 
 Abre la URL de la terminal (p. ej. `http://localhost:5173`). En el navegador puedes gestionar productos, pautas y tomas. Para recibir notificaciones locales, ejecuta la aplicación en Android.
 
-### Android (build nativo)
+### 4. Android (build nativo)
 
 Tras un build web exitoso:
 
-```bash
+```powershell
 pnpm run build
 pnpm run cap:sync
+pnpm exec cap open android
 ```
 
-Abre **`android/`** en Android Studio y ejecuta la app en el emulador (pasos detallados abajo).
+En Android Studio, ejecuta la app en el emulador (pasos detallados abajo). También puedes compilar desde consola con JDK y SDK configurados:
 
-### Android Studio (emulador)
+```powershell
+cd android
+.\gradlew.bat assembleDebug
+```
+
+### 5. Android Studio (emulador)
 
 1. Abre la carpeta **`android/`** con Android Studio (no el repositorio entero).
 2. Espera a que Gradle sincronice. Si falta el SDK, Android Studio lo descargará; **`android/local.properties`** apunta a tu SDK y **no se versiona** (se genera en tu máquina).
@@ -174,24 +218,42 @@ Abre **`android/`** en Android Studio y ejecuta la app en el emulador (pasos det
 
 #### Comprobar un recordatorio de pauta
 
-La versión Android con seguimiento de tomas compiló con `:app:assembleDebug --offline --no-daemon`. La apertura de la toma desde una notificación en el emulador queda pendiente de comprobación.
+La versión Android con seguimiento de tomas compiló con `.\gradlew.bat assembleDebug --offline --no-daemon` desde `android/`. La apertura de la toma desde una notificación en el emulador queda pendiente de comprobación.
 
 1. Concede el consentimiento en la aplicación y el permiso en **Ajustes → Recordatorios**. Si Android ofrece el acceso a alarmas exactas, actívalo para hacer la prueba a una hora concreta.
 2. Desactiva el Wi-Fi y los datos móviles del emulador. Registra un producto ficticio y crea una pauta puntual para hoy, unos minutos después de la hora local del emulador.
 3. Envía la aplicación al fondo y bloquea la pantalla. A la hora prevista, comprueba que aparece un solo aviso genérico. Tócalo, desbloquea el dispositivo y comprueba el nombre, la dosis y la unidad en la aplicación.
 4. Repite con otro horario, edita la hora y comprueba que solo llegue el aviso actualizado. Pausa la pauta antes de un horario futuro y comprueba que ese aviso se cancela. Para comprobar la recuperación, reanuda una pauta con un horario futuro, reinicia el emulador y desbloquéalo antes de esa hora.
 
-**PoC de notificación:** pulsa «Programar notificación de prueba» y espera unos cinco segundos; debería mostrarse un aviso con título fijo `pauta+`. «Cancelar notificación de prueba» retira la programación si aún no se ha disparado.
+**Notificación de prueba (auxiliar):** en Inicio, «Programar notificación de prueba» programa un aviso técnico con título `pauta+` unos segundos después; sirve para comprobar permisos aparte de los recordatorios de pauta. «Cancelar notificación de prueba» retira la programación si aún no se ha disparado.
 
-### Configuración manual habitual en Windows
+## Cuando algo falla
 
-| Qué | Acción |
+| Síntoma | Qué hacer |
 | --- | --- |
-| Node y pnpm | Instalar Node 24+ y pnpm; comprobar con `node -v` y `pnpm -v`. |
-| Android SDK | Instalar con Android Studio; aceptar licencias del SDK. |
-| `JAVA_HOME` | Suele resolverlo Android Studio con su JDK embebido; Gradle lo usa al abrir `android/`. |
-| Emulador | Crear un AVD; habilitar aceleración de hardware (HAXM/WHPX) si el asistente lo pide. |
-| Permisos en el emulador | Notificaciones y, si aplica, alarmas exactas en ajustes de la app o del sistema. |
-| Dispositivo físico / iOS | Pendiente de medios; no documentado como garantizado en esta fase. |
+| `vite:command-lock` al ejecutar `pnpm run dev` | Cierra la otra instancia de Vite (p. ej. terminal con `dev` en marcha) o arranca con `pnpm run dev -- --bypass-lock`. |
+| `cap sync` sin assets nuevos | Ejecuta `pnpm run build` antes de `pnpm run cap:sync`. |
+| `Unknown command` / `pnpm open` | Usa solo los comandos de las tablas; Capacitor va con `pnpm exec cap …`. |
+| `node` / `pnpm` no encontrados | Instala Node 24+ y activa pnpm con `corepack enable` y `corepack prepare pnpm@12.15.0 --activate`. |
+| Gradle / SDK en Android Studio | Acepta licencias del SDK; `android/local.properties` se genera en tu máquina y no se versiona. |
+| Emulador lento o sin arrancar | Crea un AVD Android 13+; habilita HAXM/WHPX si el asistente lo pide. |
+| Dispositivo físico / iOS | Pendiente de medios; no garantizado en esta fase del proyecto. |
 
-Para colaborar en tareas, sigue [CONTRIBUTING.md](CONTRIBUTING.md).
+## Documentación
+
+| Documento | Contenido |
+| --- | --- |
+| [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) | SDD, delivery-workflow, simple mode y entorno local |
+| [docs/CONSTITUTION.md](docs/CONSTITUTION.md) | Normas del proyecto, stack aprobado, límites sanitarios y datos personales |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Mapa de capas, recordatorios técnicos y decisiones de implementación |
+| [docs/STYLE.md](docs/STYLE.md) | Tema daisyUI `pauta`, paleta e identidad visual |
+| [AGENTS.md](AGENTS.md) | Instrucciones para agentes de IA |
+| [LICENSE](LICENSE) | Apache License 2.0 |
+| [NOTICE](NOTICE) | Copyright del proyecto |
+
+## Desarrollo con agentes
+
+- Normas y comandos resumidos: [AGENTS.md](AGENTS.md).
+- Orquestador **delivery-workflow** (paquete en `apm.yml`): issue → spec/plan/tasks → implementación → PR; flujo detallado en [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md).
+- Rama de integración **`staging`** → **`main`** (simple mode en `.delivery-workflow.yml`).
+- Comprobación local antes de integrar: tabla [Comandos](#comandos) (`pnpm test`, `pnpm run check:boundaries`, `pnpm run build`, etc.).

@@ -7,6 +7,8 @@ export const BACK_HOME_LABEL = 'Volver al inicio';
 
 export const ADD_PRODUCT_LABEL = 'Añadir producto';
 
+export const SCAN_MEDICINE_LABEL = 'Escanear medicamento';
+
 export const SAVE_PRODUCT_LABEL = 'Guardar';
 
 export const CANCEL_EDIT_LABEL = 'Cancelar';

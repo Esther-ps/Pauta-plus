@@ -47,3 +47,5 @@ Contrasta siempre con herramientas de accesibilidad al cambiar la paleta.
 1. Ajusta solo `pauta-daisyui.css` y, si cambia un hex de referencia, `pauta-palette.ts`.
 2. En presentación, usa clases semánticas daisyUI (`primary`, `base-content`, `error`…), no colores arbitrarios.
 3. Documenta decisiones nuevas en este fichero antes de añadir pantallas.
+
+Flujos nativos (vademécum, escaneo de envase, recordatorios) reutilizan los mismos tokens; el acabado visual global sigue **pendiente** de una pasada de diseño dedicada.

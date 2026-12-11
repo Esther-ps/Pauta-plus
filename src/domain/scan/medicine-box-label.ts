@@ -1,0 +1,8 @@
+export type MedicineBoxLabel = Readonly<{
+  lines: readonly string[];
+  commercialName: string | null;
+  activeIngredient: string | null;
+  concentration: string | null;
+  presentation: string | null;
+  nationalCode: string | null;
+}>;

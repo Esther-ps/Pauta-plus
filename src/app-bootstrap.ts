@@ -47,9 +47,30 @@ import type { CimaMedicinesPort } from './domain/cima/cima-medicines-port.js';
 import { createCimaRestMedicinesClient } from './infrastructure/cima/create-cima-rest-medicines-client.js';
 import type { AppRootProps } from './presentation/app/AppRoot.js';
 import { PRIVACY_PURPOSE_VERSION } from './application/consent/privacy-purpose.js';
+import { scanUnavailable } from './domain/errors/catalog.js';
 import { Capacitor } from '@capacitor/core';
+import type { MedicineBoxImagePort } from './domain/scan/medicine-box-image-port.js';
+import { captureMedicineBoxImage } from './application/scan/capture-medicine-box-image.js';
+import { discardMedicineBoxImage } from './application/scan/discard-medicine-box-image.js';
+import { findCimaMedicinesForLabel } from './application/scan/find-cima-medicines-for-label.js';
+import { recognizeMedicineBox } from './application/scan/recognize-medicine-box.js';
+import {
+  adoptMedicineBoxRestoredCapture,
+  createMedicineBoxImageAdapter,
+} from './infrastructure/scan/create-medicine-box-image-adapter.js';
+import {
+  listenForMedicineBoxCameraRestore,
+  takePendingRestoredMedicineBoxCapture,
+} from './platform/scan/capacitor-medicine-box-camera.js';
 import { openCapacitorSqlite } from './platform/sqlite/capacitor-sqlite-database.js';
 import { openIndexedDbSqlite } from './platform/sqlite/indexeddb-sqlite-database.js';
+
+const medicineBoxImage: MedicineBoxImagePort = createMedicineBoxImageAdapter();
+listenForMedicineBoxCameraRestore();
+
+export function getMedicineBoxImagePort(): MedicineBoxImagePort {
+  return medicineBoxImage;
+}
 
 export type AppPersistence = {
   products: ProductRepository;
@@ -129,6 +150,10 @@ export function createAppRootProps(persistence: AppPersistence): AppRootProps {
   const productDeps = { products: persistence.products };
   const cima = getCimaMedicinesClient();
   const cimaDeps = { cima };
+  const medicineBoxScanDeps = {
+    medicineBoxImage,
+    consent: persistence.consent,
+  };
   const consentDeps = { consent: persistence.consent, clock };
   const intakeDeps = { consent: persistence.consent, intakes: persistence.intakes, schedules: persistence.intakeSchedules, clock };
   const scheduleDeps = {
@@ -211,6 +236,29 @@ export function createAppRootProps(persistence: AppPersistence): AppRootProps {
       runLocalWork(() => findScheduleReminderDetail(reminderDeps, scheduleId)),
     onScheduleProbe: () => scheduleProbeNotification({ notifications, clock }),
     onCancelProbe: () => cancelProbeNotification({ notifications }),
+    medicineBoxRecognitionAvailable: medicineBoxImage.recognitionAvailable(),
+    onCaptureMedicineBoxImage: (source) => captureMedicineBoxImage(medicineBoxScanDeps, { source }),
+    onRecognizeMedicineBox: (handle) => recognizeMedicineBox(medicineBoxScanDeps, { handle }),
+    onDiscardMedicineBoxImage: (handle) => discardMedicineBoxImage(medicineBoxScanDeps, { handle }),
+    onFindCimaMedicinesForLabel: (label, page) =>
+      findCimaMedicinesForLabel({ ...medicineBoxScanDeps, ...cimaDeps }, { label, page }),
+    onTryRestoreMedicineBoxPreview: async () => {
+      const restored = takePendingRestoredMedicineBoxCapture();
+      if (!restored) {
+        return null;
+      }
+      const captured = adoptMedicineBoxRestoredCapture(restored);
+      if (captured.outcome !== 'captured') {
+        return { ok: false, ...scanUnavailable() };
+      }
+      return {
+        ok: true,
+        value: {
+          handle: captured.value.handle,
+          previewUri: captured.value.previewUri,
+        },
+      };
+    },
   };
 }
 

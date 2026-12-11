@@ -2,13 +2,15 @@
 
 Documento normativo del proyecto. Define tecnologías aprobadas, responsabilidades, reglas fundamentales, restricciones sanitarias, principios de arquitectura, protección de datos, metodología de trabajo y obligaciones de los agentes.
 
-Objetivo, visión, alcance funcional del MVP y presentación del producto: [README.md](../README.md). Mapa de capas, integraciones y decisiones técnicas detalladas: [ARCHITECTURE.md](ARCHITECTURE.md). Flujo SDD y entorno local: [CONTRIBUTING.md](../CONTRIBUTING.md). Instrucciones operativas de agentes: [AGENTS.md](../AGENTS.md).
+Objetivo, visión, alcance funcional del MVP y presentación del producto: [README.md](../README.md). Mapa de capas, integraciones y decisiones técnicas detalladas: [ARCHITECTURE.md](ARCHITECTURE.md). Flujo SDD y entorno local: [CONTRIBUTING.md](CONTRIBUTING.md). Instrucciones operativas de agentes: [AGENTS.md](../AGENTS.md).
 
 ## 1. Ámbito y reglas del producto
 
 1.1. pauta+ es una aplicación **móvil**, **mobile first**, de organización y seguimiento de medicación y suplementación personal. Finalidad exclusivamente organizativa y documental.
 
-1.2. Funcionalidades previstas en el ciclo de valor principal: registro de productos, configuración de pautas, recordatorios, confirmación u omisión de tomas, aplazamiento de avisos e historial. El detalle del MVP y de fases posteriores está en [README.md](../README.md).
+1.2. El ciclo de valor principal del producto abarca registro de productos, configuración de pautas, recordatorios, confirmación u omisión de tomas e historial. En el cliente vigente de esta entrega intermedia están implementados el catálogo, las pautas, el seguimiento de tomas, los recordatorios locales en Android, el vademécum CIMA-AEMPS y el reconocimiento del envase en Android; el **aplazamiento de avisos**, la **exportación reutilizable** y el **acabado visual** siguen **pendientes**. El detalle funcional del MVP está en [README.md](../README.md).
+
+1.2.1. Quedan **excluidos** de esta fase, salvo issue y aprobación explícitas: diario de síntomas, registro de efectos secundarios y cualquier interpretación clínica de síntomas o tomas.
 
 1.3. Existe un único rol funcional: **usuario particular autónomo**.
 
@@ -30,19 +32,21 @@ Objetivo, visión, alcance funcional del MVP y presentación del producto: [READ
 | **React** | Pantallas y componentes de interfaz |
 | **TypeScript** | Lenguaje principal del código de aplicación |
 | **Vite** | Entorno de desarrollo y compilación web consumida por Capacitor |
-| **Node.js** | Runtime de herramientas de desarrollo (versión según [CONTRIBUTING.md](../CONTRIBUTING.md)) |
+| **Node.js** | Runtime de herramientas de desarrollo (versión según [CONTRIBUTING.md](CONTRIBUTING.md)) |
 | **Tailwind CSS** | Estilos y diseño adaptable |
 | **daisyUI** | Componentes visuales y temas sobre Tailwind CSS |
 | **Zustand** | Estado de la interfaz (no en dominio) |
 | **SQLite** | Persistencia local principal del modelo de negocio |
 | **@capacitor/local-notifications** | Programación y gestión de recordatorios locales |
 | **@capacitor/app** | Eventos del ciclo de vida de la aplicación |
+| **@capacitor/camera** | Foto del envase en Android |
+| **ML Kit Text Recognition** | Lectura del texto del envase en el dispositivo (`com.google.mlkit:text-recognition` 16.0.1, modelo en el APK) |
 | **Vitest** | Pruebas automatizadas |
 | **Android Studio** | Compilación y pruebas del proyecto Android |
 
 2.3. Las versiones de dependencias deben ser **compatibles entre sí**. Se fijan en la inicialización del proyecto y quedan en el manifiesto y el archivo de bloqueo. Al añadir o actualizar dependencias del stack, se validan Capacitor, Vite, Tailwind, daisyUI y el plugin SQLite elegido según documentación vigente.
 
-2.4. **CIMA-AEMPS** es la fuente oficial prevista para consulta documental de medicamentos (véase §7). No sustituye ninguna tecnología del cliente.
+2.4. **CIMA-AEMPS** es la fuente oficial prevista para consulta documental de medicamentos (véase §6). No sustituye ninguna tecnología del cliente.
 
 ## 3. Principios de arquitectura
 
@@ -82,11 +86,11 @@ Objetivo, visión, alcance funcional del MVP y presentación del producto: [READ
 
 5.5. Estados de una toma: **pendiente**, **realizada**, **omitida**, **no registrada**.
 
-5.6. El aplazamiento de un recordatorio no modifica por sí solo el estado de la toma.
+5.6. Cuando exista aplazamiento de recordatorios en el cliente, no modificará por sí solo el estado de la toma. Esa función **no está implementada** en la entrega intermedia actual.
 
 5.7. La aplicación no debe interpretar una toma no registrada como confirmación de incumplimiento del tratamiento.
 
-5.8. Antes del sistema completo de notificaciones debe existir una **prueba de concepto** contrastada en la plataforma acordada (véase [ARCHITECTURE.md](ARCHITECTURE.md)).
+5.8. El cliente incluye recordatorios locales de pauta en Android y, como herramienta auxiliar de desarrollo, una notificación de prueba desde Inicio. La validación en emulador y las limitaciones por plataforma están en [ARCHITECTURE.md](ARCHITECTURE.md); no se garantiza comportamiento no contrastado.
 
 ## 6. Información farmacológica
 
@@ -99,6 +103,8 @@ Objetivo, visión, alcance funcional del MVP y presentación del producto: [READ
 6.4. La consulta documental externa requiere conexión a internet cuando se accede a información fuera del dispositivo.
 
 6.5. La integración con **CIMA-AEMPS** forma parte del **MVP** del cliente: vademécum con búsqueda y ficha documental oficial (véase [README.md](../README.md)).
+
+6.6. En Android, el texto leído del envase de un medicamento sirve para buscar en CIMA o para precargar el alta manual del catálogo. Los suplementos siguen el registro manual del apartado 6.3.
 
 ## 7. Límites sanitarios
 
@@ -117,7 +123,9 @@ Objetivo, visión, alcance funcional del MVP y presentación del producto: [READ
 
 7.3. Las pautas las introduce el usuario conforme a indicaciones que haya recibido.
 
-7.4. La inteligencia artificial se usa como **herramienta de desarrollo**, no como funcionalidad clínica ni asistente sanitario dentro de la aplicación.
+7.4. La inteligencia artificial de desarrollo queda fuera de las funciones de la aplicación. El reconocimiento del envase en el dispositivo es lectura de texto y sigue el apartado 7.5.
+
+7.5. Leer el envase en el dispositivo no diagnostica, no recomienda un medicamento ni un tratamiento y no fija la dosis. La persona revisa el texto antes de confirmar el alta.
 
 ## 8. Datos personales
 
@@ -135,7 +143,8 @@ La privacidad y la seguridad se contemplan desde el diseño.
 - **Registros técnicos:** no deben contener información sanitaria innecesaria.
 - **Notificaciones:** deben evitar la exposición innecesaria de información sensible.
 - **Estado de la DPIA:** pendiente de evaluar su necesidad antes de un despliegue con usuarios reales.
-- **Consulta CIMA-AEMPS (vademécum):** el cliente consulta la API pública oficial de CIMA-AEMPS como fuente documental de medicamentos. Las peticiones solo incluyen parámetros públicos de búsqueda o identificadores de medicamento (`nombre`, principio activo, código nacional, `nregistro`, paginación); no se envían pautas, historial de tomas, identificadores locales de producto, tokens de aviso ni estado de consentimiento. CIMA-AEMPS no recibe datos personales del dispositivo en este flujo y **no actúa como encargado del tratamiento** en esta integración.
+- **Consulta CIMA-AEMPS (vademécum):** el cliente consulta la API pública oficial de CIMA-AEMPS como fuente documental de medicamentos. Las peticiones solo incluyen parámetros públicos de búsqueda o identificadores de medicamento (`nombre`, principio activo, código nacional, `nregistro`, paginación); no se envían pautas, historial de tomas, identificadores locales de producto, tokens de aviso ni estado de consentimiento. La búsqueda que parte del texto del envase usa esos mismos parámetros. CIMA-AEMPS no recibe la imagen ni el texto reconocido, no recibe datos personales del dispositivo en este flujo y **no actúa como encargado del tratamiento** en esta integración.
+- **Reconocimiento del envase:** la imagen se procesa en el dispositivo con `com.google.mlkit:text-recognition` 16.0.1 y se descarta al terminar. La imagen y el texto locales no convierten a Google en encargado de ese tratamiento; este documento no le asigna el rol. Google documenta que ML Kit puede contactar con Google para correcciones, metadatos de modelo o acelerador y métricas de rendimiento y de uso. Ese envío puede incluir identificadores de dispositivo o de instalación y es dato personal cuando identifica a quien usa la app. La versión 16.0.1 no trae un interruptor del SDK para apagar esas métricas. El manifiesto Android retira el canal DataTransport de subida, así que esas métricas identificables no salen del dispositivo. Un envío de datos personales a un servicio externo exige finalidad definida y decisión documentada. Los textos del flujo de escaneo y de la pantalla de privacidad en la app informan al usuario; no autorizan envíos no descritos aquí.
 
 No se enviarán datos personales a servicios externos sin una finalidad definida y una decisión documentada.
 
@@ -155,7 +164,7 @@ No se enviarán datos personales a servicios externos sin una finalidad definida
 
 ## 10. Desarrollo y verificación
 
-10.1. El entorno principal de desarrollo acordado es **Windows** (requisitos y herramientas en [CONTRIBUTING.md](../CONTRIBUTING.md)).
+10.1. El entorno principal de desarrollo acordado es **Windows** (requisitos y herramientas en [CONTRIBUTING.md](CONTRIBUTING.md)).
 
 10.2. El **navegador** (Vite) sirve para desarrollar y comprobar interfaz y flujos funcionales. **Android Studio** y el emulador Android validan funcionalidades nativas. Los adaptadores o mocks del navegador deben diferenciarse de comportamiento nativo real.
 
@@ -178,7 +187,7 @@ No se enviarán datos personales a servicios externos sin una finalidad definida
 - La documentación versionada se mantiene alineada con el código.
 - Los documentos versionados y los comentarios del código no incluyen referencias innecesarias a números de issues o pull requests.
 
-11.3. El flujo operativo, requisitos locales y convenciones de commits están en [CONTRIBUTING.md](../CONTRIBUTING.md).
+11.3. El flujo operativo, requisitos locales y convenciones de commits están en [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## 12. Agentes de inteligencia artificial
 
@@ -208,5 +217,5 @@ No se enviarán datos personales a servicios externos sin una finalidad definida
 | --- | --- |
 | [README.md](../README.md) | Presentación, visión, MVP, stack resumido |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Capas, rutas, recordatorios técnicos, decisiones |
-| [CONTRIBUTING.md](../CONTRIBUTING.md) | SDD, delivery-workflow, simple mode, entorno |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | SDD, delivery-workflow, simple mode, entorno |
 | [AGENTS.md](../AGENTS.md) | Instrucciones para agentes de IA |
