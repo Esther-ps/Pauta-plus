@@ -126,7 +126,7 @@ La privacidad y la seguridad se contemplan desde el diseño.
 - **Rol en el tratamiento (MVP local):** la persona usuaria trata sus propios datos en el dispositivo; no hay responsable externo del tratamiento en el producto. Formalizar el rol y las obligaciones aplicables sigue pendiente antes de una distribución amplia.
 - **Base jurídica prevista en dispositivo:** consentimiento explícito de la persona adulta (RGPD 6.1.a) con excepción 9.2.a para los datos de medicación y suplementación que registra. El consentimiento en la app no sustituye asesoramiento legal ni garantiza por sí solo el cumplimiento normativo.
 - **Interesados previstos:** usuarios adultos que gestionan su propia medicación o suplementación.
-- **Categorías especiales de datos:** información relacionada con la salud, medicación y síntomas; la suplementación puede revelar también información sanitaria.
+- **Categorías especiales de datos:** medicamentos, suplementos, pautas y registros de tomas, con dosis, horarios previstos, estado y hora real de las tomas confirmadas.
 - **Persistencia:** almacenamiento local en el dispositivo durante el MVP.
 - **Minimización:** únicamente se recopilan los datos necesarios para las funcionalidades previstas.
 - **Datos de desarrollo:** datos ficticios en desarrollo, pruebas automatizadas y demostraciones; el uso personal con datos reales es objetivo del producto, no del entorno de desarrollo.

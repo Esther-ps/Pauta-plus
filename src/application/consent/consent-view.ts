@@ -1,4 +1,5 @@
-import { isConsentGranted, type ConsentRecord } from '../../domain/consent/consent-record.js';
+import type { ConsentRecord } from '../../domain/consent/consent-record.js';
+import { hasCurrentPrivacyConsent } from './privacy-purpose.js';
 
 export type ConsentStatusView = {
   granted: boolean;
@@ -18,7 +19,7 @@ export function toConsentStatusView(record: ConsentRecord | null): ConsentStatus
   }
 
   return {
-    granted: isConsentGranted(record),
+    granted: hasCurrentPrivacyConsent(record),
     grantedAt: record.grantedAt,
     purposeVersion: record.purposeVersion,
     withdrawnAt: record.withdrawnAt,

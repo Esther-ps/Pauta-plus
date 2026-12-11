@@ -100,20 +100,18 @@ export async function cancelAndroidReminder(slot: AndroidReminderSlot): Promise<
   }
 }
 
-export async function listenForAndroidReminderOpen(listener: (scheduleId: string) => void) {
+export type OpenedScheduleReminder = { token?: string };
+
+export async function listenForAndroidReminderOpen(listener: (reminder: OpenedScheduleReminder) => void) {
   if (readCapacitorPlatform() !== 'android') {
     return async () => {};
   }
   const handle = await LocalNotifications.addListener('localNotificationActionPerformed', (action) => {
     const extra: unknown = action.notification?.extra;
-    if (
-      action.actionId === 'tap' &&
-      typeof extra === 'object' &&
-      extra !== null &&
-      'scheduleReminderId' in extra &&
-      typeof extra.scheduleReminderId === 'string'
-    ) {
-      listener(extra.scheduleReminderId);
+    if (action.actionId === 'tap' && typeof extra === 'object' && extra !== null) {
+      const token = 'scheduleReminderToken' in extra && typeof extra.scheduleReminderToken === 'string'
+        ? extra.scheduleReminderToken : undefined;
+      listener({ token });
     }
   });
   return () => handle.remove();

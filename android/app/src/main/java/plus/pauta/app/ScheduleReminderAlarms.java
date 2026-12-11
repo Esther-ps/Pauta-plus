@@ -4,7 +4,10 @@ import android.app.AlarmManager;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
+import android.content.ContentValues;
 import android.content.Intent;
+import android.database.Cursor;
+import android.database.sqlite.SQLiteDatabase;
 import android.os.Build;
 import android.service.notification.StatusBarNotification;
 import android.util.AtomicFile;
@@ -25,15 +28,21 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
 final class ScheduleReminderAlarms {
     static final String ACTION_FIRE = "plus.pauta.app.SCHEDULE_REMINDER";
+    // Keep in sync with PRIVACY_PURPOSE_VERSION in the TypeScript client.
+    private static final String PRIVACY_PURPOSE_VERSION = "privacy-v2";
     private static Boolean armedExact;
+
+    private enum OpeningPersistOutcome { SAVED, NO_CONSENT, FAILED }
 
     // Negative Android IDs keep these reminders separate from the plugin's diagnostic notice.
     private record Reminder(int id, ReminderCalendar calendar, LocalDate lastDelivered) {}
@@ -70,6 +79,7 @@ final class ScheduleReminderAlarms {
 
         write(context, reminders);
         if (existing != null) clearVisible(context, existing.id);
+        if (existing != null) deleteOpenings(context, calendar.scheduleId, calendar.time.toString());
         try {
             arm(context, reminder, now, zone);
         } catch (RuntimeException error) {
@@ -86,6 +96,7 @@ final class ScheduleReminderAlarms {
             clearVisible(context, reminder.id);
             reminders.remove(reminder);
             write(context, reminders);
+            deleteOpenings(context, scheduleId, time);
         }
     }
 
@@ -112,6 +123,20 @@ final class ScheduleReminderAlarms {
             return;
         }
 
+        String openToken = UUID.randomUUID().toString();
+        OpeningPersistOutcome opening = persistOpening(
+            context, openToken, reminder.calendar.scheduleId, day.toString(), reminder.calendar.time.toString());
+        if (opening != OpeningPersistOutcome.SAVED) {
+            // Missing consent or a transient SQLite failure must not drop future alarms.
+            try {
+                arm(context, reminder, now, zone);
+            } catch (RuntimeException error) {
+                armedExact = null;
+                throw error;
+            }
+            return;
+        }
+
         Reminder delivered = new Reminder(id, reminder.calendar, day);
         reminders.set(reminders.indexOf(reminder), delivered);
         write(context, reminders);
@@ -121,21 +146,65 @@ final class ScheduleReminderAlarms {
             armedExact = null;
             throw error;
         } finally {
-            post(context, delivered);
+            post(context, delivered, openToken);
         }
     }
 
-    private static void post(Context context, Reminder reminder) throws ParseException {
+    private static void post(Context context, Reminder reminder, String openToken) throws ParseException {
         NotificationStorage storage = new NotificationStorage(context);
         LocalNotificationManager manager = new LocalNotificationManager(storage, null, context, CapConfig.loadDefault(context));
         manager.createNotificationChannel();
-        JSObject extra = new JSObject().put("scheduleReminderId", reminder.calendar.scheduleId);
+        // The extra is opaque. The occurrence key remains in app-private storage.
+        JSObject extra = new JSObject().put("scheduleReminderToken", openToken);
         JSObject notification = new JSObject()
             .put("id", reminder.id)
             .put("title", context.getString(R.string.reminder_title))
             .put("body", context.getString(R.string.reminder_body))
             .put("extra", extra);
         manager.schedule(null, Collections.singletonList(LocalNotification.Companion.buildNotificationFromJSObject(notification)));
+    }
+
+    private static OpeningPersistOutcome persistOpening(
+        Context context, String token, String scheduleId, String date, String time
+    ) {
+        File databaseFile = context.getDatabasePath("pautaSQLite.db");
+        if (!databaseFile.exists()) return OpeningPersistOutcome.FAILED;
+        try (SQLiteDatabase database = SQLiteDatabase.openDatabase(databaseFile.getPath(), null, SQLiteDatabase.OPEN_READWRITE)) {
+            database.beginTransaction();
+            try {
+                try (Cursor cursor = database.rawQuery(
+                    "SELECT 1 FROM consent_state WHERE single_key = 1 AND withdrawn_at IS NULL AND purpose_version = ?",
+                    new String[]{PRIVACY_PURPOSE_VERSION}
+                )) {
+                    if (!cursor.moveToFirst()) return OpeningPersistOutcome.NO_CONSENT;
+                }
+                database.delete("reminder_openings", "schedule_id = ? AND planned_time = ?", new String[]{scheduleId, time});
+                ContentValues row = new ContentValues();
+                row.put("token", token);
+                row.put("schedule_id", scheduleId);
+                row.put("planned_date", date);
+                row.put("planned_time", time);
+                if (database.insertWithOnConflict("reminder_openings", null, row, SQLiteDatabase.CONFLICT_REPLACE) < 0) {
+                    return OpeningPersistOutcome.FAILED;
+                }
+                database.setTransactionSuccessful();
+                return OpeningPersistOutcome.SAVED;
+            } finally {
+                database.endTransaction();
+            }
+        } catch (RuntimeException error) {
+            return OpeningPersistOutcome.FAILED;
+        }
+    }
+
+    private static void deleteOpenings(Context context, String scheduleId, String time) {
+        File databaseFile = context.getDatabasePath("pautaSQLite.db");
+        if (!databaseFile.exists()) return;
+        try (SQLiteDatabase database = SQLiteDatabase.openDatabase(databaseFile.getPath(), null, SQLiteDatabase.OPEN_READWRITE)) {
+            database.delete("reminder_openings", "schedule_id = ? AND planned_time = ?", new String[]{scheduleId, time});
+        } catch (RuntimeException ignored) {
+            // A missing mapping makes the app fall back to its neutral daily panel.
+        }
     }
 
     private static void rearm(Context context, List<Reminder> reminders) throws IOException, JSONException {
@@ -153,11 +222,17 @@ final class ScheduleReminderAlarms {
         for (StatusBarNotification notification : context.getSystemService(NotificationManager.class).getActiveNotifications()) {
             visible.add(notification.getId());
         }
-        if (reminders.removeIf(reminder -> {
+        boolean changed = false;
+        Iterator<Reminder> iterator = reminders.iterator();
+        while (iterator.hasNext()) {
+            Reminder reminder = iterator.next();
             if (visible.contains(reminder.id) || reminder.calendar.nextAfter(now, zone, reminder.lastDelivered) != null ||
-                operation(context, reminder.id, PendingIntent.FLAG_NO_CREATE) != null) return false;
-            return true;
-        })) write(context, reminders);
+                operation(context, reminder.id, PendingIntent.FLAG_NO_CREATE) != null) continue;
+            deleteOpenings(context, reminder.calendar.scheduleId, reminder.calendar.time.toString());
+            iterator.remove();
+            changed = true;
+        }
+        if (changed) write(context, reminders);
     }
 
     private static Reminder findSlot(List<Reminder> reminders, String scheduleId, String time) {
@@ -239,11 +314,8 @@ final class ScheduleReminderAlarms {
         for (int index = 0; index < saved.length(); index++) {
             JSONObject row = saved.getJSONObject(index);
             String delivered = row.optString("lastDelivered", "");
-            reminders.add(new Reminder(
-                row.getInt("id"),
-                new ReminderCalendar(row.getJSONObject("calendar")),
-                delivered.isEmpty() ? null : LocalDate.parse(delivered)
-            ));
+            reminders.add(new Reminder(row.getInt("id"), new ReminderCalendar(row.getJSONObject("calendar")),
+                delivered.isEmpty() ? null : LocalDate.parse(delivered)));
         }
         return reminders;
     }

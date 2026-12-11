@@ -6,5 +6,10 @@ export type SqliteExecutor = {
     sql: string,
     params?: SqliteBindValue[],
   ): Promise<T[]>;
+  transaction?: {
+    begin(): Promise<void>;
+    commit(): Promise<void>;
+    rollback(): Promise<void>;
+  };
   persist?(): Promise<void>;
 };

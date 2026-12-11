@@ -1,10 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createAppRootProps } from './app-bootstrap.js';
+import { PRIVACY_PURPOSE_VERSION } from './application/consent/privacy-purpose.js';
 import { createFakeConsentRepository, createFakeProductRepository, createFakeWiper, grantedConsent } from './application/products/test-fakes.js';
 import type { ScheduleReminder, ScheduleReminderScheduler } from './domain/notifications/notification-scheduler.js';
 import type { Product } from './domain/products/product.js';
 import type { Schedule, ScheduleFieldInput } from './domain/schedules/schedule.js';
 import type { ScheduleRepository } from './domain/schedules/schedule-repository.js';
+import type { IntakeRepository, IntakeScheduleSource } from './domain/intakes/intake-repository.js';
 
 let nativeScheduler: ScheduleReminderScheduler;
 vi.mock('./infrastructure/notifications/capacitor-notification-scheduler.js', () => ({
@@ -28,8 +30,13 @@ function setup() {
     async save(schedule) { rows.set(schedule.id, schedule); },
     async deleteById(id) { rows.delete(id); },
   };
-  const consent = createFakeConsentRepository(grantedConsent('privacy-v1'));
+  const consent = createFakeConsentRepository(grantedConsent(PRIVACY_PURPOSE_VERSION));
   const products = createFakeProductRepository([product]);
+  const intakes: IntakeRepository = {
+    async findByKey() { return null; }, async findByDate() { return []; }, async findHistory() { return []; },
+    async save() {}, async saveMany() {}, async deleteByKey() {},
+  };
+  const intakeSchedules: IntakeScheduleSource = { async findAll() { return []; }, async findVersionsByScheduleId() { return []; } };
   const wiper = createFakeWiper(() => {
     rows.clear();
     consent.current = null;
@@ -52,7 +59,7 @@ function setup() {
     listenForReminderOpen: async () => async () => undefined,
   } satisfies ScheduleReminderScheduler;
   nativeScheduler = notifications;
-  const app = createAppRootProps({ products, schedules, consent, wiper, close: async () => undefined });
+  const app = createAppRootProps({ products, schedules, consent, intakes, intakeSchedules, wiper, close: async () => undefined });
 
   async function register() {
     const result = await app.onRegisterSchedule(fields);
@@ -60,10 +67,26 @@ function setup() {
     return result.value.id;
   }
 
-  return { app, register, reminders, notifications };
+  return { app, register, reminders, notifications, consent };
 }
 
 describe('mutaciones y recordatorios de pauta+', () => {
+  it('pide la finalidad vigente tras actualizar y recupera las pautas al aceptarla', async () => {
+    const { app, register, reminders, consent } = setup();
+    const id = await register();
+    consent.current = grantedConsent('privacy-v1');
+
+    expect(await app.onFindConsentStatus()).toMatchObject({ ok: true, value: { granted: false, purposeVersion: 'privacy-v1' } });
+    expect(await app.onFindReminderDetail(id)).toMatchObject({ ok: false, code: 'consent.required' });
+    await app.onRefreshReminders();
+    expect(reminders.size).toBe(0);
+    expect(consent.current).toMatchObject({ purposeVersion: 'privacy-v1', withdrawnAt: null });
+
+    expect(await app.onGrantConsent()).toMatchObject({ ok: true, value: { granted: true, purposeVersion: PRIVACY_PURPOSE_VERSION } });
+    expect(await app.onFindSchedules()).toMatchObject({ ok: true, value: [{ id }] });
+    expect([...reminders.keys()]).toEqual([`${id}/09:00`]);
+  });
+
   it('reconcilia al guardar, editar, pausar, reanudar y eliminar una pauta', async () => {
     const { app, register, reminders } = setup();
     const id = await register();

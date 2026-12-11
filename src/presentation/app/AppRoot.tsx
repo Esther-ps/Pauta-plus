@@ -6,6 +6,9 @@ import type { RegisterProductCommand } from '../../application/products/register
 import type { EditProductCommand } from '../../application/products/edit-product.js';
 import type { ReminderStatus } from '../../application/notifications/reconcile-schedule-reminders.js';
 import type { ScheduleReminderDetail } from '../../application/notifications/find-schedule-reminder-detail.js';
+import type { Intake, IntakeOccurrenceKey } from '../../domain/intakes/intake.js';
+import type { OpenedScheduleReminder } from '../../domain/notifications/notification-scheduler.js';
+import type { IntakeSummary, SummaryPeriod } from '../../domain/intakes/intake-summary.js';
 import type { ProbeAction } from '../home/HomeScreen.js';
 import { HomeScreen } from '../home/HomeScreen.js';
 import { useAppScreenStore } from '../navigation/app-screen-store.js';
@@ -13,6 +16,7 @@ import { PrivacyConsentScreen } from '../privacy/PrivacyConsentScreen.js';
 import { ProductsScreen } from '../products/ProductsScreen.js';
 import { SchedulesScreen, type ScheduleActions } from '../schedules/SchedulesScreen.js';
 import { SettingsScreen } from '../settings/SettingsScreen.js';
+import { IntakesScreen, type IntakeReminderView } from '../intakes/IntakesScreen.js';
 
 export type AppRootProps = ScheduleActions & {
   onFindConsentStatus: () => Promise<Result<ConsentStatusView>>;
@@ -20,6 +24,12 @@ export type AppRootProps = ScheduleActions & {
   onWithdrawConsent: () => Promise<Result<ConsentStatusView>>;
   onWipeLocalData: () => Promise<Result<null>>;
   onFindProducts: () => Promise<Result<ProductView[]>>;
+  onFindDailyIntakes?: (date?: string) => Promise<Result<Intake[]>>;
+  onFindReminderIntakeByToken?: (token: string) => Promise<Result<Intake>>;
+  onFindIntakeHistory?: (query: { fromDate: string; throughDate: string; productId?: string }) => Promise<Result<Intake[]>>;
+  onFindIntakeSummary?: (date: string, period: SummaryPeriod) => Promise<Result<IntakeSummary>>;
+  onRecordIntake?: (input: IntakeOccurrenceKey & { status: 'pending' | 'taken' | 'skipped'; actualAt?: string | null }) => Promise<Result<Intake>>;
+  onCorrectIntake?: (input: IntakeOccurrenceKey & { status: 'pending' | 'taken' | 'skipped'; actualAt?: string | null }) => Promise<Result<Intake | null>>;
   onRegisterProduct: (command: RegisterProductCommand) => Promise<Result<ProductView>>;
   onEditProduct: (command: EditProductCommand) => Promise<Result<ProductView>>;
   onDeactivateProduct: (command: { id: string }) => Promise<Result<ProductView>>;
@@ -27,7 +37,7 @@ export type AppRootProps = ScheduleActions & {
   onRefreshReminders: () => Promise<void>;
   onRequestReminderPermission: () => Promise<void>;
   onWatchReminderStatus: (listener: (status: Result<ReminderStatus>) => void) => () => void;
-  onListenForReminderOpen: (listener: (scheduleId: string) => void) => Promise<() => Promise<void>>;
+  onListenForReminderOpen: (listener: (reminder: OpenedScheduleReminder) => void) => Promise<() => Promise<void>>;
   onFindReminderDetail: (scheduleId: string) => Promise<Result<ScheduleReminderDetail>>;
   onScheduleProbe: ProbeAction;
   onCancelProbe: ProbeAction;
@@ -36,14 +46,18 @@ export type AppRootProps = ScheduleActions & {
 export function AppRoot(props: AppRootProps) {
   const screen = useAppScreenStore((state) => state.screen);
   const openHome = useAppScreenStore((state) => state.openHome);
+  const openIntakes = useAppScreenStore((state) => state.openIntakes);
   const openPrivacy = useAppScreenStore((state) => state.openPrivacy);
   const openPrivacyInfo = useAppScreenStore((state) => state.openPrivacyInfo);
   const openProducts = useAppScreenStore((state) => state.openProducts);
   const openSchedules = useAppScreenStore((state) => state.openSchedules);
   const openSettings = useAppScreenStore((state) => state.openSettings);
   const [bootstrapped, setBootstrapped] = useState(false);
+  const [hasCurrentConsent, setHasCurrentConsent] = useState(false);
   const [reminderStatus, setReminderStatus] = useState<Result<ReminderStatus> | null>(null);
   const [reminderDetail, setReminderDetail] = useState<ScheduleReminderDetail | null>(null);
+  const [intakeReminder, setIntakeReminder] = useState<IntakeReminderView | null>(null);
+  const [foregroundVersion, setForegroundVersion] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -51,58 +65,89 @@ export function AppRoot(props: AppRootProps) {
       const status = await props.onFindConsentStatus();
       if (!active) return;
       if (status.ok && status.value.granted) {
-        openHome();
+        setHasCurrentConsent(true);
+        openIntakes();
       } else {
+        setHasCurrentConsent(false);
         openPrivacy();
       }
       setBootstrapped(true);
     })();
     return () => { active = false; };
-  }, [props.onFindConsentStatus, openHome, openPrivacy]);
+  }, [props.onFindConsentStatus, openIntakes, openPrivacy]);
 
   useEffect(() => {
     if (!bootstrapped) return;
     let active = true;
     let latestOpen = 0;
     const stopWatching = props.onWatchReminderStatus(setReminderStatus);
-    const refresh = () => { void props.onRefreshReminders(); };
+    const refresh = () => {
+      void props.onRefreshReminders();
+      setForegroundVersion((version) => version + 1);
+    };
     const onVisible = () => {
       if (document.visibilityState === 'visible') refresh();
     };
-    const listener = props.onListenForReminderOpen((scheduleId) => {
-      if (!active || useAppScreenStore.getState().screen === 'privacy') return;
+    const listener = props.onListenForReminderOpen((reminder) => {
+      if (!active || !hasCurrentConsent) return;
       const request = ++latestOpen;
       void (async () => {
-        const detail = await props.onFindReminderDetail(scheduleId);
-        const navigation = useAppScreenStore.getState();
-        if (!active || request !== latestOpen || navigation.screen === 'privacy') return;
-        if (!detail.ok && detail.code === 'consent.required') {
+        if (reminder.token && props.onFindReminderIntakeByToken) {
+          const occurrence = await props.onFindReminderIntakeByToken(reminder.token);
+          const navigation = useAppScreenStore.getState();
+          if (!active || request !== latestOpen || navigation.screen === 'privacy') return;
+          if (!occurrence.ok && occurrence.code === 'consent.required') {
+            setHasCurrentConsent(false);
+            setIntakeReminder(null);
+            setReminderDetail(null);
+            navigation.openPrivacy();
+            return;
+          }
+          if (occurrence.ok) {
+            const { scheduleId, plannedDate, plannedTime } = occurrence.value;
+            setIntakeReminder({
+              occurrence: { scheduleId, plannedDate, plannedTime },
+              notice: 'Toma abierta desde el recordatorio. La notificación no registra una toma.',
+            });
+          } else {
+            setIntakeReminder({ occurrence: null, notice: 'La toma ya no está disponible. Revisa el panel de hoy.' });
+          }
           setReminderDetail(null);
-          navigation.openPrivacy();
+          navigation.openIntakes();
           return;
         }
-        setReminderDetail(detail.ok ? detail.value : null);
-        navigation.setScreen('reminder');
+        const navigation = useAppScreenStore.getState();
+        if (!active || request !== latestOpen || navigation.screen === 'privacy') return;
+        setReminderDetail(null);
+        setIntakeReminder({ occurrence: null, notice: 'Este recordatorio ya no está disponible. Revisa el panel de hoy.' });
+        navigation.openIntakes();
       })();
     }).catch(() => undefined);
 
-    refresh();
+    void props.onRefreshReminders();
     document.addEventListener('visibilitychange', onVisible);
-    window.addEventListener('focus', refresh);
+    window.addEventListener('focus', onVisible);
     return () => {
       active = false;
       stopWatching();
       document.removeEventListener('visibilitychange', onVisible);
-      window.removeEventListener('focus', refresh);
+      window.removeEventListener('focus', onVisible);
       void listener.then((remove) => remove?.()).catch(() => undefined);
     };
   }, [
     bootstrapped,
-    props.onFindReminderDetail,
+    hasCurrentConsent,
     props.onListenForReminderOpen,
     props.onRefreshReminders,
     props.onWatchReminderStatus,
   ]);
+
+  function returnToConsent() {
+    setHasCurrentConsent(false);
+    setIntakeReminder(null);
+    setReminderDetail(null);
+    openPrivacy();
+  }
 
   if (!bootstrapped) {
     return (
@@ -132,7 +177,11 @@ export function AppRoot(props: AppRootProps) {
     return withReminderStatus(
       <PrivacyConsentScreen
         onGrantConsent={props.onGrantConsent}
-        onConsentGranted={openHome}
+        onConsentGranted={() => {
+          setHasCurrentConsent(true);
+          openIntakes();
+        }}
+        onOpenSettings={openSettings}
       />
     );
   }
@@ -175,10 +224,11 @@ export function AppRoot(props: AppRootProps) {
         onOpenPrivacyInfo={openPrivacyInfo}
         onWithdrawConsent={props.onWithdrawConsent}
         onWipeLocalData={props.onWipeLocalData}
-        onBack={openHome}
-        onConsentWithdrawn={openPrivacy}
-        onDataWiped={openPrivacy}
-        reminders={{ status: reminderStatus, onRequest: props.onRequestReminderPermission }}
+        onBack={hasCurrentConsent ? openHome : openPrivacy}
+        backToPrivacy={!hasCurrentConsent}
+        onConsentWithdrawn={returnToConsent}
+        onDataWiped={returnToConsent}
+        reminders={hasCurrentConsent ? { status: reminderStatus, onRequest: props.onRequestReminderPermission } : undefined}
       />
     );
   }
@@ -193,9 +243,14 @@ export function AppRoot(props: AppRootProps) {
               <>
                 <p className="text-lg font-semibold">{reminderDetail.productName}</p>
                 <p>Dosis registrada {reminderDetail.doseAmount} {reminderDetail.doseUnit}</p>
+                <p className="text-sm">La notificación no registra una toma. Revisa el panel diario y decide qué anotar.</p>
+                <button type="button" className="btn btn-primary w-full" onClick={() => { setReminderDetail(null); openIntakes(); }}>Abrir panel de hoy</button>
               </>
             ) : (
-              <p>Este recordatorio ya no está disponible.</p>
+              <>
+                <p>Este recordatorio ya no está disponible. Puedes revisar el panel de hoy y decidir qué registrar.</p>
+                <button type="button" className="btn btn-primary w-full" onClick={() => openIntakes()}>Abrir panel de hoy</button>
+              </>
             )}
             <button
               type="button"
@@ -213,10 +268,25 @@ export function AppRoot(props: AppRootProps) {
     );
   }
 
+  if (screen === 'intakes' && props.onFindDailyIntakes && props.onFindIntakeHistory && props.onFindIntakeSummary && props.onRecordIntake && props.onCorrectIntake) {
+    return withReminderStatus(<IntakesScreen
+      onBack={() => { setIntakeReminder(null); openHome(); }}
+      onFindDaily={props.onFindDailyIntakes}
+      onFindHistory={props.onFindIntakeHistory}
+      onFindSummary={props.onFindIntakeSummary}
+      onRecord={props.onRecordIntake}
+      onCorrect={props.onCorrectIntake}
+      onFindProducts={props.onFindProducts}
+      reminder={intakeReminder}
+      foregroundVersion={foregroundVersion}
+    />);
+  }
+
   return withReminderStatus(
     <HomeScreen
       onScheduleProbe={props.onScheduleProbe}
       onCancelProbe={props.onCancelProbe}
+      onOpenIntakes={openIntakes}
       onOpenProducts={openProducts}
       onOpenSchedules={openSchedules}
       onOpenSettings={openSettings}

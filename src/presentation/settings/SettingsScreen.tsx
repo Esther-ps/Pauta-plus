@@ -18,6 +18,7 @@ export type SettingsScreenProps = {
   onWithdrawConsent: () => Promise<Result<ConsentStatusView>>;
   onWipeLocalData: () => Promise<Result<null>>;
   onBack: () => void;
+  backToPrivacy?: boolean;
   onConsentWithdrawn: () => void;
   onDataWiped: () => void;
   reminders?: {
@@ -31,6 +32,7 @@ export function SettingsScreen({
   onWithdrawConsent,
   onWipeLocalData,
   onBack,
+  backToPrivacy,
   onConsentWithdrawn,
   onDataWiped,
   reminders,
@@ -140,7 +142,7 @@ export function SettingsScreen({
           </section>
 
           <button type="button" className="btn btn-ghost w-full" onClick={onBack}>
-            {BACK_HOME_LABEL}
+            {backToPrivacy ? 'Volver a Privacidad' : BACK_HOME_LABEL}
           </button>
         </div>
       </article>

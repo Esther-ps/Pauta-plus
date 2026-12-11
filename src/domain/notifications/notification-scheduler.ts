@@ -23,6 +23,8 @@ export type ScheduleReminderSlot = Readonly<{
   time: string;
 }>;
 
+export type OpenedScheduleReminder = Readonly<{ token?: string }>;
+
 export type ScheduleReminder = ScheduleReminderSlot & Readonly<{
   frequency: ScheduleFrequency;
   weekdays: readonly ScheduleWeekday[];
@@ -38,5 +40,5 @@ export type ScheduleReminderScheduler = NotificationScheduler & {
   listScheduleReminders(): Promise<ScheduleReminder[]>;
   scheduleReminder(reminder: ScheduleReminder): Promise<void>;
   cancelScheduleReminder(slot: ScheduleReminderSlot): Promise<void>;
-  listenForReminderOpen(listener: (scheduleId: string) => void): Promise<() => Promise<void>>;
+  listenForReminderOpen(listener: (reminder: OpenedScheduleReminder) => void): Promise<() => Promise<void>>;
 };

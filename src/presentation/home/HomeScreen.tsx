@@ -20,6 +20,7 @@ type HomeScreenProps = {
   onScheduleProbe: ProbeAction;
   onCancelProbe: ProbeAction;
   onOpenProducts?: () => void;
+  onOpenIntakes?: () => void;
   onOpenSchedules?: () => void;
   onOpenSettings?: () => void;
 };
@@ -35,6 +36,7 @@ export function HomeScreen({
   onScheduleProbe,
   onCancelProbe,
   onOpenProducts,
+  onOpenIntakes,
   onOpenSchedules,
   onOpenSettings,
 }: HomeScreenProps) {
@@ -87,7 +89,7 @@ export function HomeScreen({
             <p className="text-lg text-base-content">{APP_TAGLINE}</p>
           </header>
 
-          {(onOpenProducts || onOpenSchedules || onOpenSettings) && (
+          {(onOpenIntakes || onOpenProducts || onOpenSchedules || onOpenSettings) && (
             <section className="flex w-full flex-col gap-3" aria-label="Navegación principal">
               {onOpenProducts ? (
                 <button
@@ -98,6 +100,7 @@ export function HomeScreen({
                   {OPEN_PRODUCTS_LABEL}
                 </button>
               ) : null}
+              {onOpenIntakes ? <button type="button" className="btn btn-primary w-full" onClick={onOpenIntakes}>Panel diario</button> : null}
               {onOpenSchedules ? (
                 <button
                   type="button"

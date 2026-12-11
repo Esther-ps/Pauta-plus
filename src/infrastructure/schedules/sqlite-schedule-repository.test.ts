@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { findConsentStatus } from '../../application/consent/find-consent-status.js';
+import { grantConsent } from '../../application/consent/grant-consent.js';
+import { PRIVACY_PURPOSE_VERSION } from '../../application/consent/privacy-purpose.js';
 import { grantedConsent } from '../../application/products/test-fakes.js';
 import type { Product } from '../../domain/products/product.js';
 import type { Schedule } from '../../domain/schedules/schedule.js';
@@ -51,6 +54,7 @@ const once: Schedule = {
 
 describe('sqlite schedule repository', () => {
   it('migra una base anterior y recupera las pautas y el catálogo tras exportar y reabrir', async () => {
+    const previousConsent = grantedConsent('privacy-v1');
     const previous = await createSqlJsExecutor();
     let previousSnapshot: Uint8Array;
     try {
@@ -69,7 +73,7 @@ describe('sqlite schedule repository', () => {
       const products = createSqliteProductRepository(previous.executor);
       await products.save(medication);
       await products.save(supplement);
-      await createSqliteConsentRepository(previous.executor).save(grantedConsent());
+      await createSqliteConsentRepository(previous.executor).save(previousConsent);
       previousSnapshot = previous.exportDatabase();
     } finally {
       previous.close();
@@ -99,8 +103,19 @@ describe('sqlite schedule repository', () => {
       expect(await schedules.findById(once.id)).toEqual(once);
       expect(await products.findById(medication.id)).toEqual(medication);
       expect(await products.findById(supplement.id)).toEqual(supplement);
-      expect(await createSqliteConsentRepository(reopened.executor).findCurrent())
-        .toEqual(grantedConsent());
+      const consent = createSqliteConsentRepository(reopened.executor);
+      expect(await consent.findCurrent()).toEqual(previousConsent);
+      expect(await findConsentStatus({ consent })).toMatchObject({
+        ok: true, value: { granted: false, purposeVersion: 'privacy-v1' },
+      });
+
+      const renewedAt = new Date('2026-12-10T12:00:00Z');
+      expect(await grantConsent({ consent, clock: () => renewedAt }, { purposeVersion: PRIVACY_PURPOSE_VERSION }))
+        .toMatchObject({ ok: true, value: { granted: true, grantedAt: renewedAt.toISOString() } });
+      expect(await consent.findCurrent()).toEqual({
+        purposeVersion: PRIVACY_PURPOSE_VERSION, grantedAt: renewedAt.toISOString(), withdrawnAt: null,
+      });
+      expect(await schedules.findAll()).toHaveLength(2);
     } finally {
       reopened.close();
     }
