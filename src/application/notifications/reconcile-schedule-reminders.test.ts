@@ -7,6 +7,7 @@ import type {
 import type { Product } from '../../domain/products/product.js';
 import type { Schedule } from '../../domain/schedules/schedule.js';
 import type { ScheduleRepository } from '../../domain/schedules/schedule-repository.js';
+import { PRIVACY_PURPOSE_VERSION } from '../consent/privacy-purpose.js';
 import { createFakeConsentRepository, createFakeProductRepository, grantedConsent } from '../products/test-fakes.js';
 import { findScheduleReminderDetail } from './find-schedule-reminder-detail.js';
 import { reconcileScheduleReminders } from './reconcile-schedule-reminders.js';
@@ -55,7 +56,7 @@ function setup() {
     listenForReminderOpen: async () => async () => undefined,
   } satisfies ScheduleReminderScheduler;
   const deps = {
-    consent: createFakeConsentRepository(grantedConsent()),
+    consent: createFakeConsentRepository(grantedConsent(PRIVACY_PURPOSE_VERSION)),
     products: createFakeProductRepository([medication, supplement]),
     schedules,
     notifications,
@@ -195,7 +196,7 @@ describe('recordatorios de pautas', () => {
     await reconcile();
     deps.consent.current = action === 'borrado'
       ? null
-      : { ...grantedConsent(), withdrawnAt: '2026-12-10T07:00:00.000Z' };
+      : { ...grantedConsent(PRIVACY_PURPOSE_VERSION), withdrawnAt: '2026-12-10T07:00:00.000Z' };
 
     expect(await reconcile()).toEqual({ ok: true, value: { availability: 'consent-required' } });
     expect(slots()).toEqual([]);

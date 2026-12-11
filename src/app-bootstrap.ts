@@ -6,6 +6,12 @@ import {
   type ReminderStatus,
 } from './application/notifications/reconcile-schedule-reminders.js';
 import type { Result } from './application/result.js';
+import { ensureIntakesThrough } from './application/intakes/intake-generation.js';
+import { findDailyIntakes } from './application/intakes/find-daily-intakes.js';
+import { findReminderIntakeByToken } from './application/intakes/find-reminder-intake-by-token.js';
+import { findIntakeHistory } from './application/intakes/find-intake-history.js';
+import { findIntakeSummary } from './application/intakes/find-intake-summary.js';
+import { recordIntake, correctIntake, type IntakeChange } from './application/intakes/change-intake.js';
 import { findConsentStatus } from './application/consent/find-consent-status.js';
 import { grantConsent } from './application/consent/grant-consent.js';
 import { withdrawConsent } from './application/consent/withdraw-consent.js';
@@ -25,10 +31,13 @@ import type { ConsentRepository } from './domain/consent/consent-repository.js';
 import type { LocalDataWiper } from './domain/local-data/local-data-wiper.js';
 import type { ProductRepository } from './domain/products/product-repository.js';
 import type { ScheduleRepository } from './domain/schedules/schedule-repository.js';
+import type { IntakeRepository, IntakeScheduleSource } from './domain/intakes/intake-repository.js';
 import { createSqliteConsentRepository } from './infrastructure/consent/sqlite-consent-repository.js';
 import { createSqliteLocalDataWiper } from './infrastructure/local-data/sqlite-local-data-wiper.js';
 import { createSqliteProductRepository } from './infrastructure/products/sqlite-product-repository.js';
 import { createSqliteScheduleRepository } from './infrastructure/schedules/sqlite-schedule-repository.js';
+import { createSqliteIntakeRepository } from './infrastructure/intakes/sqlite-intake-repository.js';
+import { createSqliteIntakeScheduleSource } from './infrastructure/intakes/sqlite-intake-schedule-source.js';
 import { migrateUserSchema } from './infrastructure/sqlite/migrate-user-schema.js';
 import { createCapacitorNotificationScheduler } from './infrastructure/notifications/capacitor-notification-scheduler.js';
 import type { AppRootProps } from './presentation/app/AppRoot.js';
@@ -40,6 +49,8 @@ import { openIndexedDbSqlite } from './platform/sqlite/indexeddb-sqlite-database
 export type AppPersistence = {
   products: ProductRepository;
   schedules: ScheduleRepository;
+  intakes: IntakeRepository;
+  intakeSchedules: IntakeScheduleSource;
   consent: ConsentRepository;
   wiper: LocalDataWiper;
   close: () => Promise<void>;
@@ -82,14 +93,17 @@ export async function openAppPersistence(): Promise<AppPersistence> {
 }
 
 async function openAppPersistenceInternal(): Promise<AppPersistence> {
+  const clock = () => new Date();
   const handle = Capacitor.getPlatform() === 'web'
     ? await openIndexedDbSqlite()
     : await openCapacitorSqlite();
-  await migrateUserSchema(handle.executor);
+  await migrateUserSchema(handle.executor, clock);
 
   return {
-    products: createSqliteProductRepository(handle.executor),
-    schedules: createSqliteScheduleRepository(handle.executor),
+    products: createSqliteProductRepository(handle.executor, clock),
+    schedules: createSqliteScheduleRepository(handle.executor, clock),
+    intakes: createSqliteIntakeRepository(handle.executor),
+    intakeSchedules: createSqliteIntakeScheduleSource(handle.executor),
     consent: createSqliteConsentRepository(handle.executor),
     wiper: createSqliteLocalDataWiper(handle.executor),
     close: handle.close,
@@ -103,6 +117,7 @@ export function createAppRootProps(persistence: AppPersistence): AppRootProps {
 
   const productDeps = { products: persistence.products };
   const consentDeps = { consent: persistence.consent, clock };
+  const intakeDeps = { consent: persistence.consent, intakes: persistence.intakes, schedules: persistence.intakeSchedules, clock };
   const scheduleDeps = {
     products: persistence.products,
     schedules: persistence.schedules,
@@ -112,22 +127,25 @@ export function createAppRootProps(persistence: AppPersistence): AppRootProps {
   type ReminderStatusListener = (status: Result<ReminderStatus>) => void;
   const reminderStatusListeners = new Set<ReminderStatusListener>();
   let latestReminderStatus: Result<ReminderStatus> | undefined;
-  let reminderWork: Promise<unknown> = Promise.resolve();
+  let localWork: Promise<unknown> = Promise.resolve();
 
-  function runReminderWork<T>(operation: () => Promise<T>): Promise<T> {
-    const result = reminderWork.then(operation);
-    reminderWork = result.then(() => undefined, () => undefined);
+  // Intake queries can materialize rows, so they share the queue with schedule mutations.
+  function runLocalWork<T>(operation: () => Promise<T>): Promise<T> {
+    const result = localWork.then(operation);
+    localWork = result.then(() => undefined, () => undefined);
     return result;
   }
 
   async function refreshReminders(requestPermission = false): Promise<void> {
+    const today = localCivilDate(clock());
+    await ensureIntakesThrough(persistence.intakes, persistence.intakeSchedules, persistence.consent, today, today);
     const status = await reconcileScheduleReminders(reminderDeps, { requestPermission });
     latestReminderStatus = status;
     for (const listener of reminderStatusListeners) listener(status);
   }
 
   function reconcileAfter<T>(operation: () => Promise<Result<T>>): Promise<Result<T>> {
-    return runReminderWork(async () => {
+    return runLocalWork(async () => {
       const result = await operation();
       if (result.ok) await refreshReminders();
       return result;
@@ -141,8 +159,16 @@ export function createAppRootProps(persistence: AppPersistence): AppRootProps {
     onWithdrawConsent: () => reconcileAfter(() => withdrawConsent(consentDeps)),
     onWipeLocalData: () => reconcileAfter(() => wipeLocalData({ wiper: persistence.wiper })),
     onFindProducts: () => findProducts(productDeps),
+    onFindDailyIntakes: (date?: string) => runLocalWork(() => findDailyIntakes(intakeDeps, date)),
+    onFindReminderIntakeByToken: (token: string) => runLocalWork(() => findReminderIntakeByToken(intakeDeps, token)),
+    onFindIntakeHistory: (query: { fromDate: string; throughDate: string; productId?: string }) =>
+      runLocalWork(() => findIntakeHistory(intakeDeps, query)),
+    onFindIntakeSummary: (date: string, period: 'day' | 'week' | 'month') =>
+      runLocalWork(() => findIntakeSummary(intakeDeps, date, period)),
+    onRecordIntake: (input: IntakeChange) => runLocalWork(() => recordIntake(intakeDeps, input)),
+    onCorrectIntake: (input: IntakeChange) => runLocalWork(() => correctIntake(intakeDeps, input)),
     onRegisterProduct: (command) =>
-      registerProduct({ ...productDeps, consent: persistence.consent, ids }, command),
+      runLocalWork(() => registerProduct({ ...productDeps, consent: persistence.consent, ids }, command)),
     onEditProduct: (command) => reconcileAfter(() => editProduct(productDeps, command)),
     onDeactivateProduct: (command) => reconcileAfter(() => deactivateProductUseCase(productDeps, command)),
     onDeleteProduct: (command) => reconcileAfter(() => deleteProduct(productDeps, command)),
@@ -152,8 +178,8 @@ export function createAppRootProps(persistence: AppPersistence): AppRootProps {
     onPauseSchedule: (command) => reconcileAfter(() => pauseSchedule(scheduleDeps, command)),
     onResumeSchedule: (command) => reconcileAfter(() => resumeSchedule(scheduleDeps, command)),
     onDeleteSchedule: (command) => reconcileAfter(() => deleteSchedule(scheduleDeps, command)),
-    onRefreshReminders: () => runReminderWork(refreshReminders),
-    onRequestReminderPermission: () => runReminderWork(() => refreshReminders(true)),
+    onRefreshReminders: () => runLocalWork(refreshReminders),
+    onRequestReminderPermission: () => runLocalWork(() => refreshReminders(true)),
     onWatchReminderStatus: (listener) => {
       reminderStatusListeners.add(listener);
       if (latestReminderStatus) listener(latestReminderStatus);
@@ -161,8 +187,12 @@ export function createAppRootProps(persistence: AppPersistence): AppRootProps {
     },
     onListenForReminderOpen: notifications.listenForReminderOpen,
     onFindReminderDetail: (scheduleId) =>
-      runReminderWork(() => findScheduleReminderDetail(reminderDeps, scheduleId)),
+      runLocalWork(() => findScheduleReminderDetail(reminderDeps, scheduleId)),
     onScheduleProbe: () => scheduleProbeNotification({ notifications, clock }),
     onCancelProbe: () => cancelProbeNotification({ notifications }),
   };
+}
+
+function localCivilDate(date: Date): string {
+  return `${String(date.getFullYear()).padStart(4, '0')}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }

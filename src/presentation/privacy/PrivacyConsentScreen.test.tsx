@@ -4,7 +4,10 @@ import { PrivacyConsentScreen } from './PrivacyConsentScreen.js';
 import {
   PRIVACY_BACK_TO_SETTINGS_LABEL,
   PRIVACY_CONSENT_LABEL,
+  PRIVACY_INTAKES,
   PRIVACY_INTRO,
+  PRIVACY_OPEN_SETTINGS_LABEL,
+  PRIVACY_PURPOSE_VERSION,
   PRIVACY_RIGHTS,
 } from './privacy-content.js';
 
@@ -17,16 +20,19 @@ describe('PrivacyConsentScreen', () => {
           value: {
             granted: true,
             grantedAt: '2026-01-01T00:00:00.000Z',
-            purposeVersion: 'privacy-v1',
+            purposeVersion: PRIVACY_PURPOSE_VERSION,
             withdrawnAt: null,
           },
         })}
         onConsentGranted={() => undefined}
+        onOpenSettings={() => undefined}
       />,
     );
 
     expect(html).toContain(PRIVACY_INTRO);
+    expect(html).toContain(PRIVACY_INTAKES);
     expect(html).toContain(PRIVACY_CONSENT_LABEL);
+    expect(html).toContain(PRIVACY_OPEN_SETTINGS_LABEL);
   });
 
   it('muestra la finalidad, el almacenamiento local y los derechos con regreso a Ajustes', () => {
@@ -35,6 +41,7 @@ describe('PrivacyConsentScreen', () => {
     );
 
     expect(html).toContain(PRIVACY_INTRO);
+    expect(html).toContain(PRIVACY_INTAKES);
     expect(html).toContain(PRIVACY_RIGHTS);
     expect(html).toContain(PRIVACY_BACK_TO_SETTINGS_LABEL);
     expect(html).not.toContain(PRIVACY_CONSENT_LABEL);

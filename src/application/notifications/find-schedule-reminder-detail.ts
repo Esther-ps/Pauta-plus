@@ -1,4 +1,4 @@
-import { isConsentGranted } from '../../domain/consent/consent-record.js';
+import { hasCurrentPrivacyConsent } from '../consent/privacy-purpose.js';
 import { consentRequired, notificationMissing } from '../../domain/errors/catalog.js';
 import { technicalUnexpected, type Result } from '../result.js';
 import type { ScheduleReminderData } from './reconcile-schedule-reminders.js';
@@ -14,7 +14,7 @@ export async function findScheduleReminderDetail(
   scheduleId: string,
 ): Promise<Result<ScheduleReminderDetail>> {
   try {
-    if (!isConsentGranted(await deps.consent.findCurrent())) return { ok: false, ...consentRequired() };
+    if (!hasCurrentPrivacyConsent(await deps.consent.findCurrent())) return { ok: false, ...consentRequired() };
 
     const schedule = await deps.schedules.findById(scheduleId);
     if (!schedule || schedule.status !== 'active') return { ok: false, ...notificationMissing() };

@@ -83,3 +83,29 @@ const CONSENT_LABEL = 'consent';
 export function consentRequired(): DomainError {
   return { kind: 'CONFLICT', code: `${CONSENT_LABEL}.required` };
 }
+
+const INTAKE_LABEL = 'intake';
+
+export function intakeNotFound(): DomainError {
+  return { kind: 'NOT_FOUND', code: `${INTAKE_LABEL}.not_found` };
+}
+
+export function intakeDateInvalid(): DomainError {
+  return { kind: 'VALIDATION', code: `${INTAKE_LABEL}.date_invalid` };
+}
+
+export function intakeTimeInvalid(): DomainError {
+  return { kind: 'VALIDATION', code: `${INTAKE_LABEL}.time_invalid` };
+}
+
+export function intakeRangeInvalid(): DomainError {
+  return { kind: 'VALIDATION', code: `${INTAKE_LABEL}.range_invalid` };
+}
+
+export function intakeStatusInvalid(): DomainError {
+  return { kind: 'VALIDATION', code: `${INTAKE_LABEL}.status_invalid` };
+}
+
+export function intakeActualTimeInvalid(): DomainError {
+  return { kind: 'VALIDATION', code: `${INTAKE_LABEL}.actual_time_invalid` };
+}

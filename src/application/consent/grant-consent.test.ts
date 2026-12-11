@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createFakeConsentRepository } from '../products/test-fakes.js';
 import { grantConsent } from './grant-consent.js';
 import { withdrawConsent } from './withdraw-consent.js';
+import { PRIVACY_PURPOSE_VERSION } from './privacy-purpose.js';
 
 describe('consent use cases', () => {
   const fixedNow = new Date('2026-06-01T12:00:00.000Z');
@@ -11,7 +12,7 @@ describe('consent use cases', () => {
 
     const result = await grantConsent(
       { consent, clock: () => fixedNow },
-      { purposeVersion: 'privacy-v1' },
+      { purposeVersion: PRIVACY_PURPOSE_VERSION },
     );
 
     expect(result).toEqual({
@@ -19,7 +20,7 @@ describe('consent use cases', () => {
       value: {
         granted: true,
         grantedAt: fixedNow.toISOString(),
-        purposeVersion: 'privacy-v1',
+        purposeVersion: PRIVACY_PURPOSE_VERSION,
         withdrawnAt: null,
       },
     });

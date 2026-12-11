@@ -3,8 +3,10 @@ import type { ConsentStatusView } from '../../application/consent/consent-view.j
 import {
   PRIVACY_BACK_TO_SETTINGS_LABEL,
   PRIVACY_CONSENT_LABEL,
+  PRIVACY_INTAKES,
   PRIVACY_INTRO,
   PRIVACY_NOTE,
+  PRIVACY_OPEN_SETTINGS_LABEL,
   PRIVACY_REMINDERS,
   PRIVACY_RIGHTS,
   PRIVACY_TITLE,
@@ -15,6 +17,7 @@ export type PrivacyConsentScreenProps =
       mode?: 'consent';
       onGrantConsent: () => Promise<Result<ConsentStatusView>>;
       onConsentGranted: () => void;
+      onOpenSettings?: () => void;
     }
   | {
       mode: 'info';
@@ -28,6 +31,7 @@ export function PrivacyConsentScreen(props: PrivacyConsentScreenProps) {
         <div className="card-body space-y-4">
           <h1 className="card-title text-2xl text-primary">{PRIVACY_TITLE}</h1>
           <p className="text-base text-base-content">{PRIVACY_INTRO}</p>
+          <p className="text-base text-base-content">{PRIVACY_INTAKES}</p>
           <p className="text-base text-base-content">{PRIVACY_RIGHTS}</p>
           <p className="text-base text-base-content">{PRIVACY_REMINDERS}</p>
           <p className="text-sm text-base-content/80">{PRIVACY_NOTE}</p>
@@ -49,6 +53,11 @@ export function PrivacyConsentScreen(props: PrivacyConsentScreenProps) {
               }}
             >
               {PRIVACY_CONSENT_LABEL}
+            </button>
+          )}
+          {props.mode !== 'info' && props.onOpenSettings && (
+            <button type="button" className="btn btn-ghost w-full" onClick={props.onOpenSettings}>
+              {PRIVACY_OPEN_SETTINGS_LABEL}
             </button>
           )}
         </div>

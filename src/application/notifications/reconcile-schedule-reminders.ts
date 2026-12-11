@@ -1,4 +1,3 @@
-import { isConsentGranted } from '../../domain/consent/consent-record.js';
 import type { ConsentRepository } from '../../domain/consent/consent-repository.js';
 import { findNextReminder } from '../../domain/notifications/find-next-reminder.js';
 import type {
@@ -9,6 +8,7 @@ import type {
 import type { ProductRepository } from '../../domain/products/product-repository.js';
 import type { ScheduleRepository } from '../../domain/schedules/schedule-repository.js';
 import { technicalUnexpected, type Result } from '../result.js';
+import { hasCurrentPrivacyConsent } from '../consent/privacy-purpose.js';
 
 export type ScheduleReminderData = {
   consent: ConsentRepository;
@@ -75,7 +75,7 @@ export async function reconcileScheduleReminders(
     if (notifications.platform() !== 'android') {
       return { ok: true, value: { availability: 'unsupported' } };
     }
-    const granted = isConsentGranted(await deps.consent.findCurrent());
+    const granted = hasCurrentPrivacyConsent(await deps.consent.findCurrent());
     if (!granted) {
       const current = await notifications.listScheduleReminders();
       await cancelReminders(notifications, current);

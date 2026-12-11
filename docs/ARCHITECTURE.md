@@ -43,7 +43,7 @@ Estas rutas son la referencia válida para ubicar archivos. El stack del cliente
 ## Persistencia (implementación)
 
 - Plugin de comunidad SQLite en móvil; ver tabla de stack arriba.
-- **Historial:** los cambios de pauta no deben corromper registros históricos de tomas ya consolidados (regla en [CONSTITUTION.md](CONSTITUTION.md) §4).
+- **Historial:** SQLite guarda el nombre del producto, la dosis y la unidad de cada toma con su fecha y hora previstas y, para las realizadas, la hora real. Las versiones locales delimitan la vigencia por instante. Cuando cambia una pauta o producto, una transacción conserva las ocurrencias vencidas o resueltas y retira las pendientes futuras afectadas junto con sus referencias de aviso. La generación posterior usa la configuración vigente. La clave formada por pauta, fecha civil y hora civil evita duplicados. El borrado global elimina las tomas, las versiones y las referencias de avisos en la misma transacción que el catálogo y el consentimiento.
 - **Deduplicación:** repositorios y casos de uso deben evitar registros duplicados en flujos de alta y sincronización de schedules.
 - **Desarrollo en navegador:** SQL.js usa `sql-wasm.wasm` en `public/assets/` y guarda la base exportada en IndexedDB; Android mantiene SQLite nativo mediante `@capacitor-community/sqlite`. Los repositorios en `src/infrastructure/**` implementan los mismos puertos de dominio en ambas plataformas.
 
@@ -83,11 +83,11 @@ Puerto en dominio; adaptador en infraestructura; orquestación en aplicación; r
 
 - Frecuencias diarias, varios horarios, días concretos de la semana y fechas de inicio/fin inclusivas; las pautas sin fecha final continúan mientras sigan activas.
 - El alta, la edición, la pausa, la reanudación y la eliminación de pautas reconcilian las alarmas locales. También lo hacen la edición, desactivación y eliminación de productos, la concesión y retirada del consentimiento y el borrado de datos locales. Reanudar una pauta válida de un producto activo programa sus próximos horarios.
-- La reconciliación se ejecuta al iniciar y al volver la aplicación al primer plano. Los avisos y alarmas pendientes se mantienen en el dispositivo y funcionan sin internet.
-- El texto de la notificación en pantalla bloqueada es genérico y privado. Al abrirla, la app muestra los datos de producto y dosis solo si siguen vigentes y el consentimiento está activo.
+- La reconciliación se ejecuta al iniciar y al volver la aplicación al primer plano. El panel vuelve a consultar el día, el historial y los resúmenes al reanudarse. Los avisos y alarmas pendientes se mantienen en el dispositivo y funcionan sin internet.
+- El aviso en pantalla bloqueada muestra texto genérico. Su único dato de navegación es un UUID opaco generado en el dispositivo. La correspondencia con la ocurrencia se guarda en SQLite y se retira al cancelar, reemplazar o finalizar el aviso y al borrar los datos. El receptor Android y la aplicación exigen consentimiento activo para la finalidad `privacy-v2`. La aplicación abre Privacidad si falta esa aceptación. Cuando está vigente, resuelve el identificador localmente y abre el día de la toma, incluso si el panel ya estaba abierto en otro día. Una referencia desconocida o eliminada conduce al panel con un mensaje neutro.
 - Si no se concede el permiso de notificaciones, la app informa en Ajustes y no programa avisos. Cuando Android no concede alarmas exactas, el scheduler usa alarmas no exactas.
 - La programación evita duplicar el mismo horario y el receptor nativo restaura alarmas válidas después del reinicio del dispositivo.
-- El sistema se limita a recordar las pautas registradas por la persona; no recomienda tratamientos ni ofrece registro de tomas, aplazamiento o historial.
+- La entrega y la apertura del aviso conservan el estado de la toma. La confirmación, omisión y rectificación se realizan mediante acciones explícitas en el panel o el historial.
 
 ### Metodología de validación
 

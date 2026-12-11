@@ -27,9 +27,16 @@ Convertir pauta+ en una herramienta cotidiana, sencilla y fiable para rutinas de
 
 ## Alcance del MVP
 
-El cliente incluye el catálogo de productos, la gestión local de pautas y los recordatorios automáticos en Android. Quedan pendientes para completar el MVP el panel diario, el aplazamiento de avisos y el historial de tomas confirmadas u omitidas.
+El cliente incluye el catálogo de medicamentos y suplementos, las pautas, los recordatorios locales en Android y el seguimiento de tomas. Tras dar el consentimiento, la aplicación abre el **Panel diario**.
 
-Quedan para una segunda fase: diario de síntomas, integración documental con **CIMA-AEMPS** (vademécum), estadísticas de cumplimiento y personalización ampliada.
+### Consultar y registrar tomas
+
+1. En **Panel diario**, consulta las tomas de hoy por orden de hora. Cada tarjeta muestra producto, dosis, unidad y hora prevista. La barra de progreso cuenta las realizadas sobre todas las previstas del día, incluidas las futuras. Al volver al primer plano, el panel actualiza las tomas y los resúmenes. Si estabas viendo hoy y ha pasado la medianoche, muestra el nuevo día. Puedes cambiar la fecha o pulsar **Inicio** para ir a productos, pautas y ajustes.
+2. Pulsa **Marcar realizada** o **Marcar omitida**. Al confirmar una realizada, se guarda la hora de confirmación como hora real junto a la hora prevista; el panel y el historial muestran ambas. En **Rectificar registro** puedes cambiar el estado, quitar una marca incorrecta o guardar otra fecha y hora reales, siempre que no sean futuras. La hora prevista permanece intacta.
+3. En **Historial**, elige las fechas inicial y final, selecciona un producto si quieres acotar la búsqueda y pulsa **Filtrar historial**. Si pausas, editas o eliminas una pauta, el historial conserva las tomas que ya vencieron y las que ya marcaste. Las pendientes posteriores al momento del cambio se ajustan a la pauta vigente. Esta regla también se aplica al cambiar o desactivar el producto.
+4. En **Resumen visual**, consulta el día elegido, su semana de lunes a domingo y el mes natural. El porcentaje divide las realizadas entre las realizadas, las omitidas y las que han llegado a su hora sin registro. Las futuras pendientes quedan fuera del cálculo. El total de pendientes incluye las de días anteriores sin registrar. El desglose indica cuántas son. Solo una omisión marcada por la persona figura como omitida.
+
+Las pruebas de interacción en Chrome con consultas simuladas cubrieron el registro, la rectificación, el rechazo de horas futuras, el cambio de día y la apertura de una toma de ayer desde el panel de hoy. Queda por comprobar la persistencia del historial de tomas tras cerrar y volver a abrir Chrome.
 
 ### Registrar y gestionar una pauta
 
@@ -45,7 +52,7 @@ En **Chrome** se comprobó que un doble clic en Guardar crea una sola pauta acti
 
 En **Ajustes → Recordatorios**, pulsa **Permitir notificaciones**. Si Android las tiene bloqueadas, actívalas en los ajustes del sistema para pauta+. El permiso para mostrar avisos y el acceso a alarmas exactas son independientes. Sin acceso a alarmas exactas, Android puede entregar el aviso después de la hora elegida.
 
-pauta+ programa en el dispositivo los horarios de cada pauta activa, según su frecuencia y sus fechas, incluso sin conexión. Puedes salir de la aplicación después de guardar. La notificación muestra «Recordatorio de pauta+», también en la pantalla de bloqueo. Tócala y desbloquea el dispositivo si te lo pide. Si la pauta sigue vigente, verás en la aplicación el nombre del producto, la dosis y la unidad que registraste.
+pauta+ programa en el dispositivo los horarios de cada pauta activa, según su frecuencia y sus fechas, incluso sin conexión. La notificación muestra «Recordatorio de pauta+», también en la pantalla de bloqueo. Al tocarla con el consentimiento activo, el panel abre la toma correspondiente a la fecha y hora del aviso. Si la aplicación ya no puede identificarla, muestra el panel con un aviso genérico. Abrir la notificación deja el registro en tus manos.
 
 Al editar la pauta se actualizan sus avisos. Pausarla o eliminarla, desactivar o eliminar su producto, retirar el consentimiento o borrar los datos locales cancela los recordatorios correspondientes. Al reanudar una pauta vigente de un producto activo se vuelven a programar sus próximos horarios. pauta+ revisa los avisos al abrirse y al volver al primer plano. Tras reiniciar el dispositivo, Android puede restaurarlos cuando el sistema permita ejecutar la aplicación.
 
@@ -68,7 +75,7 @@ Stack acordado para el bootcamp (~10 días): **Capacitor** en lugar del planteam
 | Android Studio | Emulador y build nativo |
 | Git / GitHub | Forge e integración (`staging` → `main`) |
 
-La aplicación pide consentimiento explícito antes de abrir el catálogo y las pautas. Desde **Ajustes** puedes volver a consultar para qué se usan tus datos, dónde se guardan y cómo ejercer tus derechos. También puedes retirar el consentimiento. Si confirmas el borrado de todos los datos locales, se eliminan los productos, sus pautas y la constancia de consentimiento. Usa datos ficticios en desarrollo y pruebas. Antes de distribuir la app con datos reales, consulta las comprobaciones jurídicas y de seguridad documentadas en la constitución.
+La finalidad vigente incluye el registro de tomas, su hora real y las estadísticas. Si habías aceptado la versión anterior, la aplicación conserva tus productos y pautas y te pide renovar el consentimiento antes de activar el seguimiento. También puedes abrir **Ajustes** desde la pantalla de renovación para retirar el consentimiento o borrar los datos. Los registros se guardan en SQLite en el dispositivo. Desde **Ajustes** puedes consultar la finalidad, retirar el consentimiento o confirmar el borrado global. Este último elimina productos, pautas, historial de tomas, versiones usadas para reconstruir horarios, referencias de avisos y constancia de consentimiento. Usa datos ficticios en desarrollo y pruebas.
 
 Versiones exactas en `pnpm-lock.yaml`. Al añadir dependencias del stack, validar compatibilidad (Capacitor, Vite, Tailwind, daisyUI, plugins nativos).
 
@@ -136,7 +143,7 @@ Opcional (agentes y forge): `apm install` y copiar `.env.example` → `.env` con
 pnpm run dev
 ```
 
-Abre la URL de la terminal (p. ej. `http://localhost:5173`). En el navegador puedes gestionar productos y pautas. Para recibir notificaciones locales, ejecuta la aplicación en Android.
+Abre la URL de la terminal (p. ej. `http://localhost:5173`). En el navegador puedes gestionar productos, pautas y tomas. Para recibir notificaciones locales, ejecuta la aplicación en Android.
 
 ### Android (build nativo)
 
@@ -157,6 +164,8 @@ Abre **`android/`** en Android Studio y ejecuta la app en el emulador (pasos det
 4. Run ▶ sobre la configuración **app**.
 
 #### Comprobar un recordatorio de pauta
+
+La versión Android con seguimiento de tomas compiló con `:app:assembleDebug --offline --no-daemon`. La apertura de la toma desde una notificación en el emulador queda pendiente de comprobación.
 
 1. Concede el consentimiento en la aplicación y el permiso en **Ajustes → Recordatorios**. Si Android ofrece el acceso a alarmas exactas, actívalo para hacer la prueba a una hora concreta.
 2. Desactiva el Wi-Fi y los datos móviles del emulador. Registra un producto ficticio y crea una pauta puntual para hoy, unos minutos después de la hora local del emulador.

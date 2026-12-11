@@ -1,6 +1,8 @@
 import type { Product, ProductType } from '../../domain/products/product.js';
 import type { ProductRepository } from '../../domain/products/product-repository.js';
 import type { SqliteExecutor } from '../../platform/sqlite/sqlite-executor.js';
+import { closeScheduleVersion, openScheduleVersion, withSqliteTransaction } from '../intakes/schedule-version-storage.js';
+import { mapScheduleRowForIntakes, type ScheduleRow } from '../schedules/sqlite-schedule-repository.js';
 
 type ProductRow = {
   id: string;
@@ -31,37 +33,33 @@ function mapRow(row: ProductRow): Product {
   };
 }
 
-async function persistIfNeeded(executor: SqliteExecutor): Promise<void> {
-  if (executor.persist) {
-    await executor.persist();
-  }
-}
-
-export function createSqliteProductRepository(executor: SqliteExecutor): ProductRepository {
+export function createSqliteProductRepository(executor: SqliteExecutor, clock = () => new Date()): ProductRepository {
   return {
     async save(product) {
-      await executor.execute(
-        `INSERT INTO products (
-          id, name, product_type, presentation, concentration, notes, active
-        ) VALUES (?, ?, ?, ?, ?, ?, ?)
-        ON CONFLICT(id) DO UPDATE SET
-          name = excluded.name,
-          product_type = excluded.product_type,
-          presentation = excluded.presentation,
-          concentration = excluded.concentration,
-          notes = excluded.notes,
-          active = excluded.active;`,
-        [
-          product.id,
-          product.name,
-          product.productType,
-          product.presentation,
-          product.concentration,
-          product.notes,
-          product.active ? 1 : 0,
-        ],
-      );
-      await persistIfNeeded(executor);
+      await withSqliteTransaction(executor, async () => {
+        const [old] = await executor.query<ProductRow>('SELECT * FROM products WHERE id = ?;', [product.id]);
+        const cutoff = clock();
+        const changesIntakes = old && (old.name !== product.name || (old.active === 1) !== product.active);
+        const schedules = changesIntakes ? await executor.query<ScheduleRow>(
+          "SELECT * FROM schedules WHERE product_id = ? AND status = 'active';", [product.id]) : [];
+        for (const schedule of schedules) await closeScheduleVersion(executor, schedule.id, cutoff);
+        await executor.execute(
+          `INSERT INTO products (
+            id, name, product_type, presentation, concentration, notes, active
+          ) VALUES (?, ?, ?, ?, ?, ?, ?)
+          ON CONFLICT(id) DO UPDATE SET
+            name = excluded.name,
+            product_type = excluded.product_type,
+            presentation = excluded.presentation,
+            concentration = excluded.concentration,
+            notes = excluded.notes,
+            active = excluded.active;`,
+          [product.id, product.name, product.productType, product.presentation, product.concentration, product.notes, product.active ? 1 : 0],
+        );
+        if (product.active) for (const row of schedules) {
+          await openScheduleVersion(executor, mapScheduleRowForIntakes(row), cutoff);
+        }
+      });
     },
     async findAll() {
       const rows = await executor.query<ProductRow>('SELECT * FROM products;');
@@ -78,8 +76,12 @@ export function createSqliteProductRepository(executor: SqliteExecutor): Product
       return mapRow(rows[0]);
     },
     async deleteById(id) {
-      await executor.execute('DELETE FROM products WHERE id = ?;', [id]);
-      await persistIfNeeded(executor);
+      await withSqliteTransaction(executor, async () => {
+        const cutoff = clock();
+        const rows = await executor.query<{ id: string }>('SELECT id FROM schedules WHERE product_id = ?;', [id]);
+        for (const row of rows) await closeScheduleVersion(executor, row.id, cutoff);
+        await executor.execute('DELETE FROM products WHERE id = ?;', [id]);
+      });
     },
   };
 }
