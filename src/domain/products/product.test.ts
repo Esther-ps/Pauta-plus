@@ -27,6 +27,14 @@ describe('product domain', () => {
     });
   });
 
+  it('rechaza un nregistro CIMA inválido', () => {
+    const result = createProduct('id-1', { ...baseInput, cimaNregistro: ' ABC ' });
+    expect(result).toEqual({
+      kind: 'VALIDATION',
+      code: 'product.cima_nregistro_invalid',
+    });
+  });
+
   it('rechaza un tipo distinto con product.type_invalid', () => {
     const result = createProduct('id-1', { ...baseInput, productType: 'otro' });
     expect(result).toEqual({ kind: 'VALIDATION', code: 'product.type_invalid' });
@@ -48,6 +56,7 @@ describe('product domain', () => {
       presentation: 'Cápsulas',
       concentration: null,
       notes: null,
+      cimaNregistro: null,
       active: true,
     });
   });
@@ -60,6 +69,7 @@ describe('product domain', () => {
       presentation: 'Jarabe',
       concentration: null,
       notes: null,
+      cimaNregistro: null,
       active: false,
     };
 

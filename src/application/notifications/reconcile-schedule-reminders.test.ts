@@ -14,7 +14,7 @@ import { reconcileScheduleReminders } from './reconcile-schedule-reminders.js';
 
 const medication: Product = {
   id: 'medication', name: 'Medicamento ficticio', productType: 'medication',
-  presentation: 'Ficticia', concentration: null, notes: null, active: true,
+  presentation: 'Ficticia', concentration: null, notes: null, cimaNregistro: null, active: true,
 };
 const supplement: Product = {
   ...medication, id: 'supplement', name: 'Suplemento ficticio', productType: 'supplement',

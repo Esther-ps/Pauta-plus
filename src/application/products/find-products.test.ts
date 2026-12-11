@@ -12,6 +12,7 @@ describe('findProducts', () => {
         presentation: 'Cápsulas',
         concentration: null,
         notes: null,
+        cimaNregistro: null,
         active: false,
       },
       {
@@ -21,6 +22,7 @@ describe('findProducts', () => {
         presentation: 'Comprimidos',
         concentration: null,
         notes: null,
+        cimaNregistro: null,
         active: true,
       },
     ]);
@@ -45,6 +47,7 @@ describe('findProducts', () => {
         presentation: 'X',
         concentration: null,
         notes: null,
+        cimaNregistro: null,
         active: true,
       },
       {
@@ -54,6 +57,7 @@ describe('findProducts', () => {
         presentation: 'Y',
         concentration: null,
         notes: null,
+        cimaNregistro: null,
         active: true,
       },
     ]);

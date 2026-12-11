@@ -10,6 +10,7 @@ describe('editProduct', () => {
     presentation: 'Jarabe',
     concentration: null,
     notes: null,
+    cimaNregistro: null,
     active: false,
   };
 

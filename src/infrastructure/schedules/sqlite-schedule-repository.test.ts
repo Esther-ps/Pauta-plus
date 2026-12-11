@@ -19,6 +19,7 @@ const medication: Product = {
   presentation: 'Comprimido',
   concentration: null,
   notes: null,
+  cimaNregistro: null,
   active: true,
 };
 
@@ -70,9 +71,15 @@ describe('sqlite schedule repository', () => {
           purpose_version TEXT NOT NULL, withdrawn_at TEXT
         );
       `);
-      const products = createSqliteProductRepository(previous.executor);
-      await products.save(medication);
-      await products.save(supplement);
+      await previous.executor.execute(
+        `INSERT INTO products (
+          id, name, product_type, presentation, concentration, notes, active
+        ) VALUES (?, ?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?, ?);`,
+        [
+          medication.id, medication.name, medication.productType, medication.presentation, null, null, 1,
+          supplement.id, supplement.name, supplement.productType, supplement.presentation, null, null, 1,
+        ],
+      );
       await createSqliteConsentRepository(previous.executor).save(previousConsent);
       previousSnapshot = previous.exportDatabase();
     } finally {

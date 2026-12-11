@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { HomeScreen } from './HomeScreen.js';
-import { APP_NAME, APP_TAGLINE } from './home-content.js';
+import { APP_NAME, APP_TAGLINE, OPEN_VADEMECUM_LABEL } from './home-content.js';
 
 const noopAction = async () => ({ ok: true as const, value: { id: 1 } });
 
@@ -29,5 +29,17 @@ describe('HomeScreen', () => {
     );
 
     expect(html).toContain('Medicamentos y suplementos');
+  });
+
+  it('muestra el vademécum cuando se proporciona el callback', () => {
+    const html = renderToStaticMarkup(
+      <HomeScreen
+        onScheduleProbe={noopAction}
+        onCancelProbe={noopAction}
+        onOpenVademecum={() => undefined}
+      />,
+    );
+
+    expect(html).toContain(OPEN_VADEMECUM_LABEL);
   });
 });

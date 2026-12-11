@@ -12,6 +12,7 @@ describe('deleteProduct', () => {
         presentation: 'B',
         concentration: null,
         notes: null,
+        cimaNregistro: null,
         active: true,
       },
     ]);

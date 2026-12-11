@@ -13,6 +13,15 @@ export async function migrateUserSchema(executor: SqliteExecutor, clock = () => 
       active INTEGER NOT NULL
     );
   `);
+  const productColumns = await executor.query<{ name: string }>('PRAGMA table_info(products);');
+  if (!productColumns.some(({ name }) => name === 'cima_nregistro')) {
+    await executor.execute('ALTER TABLE products ADD COLUMN cima_nregistro TEXT;');
+  }
+  await executor.execute(`
+    CREATE UNIQUE INDEX IF NOT EXISTS products_cima_nregistro_unique
+    ON products (cima_nregistro)
+    WHERE cima_nregistro IS NOT NULL;
+  `);
   await executor.execute(`
     CREATE TABLE IF NOT EXISTS consent_state (
       single_key INTEGER PRIMARY KEY CHECK (single_key = 1),

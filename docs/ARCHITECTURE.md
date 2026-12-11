@@ -18,7 +18,7 @@ Estas rutas son la referencia válida para ubicar archivos. El stack del cliente
 | Recordatorios | `@capacitor/local-notifications` + scheduler nativo Android | Avisos locales offline; físico e iOS cuando haya medios |
 | Ciclo de vida | `@capacitor/app` | Reconciliar schedules al volver al primer plano |
 | Tests | Vitest | Unitarios y de aplicación/dominio; UI en navegador en desarrollo |
-| Información farmacológica | API CIMA-AEMPS | Consulta documental; requiere red puntual |
+| Información farmacológica | API CIMA-AEMPS | Vademécum integrado; red solo mientras se usa esa pantalla |
 
 **Sustituciones respecto a planes anteriores:** Electron (descartado) → Capacitor; Ionic React → **Tailwind CSS + daisyUI** (stack de diseño del bootcamp, menor curva de aprendizaje).
 
@@ -65,7 +65,28 @@ Estas rutas son la referencia válida para ubicar archivos. El stack del cliente
 
 ## Módulos
 
-Organización solo por capa. La gestión de pautas reúne el modelo y el puerto de repositorio en `src/domain/schedules/`, los casos de uso en `src/application/schedules/`, el repositorio SQLite en `src/infrastructure/schedules/` y las pantallas en `src/presentation/schedules/`. `src/app-bootstrap.ts` conecta los casos de uso con los repositorios de consentimiento, productos y pautas.
+Organización solo por capa. La gestión de pautas reúne el modelo y el puerto de repositorio en `src/domain/schedules/`, los casos de uso en `src/application/schedules/`, el repositorio SQLite en `src/infrastructure/schedules/` y las pantallas en `src/presentation/schedules/`. `src/app-bootstrap.ts` conecta los casos de uso con los repositorios de consentimiento, productos y pautas, el cliente CIMA y el vademécum en presentación.
+
+## Integración CIMA-AEMPS
+
+Consulta documental de medicamentos autorizados en España. **CIMA-AEMPS** es una fuente pública de información farmacológica; en esta integración no recibe datos personales del dispositivo y no actúa como encargado del tratamiento. El catálogo local, las pautas y el panel diario siguen operativos sin red; solo el vademécum depende de internet mientras se consulta.
+
+### Capas
+
+- **Dominio** (`src/domain/cima/`): modelos de búsqueda, resumen y detalle; puerto `CimaMedicinesPort`; mapeo del detalle a borrador de producto. Sin tipos del JSON de CIMA.
+- **Infraestructura** (`src/infrastructure/cima/`): cliente REST contra `https://cima.aemps.es/cima/rest/` (`medicamentos`, `medicamento`); mapeo JSON → dominio; pruebas con respuestas grabadas.
+- **Aplicación** (`src/application/cima/`, `src/application/products/register-product-from-cima.ts`): `findCimaMedicines`, `findCimaMedicine` y alta confirmada con anti-duplicado por `nregistro`.
+- **Presentación** (`src/presentation/vademecum/`): búsqueda, detalle, confirmación y textos por `kind` y `code`; sin `fetch` ni imports de infraestructura.
+
+`src/app-bootstrap.ts` crea el cliente REST (puerto dominio) y pasa los callbacks a `AppRoot`.
+
+### Catálogo
+
+- Los productos dados de alta desde el vademécum guardan `cima_nregistro` en SQLite para evitar duplicados activos del mismo registro CIMA. El alta manual no exige ese vínculo.
+
+### Privacidad en peticiones salientes
+
+- Las llamadas a CIMA solo incluyen parámetros públicos de búsqueda o identificadores de medicamento (`nombre`, `practiv1`, `cn`, `nregistro`, `pagina`). No se envían pautas, historial de tomas, identificadores locales de producto, tokens de aviso ni estado de consentimiento.
 
 ## Framework
 
