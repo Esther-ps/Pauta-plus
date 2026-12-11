@@ -4,11 +4,11 @@ Cliente **React + Vite + Capacitor + Tailwind CSS + daisyUI** en este repositori
 
 | Carpeta | Capa |
 | --- | --- |
-| `presentation/` | UI React, estilos Tailwind/daisyUI; tema en `presentation/theme/` |
+| `presentation/` | UI React, estilos Tailwind/daisyUI; tema en `presentation/theme/`; flujo de escaneo en `presentation/scan/` |
 | `application/` | Casos de uso |
-| `domain/` | Reglas y entidades |
-| `infrastructure/` | SQLite, notificaciones, CIMA |
+| `domain/` | Reglas y entidades; `domain/cima/`, `domain/scan/`, etc. |
+| `infrastructure/` | SQLite, cliente CIMA-AEMPS, recordatorios, adaptador de imagen del envase |
 | `shared/` | Utilidades sin negocio |
-| `platform/` | Envoltorios Capacitor |
+| `platform/` | Envoltorios Capacitor; cámara y plugin `MedicineBoxRecognizer` en `platform/scan/` |
 
-Proyecto nativo Android en `android/` tras `pnpm exec cap add android`.
+Composición en `app-bootstrap.ts`. Proyecto nativo Android en `android/` (plugin ML Kit en `android/app/src/main/java/plus/pauta/app/`). Tras cambios web: `pnpm run build` y `pnpm run cap:sync`.
