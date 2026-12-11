@@ -7,7 +7,6 @@ import type { FindCimaMedicinesCommand } from '../../application/cima/find-cima-
 import type { RegisterProductCommand } from '../../application/products/register-product.js';
 import type { RegisterProductFromCimaCommand } from '../../application/products/register-product-from-cima.js';
 import type { CimaMedicineDetail } from '../../domain/cima/cima-medicine-detail.js';
-import type { CimaMedicineSummaryPage } from '../../domain/cima/cima-medicine-summary.js';
 import type { EditProductCommand } from '../../application/products/edit-product.js';
 import type { ReminderStatus } from '../../application/notifications/reconcile-schedule-reminders.js';
 import type { ScheduleReminderDetail } from '../../application/notifications/find-schedule-reminder-detail.js';
@@ -23,6 +22,11 @@ import { VademecumScreen } from '../vademecum/VademecumScreen.js';
 import { SchedulesScreen, type ScheduleActions } from '../schedules/SchedulesScreen.js';
 import { SettingsScreen } from '../settings/SettingsScreen.js';
 import { IntakesScreen, type IntakeReminderView } from '../intakes/IntakesScreen.js';
+import type { CaptureMedicineBoxImageResult } from '../../application/scan/capture-medicine-box-image.js';
+import type { MedicineBoxCaptureSource } from '../../application/scan/medicine-box-capture-source.js';
+import type { MedicineBoxImageHandle } from '../../application/scan/medicine-box-handle-view.js';
+import type { MedicineBoxLabel } from '../../application/scan/medicine-box-label-view.js';
+import type { CimaMedicineSummaryPage } from '../../application/cima/preview-cima-product-draft.js';
 
 export type AppRootProps = ScheduleActions & {
   onFindConsentStatus: () => Promise<Result<ConsentStatusView>>;
@@ -50,6 +54,21 @@ export type AppRootProps = ScheduleActions & {
   onFindReminderDetail: (scheduleId: string) => Promise<Result<ScheduleReminderDetail>>;
   onScheduleProbe: ProbeAction;
   onCancelProbe: ProbeAction;
+  medicineBoxRecognitionAvailable: boolean;
+  onCaptureMedicineBoxImage: (
+    source: MedicineBoxCaptureSource,
+  ) => Promise<CaptureMedicineBoxImageResult>;
+  onRecognizeMedicineBox: (
+    handle: MedicineBoxImageHandle,
+  ) => Promise<Result<MedicineBoxLabel>>;
+  onDiscardMedicineBoxImage: (handle: MedicineBoxImageHandle) => Promise<Result<void>>;
+  onFindCimaMedicinesForLabel: (
+    label: MedicineBoxLabel,
+    page?: number,
+  ) => Promise<Result<CimaMedicineSummaryPage>>;
+  onTryRestoreMedicineBoxPreview: () => Promise<
+    Result<{ handle: MedicineBoxImageHandle; previewUri: string }> | null
+  >;
 };
 
 export function AppRoot(props: AppRootProps) {
@@ -57,11 +76,13 @@ export function AppRoot(props: AppRootProps) {
   const openHome = useAppScreenStore((state) => state.openHome);
   const openIntakes = useAppScreenStore((state) => state.openIntakes);
   const openPrivacy = useAppScreenStore((state) => state.openPrivacy);
-  const openPrivacyInfo = useAppScreenStore((state) => state.openPrivacyInfo);
   const openProducts = useAppScreenStore((state) => state.openProducts);
   const openVademecum = useAppScreenStore((state) => state.openVademecum);
   const openSchedules = useAppScreenStore((state) => state.openSchedules);
   const openSettings = useAppScreenStore((state) => state.openSettings);
+  const openPrivacyInfo = useAppScreenStore((state) => state.openPrivacyInfo);
+  const openVademecumWithNregistro = useAppScreenStore((state) => state.openVademecumWithNregistro);
+  const openProductsWithDraft = useAppScreenStore((state) => state.openProductsWithDraft);
   const [bootstrapped, setBootstrapped] = useState(false);
   const [hasCurrentConsent, setHasCurrentConsent] = useState(false);
   const [reminderStatus, setReminderStatus] = useState<Result<ReminderStatus> | null>(null);
@@ -200,6 +221,16 @@ export function AppRoot(props: AppRootProps) {
     return withReminderStatus(<PrivacyConsentScreen mode="info" onBack={openSettings} />);
   }
 
+  const scanSessionProps = {
+    recognitionAvailable: props.medicineBoxRecognitionAvailable,
+    onOpenPrivacyInfo: openPrivacyInfo,
+    onCaptureMedicineBoxImage: props.onCaptureMedicineBoxImage,
+    onRecognizeMedicineBox: props.onRecognizeMedicineBox,
+    onDiscardMedicineBoxImage: props.onDiscardMedicineBoxImage,
+    onFindCimaMedicinesForLabel: props.onFindCimaMedicinesForLabel,
+    onTryRestoreMedicineBoxPreview: props.onTryRestoreMedicineBoxPreview,
+  };
+
   if (screen === 'products') {
     return withReminderStatus(
       <ProductsScreen
@@ -209,6 +240,8 @@ export function AppRoot(props: AppRootProps) {
         onEditProduct={props.onEditProduct}
         onDeactivateProduct={props.onDeactivateProduct}
         onDeleteProduct={props.onDeleteProduct}
+        scan={scanSessionProps}
+        onOpenVademecumWithNregistro={openVademecumWithNregistro}
       />
     );
   }
@@ -220,6 +253,8 @@ export function AppRoot(props: AppRootProps) {
         onFindCimaMedicines={props.onFindCimaMedicines}
         onFindCimaMedicine={props.onFindCimaMedicine}
         onRegisterProductFromCima={props.onRegisterProductFromCima}
+        scan={scanSessionProps}
+        onOpenProductsWithDraft={openProductsWithDraft}
       />
     );
   }

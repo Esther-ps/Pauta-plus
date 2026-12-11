@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import type { MedicineBoxProductDraft } from '../../application/scan/medicine-box-label-view.js';
 
 export type AppScreen =
   | 'privacy'
@@ -13,6 +14,8 @@ export type AppScreen =
 
 type AppScreenState = {
   screen: AppScreen;
+  pendingVademecumNregistro: string | null;
+  pendingProductDraft: MedicineBoxProductDraft | null;
   setScreen: (screen: AppScreen) => void;
   openPrivacy: () => void;
   openPrivacyInfo: () => void;
@@ -22,10 +25,16 @@ type AppScreenState = {
   openVademecum: () => void;
   openSchedules: () => void;
   openSettings: () => void;
+  openVademecumWithNregistro: (nregistro: string) => void;
+  openProductsWithDraft: (draft: MedicineBoxProductDraft) => void;
+  takePendingVademecumNregistro: () => string | null;
+  takePendingProductDraft: () => MedicineBoxProductDraft | null;
 };
 
-export const useAppScreenStore = create<AppScreenState>((set) => ({
+export const useAppScreenStore = create<AppScreenState>((set, get) => ({
   screen: 'privacy',
+  pendingVademecumNregistro: null,
+  pendingProductDraft: null,
   setScreen: (screen) => set({ screen }),
   openPrivacy: () => set({ screen: 'privacy' }),
   openPrivacyInfo: () => set({ screen: 'privacy-info' }),
@@ -35,4 +44,17 @@ export const useAppScreenStore = create<AppScreenState>((set) => ({
   openVademecum: () => set({ screen: 'vademecum' }),
   openSchedules: () => set({ screen: 'schedules' }),
   openSettings: () => set({ screen: 'settings' }),
+  openVademecumWithNregistro: (nregistro) =>
+    set({ screen: 'vademecum', pendingVademecumNregistro: nregistro }),
+  openProductsWithDraft: (draft) => set({ screen: 'products', pendingProductDraft: draft }),
+  takePendingVademecumNregistro: () => {
+    const value = get().pendingVademecumNregistro;
+    set({ pendingVademecumNregistro: null });
+    return value;
+  },
+  takePendingProductDraft: () => {
+    const value = get().pendingProductDraft;
+    set({ pendingProductDraft: null });
+    return value;
+  },
 }));

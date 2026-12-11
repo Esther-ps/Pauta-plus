@@ -37,6 +37,8 @@ Objetivo, visión, alcance funcional del MVP y presentación del producto: [READ
 | **SQLite** | Persistencia local principal del modelo de negocio |
 | **@capacitor/local-notifications** | Programación y gestión de recordatorios locales |
 | **@capacitor/app** | Eventos del ciclo de vida de la aplicación |
+| **@capacitor/camera** | Foto del envase en Android |
+| **ML Kit Text Recognition** | Lectura del texto del envase en el dispositivo (`com.google.mlkit:text-recognition` 16.0.1, modelo en el APK) |
 | **Vitest** | Pruebas automatizadas |
 | **Android Studio** | Compilación y pruebas del proyecto Android |
 
@@ -100,6 +102,8 @@ Objetivo, visión, alcance funcional del MVP y presentación del producto: [READ
 
 6.5. La integración con **CIMA-AEMPS** forma parte del **MVP** del cliente: vademécum con búsqueda y ficha documental oficial (véase [README.md](../README.md)).
 
+6.6. En Android, el texto leído del envase de un medicamento sirve para buscar en CIMA o para precargar el alta manual del catálogo. Los suplementos siguen el registro manual del apartado 6.3.
+
 ## 7. Límites sanitarios
 
 7.1. pauta+ es herramienta de organización personal e información documental. **No** es producto sanitario de diagnóstico ni de prescripción.
@@ -117,7 +121,9 @@ Objetivo, visión, alcance funcional del MVP y presentación del producto: [READ
 
 7.3. Las pautas las introduce el usuario conforme a indicaciones que haya recibido.
 
-7.4. La inteligencia artificial se usa como **herramienta de desarrollo**, no como funcionalidad clínica ni asistente sanitario dentro de la aplicación.
+7.4. La inteligencia artificial de desarrollo queda fuera de las funciones de la aplicación. El reconocimiento del envase en el dispositivo es lectura de texto y sigue el apartado 7.5.
+
+7.5. Leer el envase en el dispositivo no diagnostica, no recomienda un medicamento ni un tratamiento y no fija la dosis. La persona revisa el texto antes de confirmar el alta.
 
 ## 8. Datos personales
 
@@ -135,7 +141,8 @@ La privacidad y la seguridad se contemplan desde el diseño.
 - **Registros técnicos:** no deben contener información sanitaria innecesaria.
 - **Notificaciones:** deben evitar la exposición innecesaria de información sensible.
 - **Estado de la DPIA:** pendiente de evaluar su necesidad antes de un despliegue con usuarios reales.
-- **Consulta CIMA-AEMPS (vademécum):** el cliente consulta la API pública oficial de CIMA-AEMPS como fuente documental de medicamentos. Las peticiones solo incluyen parámetros públicos de búsqueda o identificadores de medicamento (`nombre`, principio activo, código nacional, `nregistro`, paginación); no se envían pautas, historial de tomas, identificadores locales de producto, tokens de aviso ni estado de consentimiento. CIMA-AEMPS no recibe datos personales del dispositivo en este flujo y **no actúa como encargado del tratamiento** en esta integración.
+- **Consulta CIMA-AEMPS (vademécum):** el cliente consulta la API pública oficial de CIMA-AEMPS como fuente documental de medicamentos. Las peticiones solo incluyen parámetros públicos de búsqueda o identificadores de medicamento (`nombre`, principio activo, código nacional, `nregistro`, paginación); no se envían pautas, historial de tomas, identificadores locales de producto, tokens de aviso ni estado de consentimiento. La búsqueda que parte del texto del envase usa esos mismos parámetros. CIMA-AEMPS no recibe la imagen ni el texto reconocido, no recibe datos personales del dispositivo en este flujo y **no actúa como encargado del tratamiento** en esta integración.
+- **Reconocimiento del envase:** la imagen se procesa en el dispositivo con `com.google.mlkit:text-recognition` 16.0.1 y se descarta al terminar. La imagen y el texto locales no convierten a Google en encargado de ese tratamiento; este documento no le asigna el rol. Google documenta que ML Kit puede contactar con Google para correcciones, metadatos de modelo o acelerador y métricas de rendimiento y de uso. Ese envío puede incluir identificadores de dispositivo o de instalación y es dato personal cuando identifica a quien usa la app. La versión 16.0.1 no trae un interruptor del SDK para apagar esas métricas. El manifiesto Android retira el canal DataTransport de subida, así que esas métricas identificables no salen del dispositivo. Un envío de datos personales a un servicio externo exige finalidad definida y decisión documentada. El aviso en pantalla informa del tratamiento y no autoriza ese envío.
 
 No se enviarán datos personales a servicios externos sin una finalidad definida y una decisión documentada.
 

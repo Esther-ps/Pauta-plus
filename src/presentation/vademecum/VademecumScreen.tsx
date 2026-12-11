@@ -1,4 +1,9 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import type { MedicineBoxProductDraft } from '../../application/scan/medicine-box-label-view.js';
+import { MedicineBoxScanSession } from '../scan/MedicineBoxScanSession.js';
+import type { MedicineBoxScanScreenCallbacks } from '../scan/medicine-box-scan-screen-props.js';
+import { useAppScreenStore } from '../navigation/app-screen-store.js';
+import { SCAN_MEDICINE_LABEL } from '../scan/scan-content.js';
 import type { Result } from '../../application/result.js';
 import type { FindCimaMedicineCommand } from '../../application/cima/find-cima-medicine.js';
 import type { FindCimaMedicinesCommand } from '../../application/cima/find-cima-medicines.js';
@@ -45,6 +50,8 @@ export type VademecumScreenProps = {
   onFindCimaMedicines: (command: FindCimaMedicinesCommand) => Promise<Result<CimaMedicineSummaryPage>>;
   onFindCimaMedicine: (command: FindCimaMedicineCommand) => Promise<Result<CimaMedicineDetail>>;
   onRegisterProductFromCima: (command: RegisterProductFromCimaCommand) => Promise<Result<ProductView>>;
+  scan: MedicineBoxScanScreenCallbacks;
+  onOpenProductsWithDraft: (draft: MedicineBoxProductDraft) => void;
 };
 
 type ViewPhase = 'search' | 'detail';
@@ -60,6 +67,8 @@ export function VademecumScreen({
   onFindCimaMedicines,
   onFindCimaMedicine,
   onRegisterProductFromCima,
+  scan,
+  onOpenProductsWithDraft,
 }: VademecumScreenProps) {
   const [phase, setPhase] = useState<ViewPhase>('search');
   const [mode, setMode] = useState<CimaSearchMode>('commercial_name');
@@ -83,6 +92,8 @@ export function VademecumScreen({
   const [confirmPresentation, setConfirmPresentation] = useState('');
   const [confirmConcentration, setConfirmConcentration] = useState('');
   const [confirmNotes, setConfirmNotes] = useState('');
+  const [scanOpen, setScanOpen] = useState(false);
+  const takePendingVademecumNregistro = useAppScreenStore((state) => state.takePendingVademecumNregistro);
 
   const operationInFlight = useVademecumUiStore((state) => state.operationInFlight);
   const beginOperation = useVademecumUiStore((state) => state.beginOperation);
@@ -92,6 +103,14 @@ export function VademecumScreen({
     () => (detail ? marketedCimaPresentations(detail) : []),
     [detail],
   );
+
+  useEffect(() => {
+    const nregistro = takePendingVademecumNregistro();
+    if (!nregistro) {
+      return;
+    }
+    void openDetail({ nregistro, commercialName: '', dose: null, presentationHint: null });
+  }, [takePendingVademecumNregistro]);
 
   function applyConfirmPreview(medicine: CimaMedicineDetail, nationalCode: string): void {
     const preview = previewCimaProductDraft(medicine, nationalCode || undefined);
@@ -230,6 +249,15 @@ export function VademecumScreen({
         </header>
 
         <p className="text-sm text-base-content/80">{OFFLINE_NOTICE}</p>
+
+        <button
+          type="button"
+          className="btn btn-outline btn-secondary w-full"
+          disabled={operationInFlight}
+          onClick={() => setScanOpen(true)}
+        >
+          {SCAN_MEDICINE_LABEL}
+        </button>
 
         {saveSuccess ? (
           <div className="alert alert-success text-sm" role="status">
@@ -444,6 +472,32 @@ export function VademecumScreen({
             />
           </form>
         </dialog>
+      ) : null}
+
+      {scanOpen ? (
+        <MedicineBoxScanSession
+          recognitionAvailable={scan.recognitionAvailable}
+          onClose={() => setScanOpen(false)}
+          onOpenPrivacyInfo={scan.onOpenPrivacyInfo}
+          onCaptureMedicineBoxImage={scan.onCaptureMedicineBoxImage}
+          onRecognizeMedicineBox={scan.onRecognizeMedicineBox}
+          onDiscardMedicineBoxImage={scan.onDiscardMedicineBoxImage}
+          onFindCimaMedicinesForLabel={scan.onFindCimaMedicinesForLabel}
+          onTryRestorePreview={scan.onTryRestoreMedicineBoxPreview}
+          onManualRegister={(draft) => {
+            setScanOpen(false);
+            onOpenProductsWithDraft(draft);
+          }}
+          onSelectCimaNregistro={(nregistro) => {
+            setScanOpen(false);
+            void openDetail({
+              nregistro,
+              commercialName: '',
+              dose: null,
+              presentationHint: null,
+            });
+          }}
+        />
       ) : null}
     </main>
   );

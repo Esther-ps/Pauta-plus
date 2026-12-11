@@ -1,4 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import type { MedicineBoxProductDraft } from '../../application/scan/medicine-box-label-view.js';
+import { MedicineBoxScanSession } from '../scan/MedicineBoxScanSession.js';
+import type { MedicineBoxScanScreenCallbacks } from '../scan/medicine-box-scan-screen-props.js';
+import { useAppScreenStore } from '../navigation/app-screen-store.js';
 import type { Result } from '../../application/result.js';
 import type { ProductView } from '../../application/products/product-view.js';
 import type { RegisterProductCommand } from '../../application/products/register-product.js';
@@ -6,6 +10,7 @@ import type { EditProductCommand } from '../../application/products/edit-product
 import {
   ACTIVE_STATUS_LABEL,
   ADD_PRODUCT_LABEL,
+  SCAN_MEDICINE_LABEL,
   BACK_HOME_LABEL,
   CANCEL_EDIT_LABEL,
   DEACTIVATE_LABEL,
@@ -34,6 +39,8 @@ export type ProductsScreenProps = {
   onEditProduct: (command: EditProductCommand) => Promise<Result<ProductView>>;
   onDeactivateProduct: (command: { id: string }) => Promise<Result<ProductView>>;
   onDeleteProduct: (command: { id: string }) => Promise<Result<ProductView>>;
+  scan: MedicineBoxScanScreenCallbacks;
+  onOpenVademecumWithNregistro: (nregistro: string) => void;
 };
 
 type FormMode = 'create' | 'edit' | null;
@@ -61,12 +68,16 @@ export function ProductsScreen({
   onEditProduct,
   onDeactivateProduct,
   onDeleteProduct,
+  scan,
+  onOpenVademecumWithNregistro,
 }: ProductsScreenProps) {
   const [items, setItems] = useState<ProductView[]>([]);
   const [formMode, setFormMode] = useState<FormMode>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(emptyForm);
   const [errorCode, setErrorCode] = useState<string | null>(null);
+  const [scanOpen, setScanOpen] = useState(false);
+  const takePendingProductDraft = useAppScreenStore((state) => state.takePendingProductDraft);
   const operationInFlight = useProductsUiStore((state) => state.operationInFlight);
   const beginOperation = useProductsUiStore((state) => state.beginOperation);
   const endOperation = useProductsUiStore((state) => state.endOperation);
@@ -82,10 +93,28 @@ export function ProductsScreen({
     void refreshList();
   }, []);
 
-  function openCreateForm(): void {
+  useEffect(() => {
+    const draft = takePendingProductDraft();
+    if (!draft) {
+      return;
+    }
+    openCreateForm(draft);
+  }, [takePendingProductDraft]);
+
+  function openCreateForm(prefill?: MedicineBoxProductDraft): void {
     setFormMode('create');
     setEditingId(null);
-    setForm(emptyForm);
+    setForm(
+      prefill
+        ? {
+            name: prefill.name,
+            productType: prefill.productType,
+            presentation: prefill.presentation,
+            concentration: prefill.concentration ?? '',
+            notes: prefill.notes ?? '',
+          }
+        : emptyForm,
+    );
     setErrorCode(null);
   }
 
@@ -155,14 +184,24 @@ export function ProductsScreen({
           </button>
         </header>
 
-        <button
-          type="button"
-          className="btn btn-primary w-full"
-          disabled={operationInFlight}
-          onClick={openCreateForm}
-        >
-          {ADD_PRODUCT_LABEL}
-        </button>
+        <div className="flex flex-col gap-2">
+          <button
+            type="button"
+            className="btn btn-primary w-full"
+            disabled={operationInFlight}
+            onClick={() => openCreateForm()}
+          >
+            {ADD_PRODUCT_LABEL}
+          </button>
+          <button
+            type="button"
+            className="btn btn-outline btn-secondary w-full"
+            disabled={operationInFlight}
+            onClick={() => setScanOpen(true)}
+          >
+            {SCAN_MEDICINE_LABEL}
+          </button>
+        </div>
 
         {formMode ? (
           <form
@@ -319,6 +358,27 @@ export function ProductsScreen({
           ))}
         </ul>
       </div>
+
+      {scanOpen ? (
+        <MedicineBoxScanSession
+          recognitionAvailable={scan.recognitionAvailable}
+          onClose={() => setScanOpen(false)}
+          onOpenPrivacyInfo={scan.onOpenPrivacyInfo}
+          onCaptureMedicineBoxImage={scan.onCaptureMedicineBoxImage}
+          onRecognizeMedicineBox={scan.onRecognizeMedicineBox}
+          onDiscardMedicineBoxImage={scan.onDiscardMedicineBoxImage}
+          onFindCimaMedicinesForLabel={scan.onFindCimaMedicinesForLabel}
+          onTryRestorePreview={scan.onTryRestoreMedicineBoxPreview}
+          onManualRegister={(draft) => {
+            setScanOpen(false);
+            openCreateForm(draft);
+          }}
+          onSelectCimaNregistro={(nregistro) => {
+            setScanOpen(false);
+            onOpenVademecumWithNregistro(nregistro);
+          }}
+        />
+      ) : null}
     </main>
   );
 }

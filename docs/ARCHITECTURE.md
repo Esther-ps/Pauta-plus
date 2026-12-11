@@ -17,8 +17,10 @@ Estas rutas son la referencia válida para ubicar archivos. El stack del cliente
 | Persistencia | SQLite | Plugin de comunidad (p. ej. `@capacitor-community/sqlite`); no usar Preferences para el modelo principal |
 | Recordatorios | `@capacitor/local-notifications` + scheduler nativo Android | Avisos locales offline; físico e iOS cuando haya medios |
 | Ciclo de vida | `@capacitor/app` | Reconciliar schedules al volver al primer plano |
+| Cámara | `@capacitor/camera` | Foto del envase en Android |
+| Reconocimiento de texto | `com.google.mlkit:text-recognition` 16.0.1 | Modelo latino empaquetado en el APK; solo Android |
 | Tests | Vitest | Unitarios y de aplicación/dominio; UI en navegador en desarrollo |
-| Información farmacológica | API CIMA-AEMPS | Vademécum integrado; red solo mientras se usa esa pantalla |
+| Información farmacológica | API CIMA-AEMPS | Vademécum y búsqueda desde el envase; red solo durante esa consulta |
 
 **Sustituciones respecto a planes anteriores:** Electron (descartado) → Capacitor; Ionic React → **Tailwind CSS + daisyUI** (stack de diseño del bootcamp, menor curva de aprendizaje).
 
@@ -29,8 +31,8 @@ Estas rutas son la referencia válida para ubicar archivos. El stack del cliente
 ## Plataformas y entorno de prueba
 
 - **Mobile first** en diseño y layouts (Tailwind responsive / contenedor móvil en navegador).
-- **Navegador:** desarrollo y pruebas funcionales de UI y flujos sin APIs nativas (o con mocks).
-- **Emulador Android:** pruebas Capacitor, SQLite nativo y notificaciones en la medida que el emulador lo permita.
+- **Navegador:** desarrollo y pruebas funcionales de UI y flujos sin APIs nativas (o con mocks). El reconocimiento del envase no está disponible.
+- **Emulador Android:** pruebas Capacitor, SQLite nativo, notificaciones y lectura del envase en la medida que el emulador lo permita.
 - **Dispositivo Android físico e iOS:** validación **pendiente** hasta disponer de medios; no bloquea la documentación ni el scaffold, pero no se documentan comportamientos nativos como garantizados hasta esa validación.
 
 ## Contexto de arquitectura
@@ -54,22 +56,22 @@ Estas rutas son la referencia válida para ubicar archivos. El stack del cliente
 | Presentación | `src/presentation/**` | Páginas React, rutas, formularios, componentes daisyUI, stores Zustand de UI |
 | Aplicación | `src/application/**` | Casos de uso |
 | Dominio | `src/domain/**` | Entidades, reglas, puertos |
-| Infraestructura | `src/infrastructure/**` | SQLite, CIMA, adaptador Local Notifications |
+| Infraestructura | `src/infrastructure/**` | SQLite, CIMA, adaptador de avisos locales y adaptador de imagen del envase |
 | Shared | `src/shared/**` | Utilidades sin negocio |
 | Platform | `src/platform/**` | Envoltorios finos sobre APIs Capacitor |
 | Raíz de composición | `src/main.tsx` | Montaje React, proveedores, import de estilos globales Tailwind |
 | Pruebas | `src/**/*.test.ts`, `src/**/*.spec.ts` | Vitest |
-| Proyectos nativos | `android/**` | Gradle Capacitor; permisos de notificación y alarmas |
+| Proyectos nativos | `android/**` | Gradle Capacitor; permisos de notificación y alarmas; plugin de reconocimiento de envase |
 | Estilos globales | `src/index.css` | Importa Tailwind y el tema `pauta` |
 | Identidad visual | `src/presentation/theme/` | Tokens de marca centralizados (daisyUI) |
 
 ## Módulos
 
-Organización solo por capa. La gestión de pautas reúne el modelo y el puerto de repositorio en `src/domain/schedules/`, los casos de uso en `src/application/schedules/`, el repositorio SQLite en `src/infrastructure/schedules/` y las pantallas en `src/presentation/schedules/`. `src/app-bootstrap.ts` conecta los casos de uso con los repositorios de consentimiento, productos y pautas, el cliente CIMA y el vademécum en presentación.
+Organización solo por capa. La gestión de pautas reúne el modelo y el puerto de repositorio en `src/domain/schedules/`, los casos de uso en `src/application/schedules/`, el repositorio SQLite en `src/infrastructure/schedules/` y las pantallas en `src/presentation/schedules/`. La lectura del envase sigue el mismo corte: `src/domain/scan/`, `src/application/scan/`, `src/infrastructure/scan/`, `src/platform/scan/` y `src/presentation/scan/`. `src/app-bootstrap.ts` conecta los casos de uso con los repositorios de consentimiento, productos y pautas, el cliente CIMA, el adaptador de imagen del envase y el vademécum en presentación.
 
 ## Integración CIMA-AEMPS
 
-Consulta documental de medicamentos autorizados en España. **CIMA-AEMPS** es una fuente pública de información farmacológica; en esta integración no recibe datos personales del dispositivo y no actúa como encargado del tratamiento. El catálogo local, las pautas y el panel diario siguen operativos sin red; solo el vademécum depende de internet mientras se consulta.
+Consulta documental de medicamentos autorizados en España. **CIMA-AEMPS** es una fuente pública de información farmacológica; en esta integración no recibe datos personales del dispositivo y no actúa como encargado del tratamiento. El catálogo local, las pautas y el panel diario siguen operativos sin red. La consulta del vademécum y la búsqueda CIMA que parte del envase, también cuando se abre desde el catálogo, necesitan internet mientras dura la consulta. El registro manual del catálogo no la necesita.
 
 ### Capas
 
@@ -86,13 +88,26 @@ Consulta documental de medicamentos autorizados en España. **CIMA-AEMPS** es un
 
 ### Privacidad en peticiones salientes
 
-- Las llamadas a CIMA solo incluyen parámetros públicos de búsqueda o identificadores de medicamento (`nombre`, `practiv1`, `cn`, `nregistro`, `pagina`). No se envían pautas, historial de tomas, identificadores locales de producto, tokens de aviso ni estado de consentimiento.
+- Las llamadas a CIMA solo incluyen parámetros públicos de búsqueda o identificadores de medicamento (`nombre`, `practiv1`, `cn`, `nregistro`, `pagina`). No se envían pautas, historial de tomas, identificadores locales de producto, tokens de aviso ni estado de consentimiento. La búsqueda que sale del texto del envase usa esos mismos parámetros.
+
+## Reconocimiento de envase
+
+En Android, el catálogo y el vademécum leen el texto de la caja en el dispositivo. La persona revisa el borrador, elige una coincidencia de CIMA y confirma el alta, o completa el registro manual si no hay red, si no hay ficha o si no elige una ficha de CIMA. Esa alta deja el medicamento en el catálogo. La pauta se configura aparte.
+
+- **Dominio** (`src/domain/scan/`): borrador del envase, prioridad de búsqueda CIMA y puerto `MedicineBoxImagePort`. Los códigos `scan.*` viven en `src/domain/errors/catalog.ts`.
+- **Aplicación** (`src/application/scan/`): captura, reconocimiento, descarte del fichero y búsqueda a partir del borrador revisado.
+- **Infraestructura** (`src/infrastructure/scan/create-medicine-box-image-adapter.ts`): implementa el puerto. `recognitionAvailable()` es verdadero solo en Android. En el navegador y en iOS el adaptador no abre la cámara ni el plugin.
+- **Platform** (`src/platform/scan/`): `@capacitor/camera` obtiene la foto; el puente llama al plugin Android.
+- **Presentación** (`src/presentation/scan/`): `MedicineBoxScanSession.tsx` orquesta el flujo desde `ProductsScreen` y `VademecumScreen`; revisión y UI. Recibe callbacks desde `src/app-bootstrap.ts` y no importa dominio, infraestructura ni platform.
+- **Nativo:** `MedicineBoxRecognizerPlugin` en `android/app/src/main/java/plus/pauta/app/`, registrado en `MainActivity`. La dependencia es `com.google.mlkit:text-recognition` 16.0.1, modelo latino empaquetado en el APK, sin descarga de Play Services.
+
+La imagen sirve para el reconocimiento y se borra al reconocer, al repetir, al cancelar o al salir. No queda en SQLite ni sale hacia CIMA. Las fronteras entre capas se comprueban con `pnpm run check:boundaries`.
 
 ## Framework
 
 | Ruta impuesta | Rol | Restricción |
 | --- | --- | --- |
-| `android/**` | Proyecto Capacitor Android | Permisos según plugin de notificaciones |
+| `android/**` | Proyecto Capacitor Android | Permisos de notificaciones y de cámara; plugin `MedicineBoxRecognizerPlugin` |
 | `vite.config.ts`, `index.html`, `tsconfig*.json` | Vite, Tailwind y TypeScript | `webDir` `dist`; `@tailwindcss/vite`; tipos Node en tests (`tsconfig.vitest.json`, `@types/node`) |
 | `src/presentation/**` | React | Sin imports de dominio, infraestructura ni SQLite |
 
@@ -166,3 +181,4 @@ Funciones async. Reciben sus dependencias en un argumento y devuelven `Promise<R
 | 2026-12-09 | — | Fronteras con dependency-cruiser | El scaffold fija la herramienta y el comando |
 | 2026-12-09 | — | pnpm + override `tar` 8.0.2 | Instalaciones reproducibles; auditoría sin hallazgos en `tar` |
 | 2026-12-09 | — | Tema daisyUI `pauta` | Identidad sanitaria; modo claro fijo; ver [STYLE.md](STYLE.md) |
+| 2026-12-11 | — | Texto del envase en el dispositivo | ML Kit 16.0.1 empaquetado; la imagen se descarta; web e iOS sin reconocimiento |
