@@ -42,6 +42,8 @@ final class ScheduleReminderAlarms {
     private static final String PRIVACY_PURPOSE_VERSION = "privacy-v2";
     private static Boolean armedExact;
 
+    private enum OpeningPersistOutcome { SAVED, NO_CONSENT, FAILED }
+
     // Negative Android IDs keep these reminders separate from the plugin's diagnostic notice.
     private record Reminder(int id, ReminderCalendar calendar, LocalDate lastDelivered) {}
 
@@ -122,8 +124,16 @@ final class ScheduleReminderAlarms {
         }
 
         String openToken = UUID.randomUUID().toString();
-        if (!persistOpening(context, openToken, reminder.calendar.scheduleId, day.toString(), reminder.calendar.time.toString())) {
-            cancel(context, reminder.calendar.scheduleId, reminder.calendar.time.toString());
+        OpeningPersistOutcome opening = persistOpening(
+            context, openToken, reminder.calendar.scheduleId, day.toString(), reminder.calendar.time.toString());
+        if (opening != OpeningPersistOutcome.SAVED) {
+            // Missing consent or a transient SQLite failure must not drop future alarms.
+            try {
+                arm(context, reminder, now, zone);
+            } catch (RuntimeException error) {
+                armedExact = null;
+                throw error;
+            }
             return;
         }
 
@@ -154,9 +164,11 @@ final class ScheduleReminderAlarms {
         manager.schedule(null, Collections.singletonList(LocalNotification.Companion.buildNotificationFromJSObject(notification)));
     }
 
-    private static boolean persistOpening(Context context, String token, String scheduleId, String date, String time) {
+    private static OpeningPersistOutcome persistOpening(
+        Context context, String token, String scheduleId, String date, String time
+    ) {
         File databaseFile = context.getDatabasePath("pautaSQLite.db");
-        if (!databaseFile.exists()) return false;
+        if (!databaseFile.exists()) return OpeningPersistOutcome.FAILED;
         try (SQLiteDatabase database = SQLiteDatabase.openDatabase(databaseFile.getPath(), null, SQLiteDatabase.OPEN_READWRITE)) {
             database.beginTransaction();
             try {
@@ -164,7 +176,7 @@ final class ScheduleReminderAlarms {
                     "SELECT 1 FROM consent_state WHERE single_key = 1 AND withdrawn_at IS NULL AND purpose_version = ?",
                     new String[]{PRIVACY_PURPOSE_VERSION}
                 )) {
-                    if (!cursor.moveToFirst()) return false;
+                    if (!cursor.moveToFirst()) return OpeningPersistOutcome.NO_CONSENT;
                 }
                 database.delete("reminder_openings", "schedule_id = ? AND planned_time = ?", new String[]{scheduleId, time});
                 ContentValues row = new ContentValues();
@@ -172,14 +184,16 @@ final class ScheduleReminderAlarms {
                 row.put("schedule_id", scheduleId);
                 row.put("planned_date", date);
                 row.put("planned_time", time);
-                if (database.insertWithOnConflict("reminder_openings", null, row, SQLiteDatabase.CONFLICT_REPLACE) < 0) return false;
+                if (database.insertWithOnConflict("reminder_openings", null, row, SQLiteDatabase.CONFLICT_REPLACE) < 0) {
+                    return OpeningPersistOutcome.FAILED;
+                }
                 database.setTransactionSuccessful();
-                return true;
+                return OpeningPersistOutcome.SAVED;
             } finally {
                 database.endTransaction();
             }
         } catch (RuntimeException error) {
-            return false;
+            return OpeningPersistOutcome.FAILED;
         }
     }
 
