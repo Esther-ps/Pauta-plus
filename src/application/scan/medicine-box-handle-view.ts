@@ -1,0 +1,1 @@
+export type { MedicineBoxImageHandle } from '../../domain/scan/medicine-box-image-port.js';

@@ -16,6 +16,7 @@ import {
 } from './vademecum-content.js';
 import { OPEN_VADEMECUM_LABEL } from '../home/home-content.js';
 import { HomeScreen } from '../home/HomeScreen.js';
+import { SCAN_MEDICINE_LABEL } from '../scan/scan-content.js';
 
 const detailStub: CimaMedicineDetail = {
   nregistro: '51347',
@@ -52,7 +53,49 @@ const detailStub: CimaMedicineDetail = {
 
 const noopAction = async () => ({ ok: true as const, value: { id: 1 } });
 
+const scanUnavailableProps = {
+  recognitionAvailable: false,
+  onOpenPrivacyInfo: () => undefined,
+  onCaptureMedicineBoxImage: vi.fn(async () => ({ cancelled: true as const })),
+  onRecognizeMedicineBox: vi.fn(),
+  onDiscardMedicineBoxImage: vi.fn(async () => ({ ok: true as const, value: undefined })),
+  onFindCimaMedicinesForLabel: vi.fn(),
+  onTryRestoreMedicineBoxPreview: vi.fn(async () => null),
+};
+
+const scanNavigationNoops = {
+  onOpenProductsWithDraft: () => undefined,
+};
+
+const scanAndroidProps = {
+  recognitionAvailable: true,
+  onOpenPrivacyInfo: () => undefined,
+  onCaptureMedicineBoxImage: vi.fn(async () => ({ cancelled: true as const })),
+  onRecognizeMedicineBox: vi.fn(),
+  onDiscardMedicineBoxImage: vi.fn(async () => ({ ok: true as const, value: undefined })),
+  onFindCimaMedicinesForLabel: vi.fn(),
+  onTryRestoreMedicineBoxPreview: vi.fn(async () => null),
+};
+
 describe('VademecumScreen', () => {
+  it('offers scan on android catalog and vademecum', () => {
+    const html = renderToStaticMarkup(
+      <VademecumScreen
+        onBack={vi.fn()}
+        onFindCimaMedicines={vi.fn(async () => ({
+          ok: true as const,
+          value: { items: [], page: 1, pageSize: 200, totalRows: 0 },
+        }))}
+        onFindCimaMedicine={vi.fn()}
+        onRegisterProductFromCima={vi.fn()}
+        scan={scanAndroidProps}
+        onOpenProductsWithDraft={() => undefined}
+      />,
+    );
+
+    expect(html).toContain(SCAN_MEDICINE_LABEL);
+  });
+
   it('muestra el título, el aviso de conexión y el formulario de búsqueda', () => {
     const html = renderToStaticMarkup(
       <VademecumScreen
@@ -63,6 +106,8 @@ describe('VademecumScreen', () => {
         }))}
         onFindCimaMedicine={vi.fn()}
         onRegisterProductFromCima={vi.fn()}
+        scan={scanUnavailableProps}
+        {...scanNavigationNoops}
       />,
     );
 

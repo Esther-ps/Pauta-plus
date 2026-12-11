@@ -100,6 +100,20 @@ export function scheduleNotFound(): DomainError {
   return { kind: 'NOT_FOUND', code: `${SCHEDULE_LABEL}.not_found` };
 }
 
+const SCAN_LABEL = 'scan';
+
+export function scanPermissionDenied(): DomainError {
+  return { kind: 'VALIDATION', code: `${SCAN_LABEL}.permission_denied` };
+}
+
+export function scanUnavailable(): DomainError {
+  return { kind: 'UNAVAILABLE', code: `${SCAN_LABEL}.unavailable` };
+}
+
+export function scanTextMissing(): DomainError {
+  return { kind: 'VALIDATION', code: `${SCAN_LABEL}.text_missing` };
+}
+
 const CONSENT_LABEL = 'consent';
 
 export function consentRequired(): DomainError {

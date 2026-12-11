@@ -1,0 +1,1 @@
+export type { MedicineBoxCaptureSource } from '../../domain/scan/medicine-box-image-port.js';

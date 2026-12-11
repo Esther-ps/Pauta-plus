@@ -162,7 +162,7 @@ describe('registerProductFromCima', () => {
     expect(schedules.items.find((row) => row.id === 'schedule-paused')?.status).toBe('paused');
   });
 
-  it('rechaza duplicado activo por el mismo nregistro', async () => {
+  it('rejects an active duplicate nregistro', async () => {
     const existing: Product = {
       id: 'old',
       name: 'Previo',

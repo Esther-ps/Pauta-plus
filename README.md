@@ -27,7 +27,7 @@ Convertir pauta+ en una herramienta cotidiana, sencilla y fiable para rutinas de
 
 ## Alcance del MVP
 
-El cliente incluye el catálogo de medicamentos y suplementos, las pautas, los recordatorios locales en Android, el seguimiento de tomas y la consulta documental **CIMA-AEMPS** en el vademécum. Tras dar el consentimiento, la aplicación abre el **Panel diario**.
+El cliente incluye el catálogo de medicamentos y suplementos, las pautas, los recordatorios locales en Android, el seguimiento de tomas, la consulta documental **CIMA-AEMPS** en el vademécum y, en Android, la lectura del envase para proponer el alta. Tras dar el consentimiento, la aplicación abre el **Panel diario**.
 
 ### Consultar y registrar tomas
 
@@ -40,13 +40,17 @@ Las pruebas de interacción en Chrome con consultas simuladas cubrieron el regis
 
 ### Registrar y gestionar una pauta
 
-1. En Inicio, abre **Medicamentos y suplementos** y registra el producto si aún no está en el catálogo. También puedes abrir **Vademécum CIMA-AEMPS**, buscar por nombre comercial, principio activo o código nacional y, tras revisar la ficha oficial, confirmar el alta en el catálogo. El vademécum necesita internet; el registro manual sigue disponible y no depende de CIMA.
+1. En Inicio, abre **Medicamentos y suplementos** y registra el producto si aún no está en el catálogo. También puedes abrir **Vademécum CIMA-AEMPS**, buscar por nombre comercial, principio activo o código nacional y, tras revisar la ficha oficial, confirmar el alta en el catálogo. En Android, el catálogo y el vademécum pueden leer la caja (apartado siguiente). El vademécum necesita internet; el registro manual sigue disponible y no depende de CIMA.
 2. Vuelve a Inicio y abre **Pautas → Añadir pauta**. Selecciona un producto activo e introduce la dosis, la unidad y uno o varios horarios. La aplicación registra los valores que escribes sin recomendar dosis ni tratamientos.
 3. Para una pauta puntual, elige la fecha de la toma. Para una pauta diaria o de días concretos de la semana, indica la fecha de inicio. Puedes dejarla sin fecha de fin o indicar el último día, incluido.
 
 Desde **Pautas** puedes consultar, editar, pausar, reanudar y eliminar las pautas guardadas. Si desactivas un producto, sus pautas siguen disponibles. Si eliminas el producto, también se eliminan sus pautas. Eliminar una pauta conserva el producto.
 
 En **Chrome** se comprobó que un doble clic en Guardar crea una sola pauta activa y que, al editarla, mantiene su estado. También se verificaron el guardado con teclado, la pausa y la reanudación. Los cambios se conservaron al recargar la página y al cerrar y volver a abrir Chrome.
+
+### Escanear el envase en Android
+
+En **Medicamentos y suplementos** y en **Vademécum CIMA-AEMPS**, Android lee el texto de la caja en el dispositivo a partir de una foto de la cámara o de una imagen de la galería. Revisas ese texto, eliges la coincidencia de CIMA y confirmas el alta. Sin red, o si no hay ficha, el registro manual sigue con los campos que hayas revisado. La imagen se procesa en el dispositivo y se descarta al terminar. En el navegador y en iOS el reconocimiento no está disponible. Confirmar el alta deja el producto en el catálogo; la pauta se crea después, en **Pautas**.
 
 ### Consultar CIMA-AEMPS en el vademécum
 
@@ -79,6 +83,8 @@ Stack acordado para el bootcamp (~10 días): **Capacitor** en lugar del planteam
 | Zustand | Estado de UI (p. ej. pantalla de prueba de notificaciones) |
 | `@capacitor-community/sqlite` y SQL.js | SQLite nativo en Android. En el navegador, SQL.js guarda la base en IndexedDB. |
 | @capacitor/local-notifications | Presentación de avisos locales en Android. El calendario de las pautas usa alarmas nativas. |
+| @capacitor/camera | Foto del envase en Android. En el navegador no hay reconocimiento. |
+| ML Kit Text Recognition 16.0.1 | Lectura del texto del envase en el dispositivo; el modelo va en el APK |
 | CIMA-AEMPS (API REST oficial) | Vademécum: búsqueda y ficha documental; requiere red en esa pantalla |
 | Vitest + dependency-cruiser | Pruebas y fronteras entre capas |
 | Android Studio | Emulador y build nativo |
