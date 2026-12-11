@@ -92,7 +92,7 @@ Consulta documental de medicamentos autorizados en España. **CIMA-AEMPS** es un
 
 ## Reconocimiento de envase
 
-En Android, el catálogo y el vademécum leen el texto de la caja en el dispositivo. La persona revisa el borrador, elige una coincidencia de CIMA y confirma el alta, o completa el registro manual si no hay red o no hay ficha. Esa alta deja el medicamento en el catálogo. La pauta se configura aparte.
+En Android, el catálogo y el vademécum leen el texto de la caja en el dispositivo. La persona revisa el borrador, elige una coincidencia de CIMA y confirma el alta, o completa el registro manual si no hay red, si no hay ficha o si no elige una ficha de CIMA. Esa alta deja el medicamento en el catálogo. La pauta se configura aparte.
 
 - **Dominio** (`src/domain/scan/`): borrador del envase, prioridad de búsqueda CIMA y puerto `MedicineBoxImagePort`. Los códigos `scan.*` viven en `src/domain/errors/catalog.ts`.
 - **Aplicación** (`src/application/scan/`): captura, reconocimiento, descarte del fichero y búsqueda a partir del borrador revisado.

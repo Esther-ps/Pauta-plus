@@ -50,7 +50,7 @@ En **Chrome** se comprobó que un doble clic en Guardar crea una sola pauta acti
 
 ### Escanear el envase en Android
 
-En **Medicamentos y suplementos** y en **Vademécum CIMA-AEMPS**, Android lee el texto de la caja en el dispositivo a partir de una foto de la cámara o de una imagen de la galería. Revisas ese texto, eliges la coincidencia de CIMA y confirmas el alta. Sin red, o si no hay ficha, el registro manual sigue con los campos que hayas revisado. La imagen se procesa en el dispositivo y se descarta al terminar. En el navegador y en iOS el reconocimiento no está disponible. Confirmar el alta deja el producto en el catálogo; la pauta se crea después, en **Pautas**.
+En **Medicamentos y suplementos** y en **Vademécum CIMA-AEMPS**, Android lee el texto de la caja en el dispositivo a partir de una foto de la cámara o de una imagen de la galería. Revisas ese texto, eliges la coincidencia de CIMA y confirmas el alta. Sin red, si no hay ficha o si no eliges una ficha de CIMA, el registro manual sigue con los campos que hayas revisado. La imagen se procesa en el dispositivo y se descarta al terminar. En el navegador y en iOS el reconocimiento no está disponible. Confirmar el alta deja el producto en el catálogo; la pauta se crea después, en **Pautas**.
 
 ### Consultar CIMA-AEMPS en el vademécum
 
