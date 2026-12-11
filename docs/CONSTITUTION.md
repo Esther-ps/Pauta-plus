@@ -98,7 +98,7 @@ Objetivo, visión, alcance funcional del MVP y presentación del producto: [READ
 
 6.4. La consulta documental externa requiere conexión a internet cuando se accede a información fuera del dispositivo.
 
-6.5. La integración con **CIMA-AEMPS** pertenece a la **segunda fase** del producto (véase [README.md](../README.md)).
+6.5. La integración con **CIMA-AEMPS** forma parte del **MVP** del cliente: vademécum con búsqueda y ficha documental oficial (véase [README.md](../README.md)).
 
 ## 7. Límites sanitarios
 
@@ -135,6 +135,7 @@ La privacidad y la seguridad se contemplan desde el diseño.
 - **Registros técnicos:** no deben contener información sanitaria innecesaria.
 - **Notificaciones:** deben evitar la exposición innecesaria de información sensible.
 - **Estado de la DPIA:** pendiente de evaluar su necesidad antes de un despliegue con usuarios reales.
+- **Consulta CIMA-AEMPS (vademécum):** el cliente consulta la API pública oficial de CIMA-AEMPS como fuente documental de medicamentos. Las peticiones solo incluyen parámetros públicos de búsqueda o identificadores de medicamento (`nombre`, principio activo, código nacional, `nregistro`, paginación); no se envían pautas, historial de tomas, identificadores locales de producto, tokens de aviso ni estado de consentimiento. CIMA-AEMPS no recibe datos personales del dispositivo en este flujo y **no actúa como encargado del tratamiento** en esta integración.
 
 No se enviarán datos personales a servicios externos sin una finalidad definida y una decisión documentada.
 

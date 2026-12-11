@@ -27,7 +27,7 @@ Convertir pauta+ en una herramienta cotidiana, sencilla y fiable para rutinas de
 
 ## Alcance del MVP
 
-El cliente incluye el catálogo de medicamentos y suplementos, las pautas, los recordatorios locales en Android y el seguimiento de tomas. Tras dar el consentimiento, la aplicación abre el **Panel diario**.
+El cliente incluye el catálogo de medicamentos y suplementos, las pautas, los recordatorios locales en Android, el seguimiento de tomas y la consulta documental **CIMA-AEMPS** en el vademécum. Tras dar el consentimiento, la aplicación abre el **Panel diario**.
 
 ### Consultar y registrar tomas
 
@@ -40,13 +40,22 @@ Las pruebas de interacción en Chrome con consultas simuladas cubrieron el regis
 
 ### Registrar y gestionar una pauta
 
-1. En Inicio, abre **Medicamentos y suplementos** y registra el producto si aún no está en el catálogo.
+1. En Inicio, abre **Medicamentos y suplementos** y registra el producto si aún no está en el catálogo. También puedes abrir **Vademécum CIMA-AEMPS**, buscar por nombre comercial, principio activo o código nacional y, tras revisar la ficha oficial, confirmar el alta en el catálogo. El vademécum necesita internet; el registro manual sigue disponible y no depende de CIMA.
 2. Vuelve a Inicio y abre **Pautas → Añadir pauta**. Selecciona un producto activo e introduce la dosis, la unidad y uno o varios horarios. La aplicación registra los valores que escribes sin recomendar dosis ni tratamientos.
 3. Para una pauta puntual, elige la fecha de la toma. Para una pauta diaria o de días concretos de la semana, indica la fecha de inicio. Puedes dejarla sin fecha de fin o indicar el último día, incluido.
 
 Desde **Pautas** puedes consultar, editar, pausar, reanudar y eliminar las pautas guardadas. Si desactivas un producto, sus pautas siguen disponibles. Si eliminas el producto, también se eliminan sus pautas. Eliminar una pauta conserva el producto.
 
 En **Chrome** se comprobó que un doble clic en Guardar crea una sola pauta activa y que, al editarla, mantiene su estado. También se verificaron el guardado con teclado, la pausa y la reanudación. Los cambios se conservaron al recargar la página y al cerrar y volver a abrir Chrome.
+
+### Consultar CIMA-AEMPS en el vademécum
+
+1. En Inicio, abre **Vademécum CIMA-AEMPS**.
+2. Elige el modo de búsqueda, escribe el término y pulsa buscar. Mientras usas el vademécum hace falta conexión; el catálogo, las pautas, el panel diario y SQLite local siguen funcionando sin red.
+3. Abre un resultado para ver la ficha documental (presentaciones comercializadas, condiciones de prescripción, imagen si existe, enlaces a prospecto y ficha técnica). La información es solo documental y se atribuye a CIMA-AEMPS; la app no diagnostica ni recomienda tratamientos.
+4. Pulsa **Añadir al catálogo personal**, revisa los campos precargados, elige la presentación si hay varias y confirma. El alta no crea pautas. Si ese medicamento ya está vinculado en el catálogo, la app rechaza el duplicado.
+
+La consulta en red solo envía términos de búsqueda o identificadores públicos del medicamento; no incluye pautas, historial ni otros datos personales del dispositivo. CIMA-AEMPS es la fuente pública oficial y no actúa como encargado del tratamiento en este flujo.
 
 ### Recibir un recordatorio en Android
 
@@ -70,7 +79,7 @@ Stack acordado para el bootcamp (~10 días): **Capacitor** en lugar del planteam
 | Zustand | Estado de UI (p. ej. pantalla de prueba de notificaciones) |
 | `@capacitor-community/sqlite` y SQL.js | SQLite nativo en Android. En el navegador, SQL.js guarda la base en IndexedDB. |
 | @capacitor/local-notifications | Presentación de avisos locales en Android. El calendario de las pautas usa alarmas nativas. |
-| CIMA-AEMPS | Fase 2 (consulta documental) |
+| CIMA-AEMPS (API REST oficial) | Vademécum: búsqueda y ficha documental; requiere red en esa pantalla |
 | Vitest + dependency-cruiser | Pruebas y fronteras entre capas |
 | Android Studio | Emulador y build nativo |
 | Git / GitHub | Forge e integración (`staging` → `main`) |

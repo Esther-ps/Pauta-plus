@@ -37,7 +37,7 @@ const sample: Intake = { scheduleId: 'schedule-demo', plannedDate: '2026-03-02',
 
 const product: Product = {
   id: sample.productId, name: sample.productName, productType: 'medication',
-  presentation: 'Comprimido ficticio', concentration: null, notes: null, active: true,
+  presentation: 'Comprimido ficticio', concentration: null, notes: null, cimaNregistro: null, active: true,
 };
 const schedule: Schedule = {
   id: sample.scheduleId, productId: product.id, doseAmount: '1', doseUnit: 'unidad',
@@ -67,7 +67,9 @@ describe('SQLite intakes persistence', () => {
   it('migra las tablas, persiste snapshots, filtra historial y resuelve tokens', async () => {
     const db = new SQL.Database(); const sql = executor(db);
     await migrateUserSchema(sql);
-    await sql.execute("INSERT INTO products VALUES ('product-demo','Producto ficticio','medication','comprimido',NULL,NULL,1);");
+    await sql.execute(
+      "INSERT INTO products (id, name, product_type, presentation, concentration, notes, active, cima_nregistro) VALUES ('product-demo','Producto ficticio','medication','comprimido',NULL,NULL,1,NULL);",
+    );
     await sql.execute("INSERT INTO schedules VALUES ('schedule-demo','product-demo','1','unidad','[\"08:00\"]','daily','[]','2026-03-01',NULL,'active');");
     await openScheduleVersion(sql, schedule, new Date('2026-03-01T07:00:00'));
     const source = createSqliteIntakeScheduleSource(sql);
@@ -89,7 +91,9 @@ describe('SQLite intakes persistence', () => {
   it('cierra versiones vigentes y el wiper elimina las tomas y datos relacionados', async () => {
     const db = new SQL.Database(); const sql = executor(db);
     await migrateUserSchema(sql);
-    await sql.execute("INSERT INTO products VALUES ('product-demo','Producto ficticio','medication','comprimido',NULL,NULL,1);");
+    await sql.execute(
+      "INSERT INTO products (id, name, product_type, presentation, concentration, notes, active, cima_nregistro) VALUES ('product-demo','Producto ficticio','medication','comprimido',NULL,NULL,1,NULL);",
+    );
     await sql.execute("INSERT INTO schedules VALUES ('schedule-demo','product-demo','1','unidad','[\"08:00\"]','daily','[]','2026-03-01',NULL,'active');");
     await openScheduleVersion(sql, schedule, new Date('2026-03-01T07:00:00'));
     const cutoff = new Date('2026-03-10T12:00:00');

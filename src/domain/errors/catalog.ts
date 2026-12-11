@@ -36,6 +36,28 @@ export function productInactive(): DomainError {
   return { kind: 'CONFLICT', code: `${PRODUCT_LABEL}.inactive` };
 }
 
+export function productCimaNregistroInvalid(): DomainError {
+  return { kind: 'VALIDATION', code: `${PRODUCT_LABEL}.cima_nregistro_invalid` };
+}
+
+export function productCimaDuplicate(): DomainError {
+  return { kind: 'CONFLICT', code: `${PRODUCT_LABEL}.cima_duplicate` };
+}
+
+const CIMA_LABEL = 'cima';
+
+export function cimaSearchTextMissing(): DomainError {
+  return { kind: 'VALIDATION', code: `${CIMA_LABEL}.search_text_missing` };
+}
+
+export function cimaNotFound(): DomainError {
+  return { kind: 'NOT_FOUND', code: `${CIMA_LABEL}.not_found` };
+}
+
+export function cimaUnavailable(): DomainError {
+  return { kind: 'UNAVAILABLE', code: `${CIMA_LABEL}.unavailable` };
+}
+
 const SCHEDULE_LABEL = 'schedule';
 
 export function scheduleDoseInvalid(): DomainError {

@@ -15,7 +15,7 @@ vi.mock('./infrastructure/notifications/capacitor-notification-scheduler.js', ()
 
 const product: Product = {
   id: 'test-product', name: 'Producto ficticio', productType: 'medication',
-  presentation: 'Ficticia', concentration: null, notes: null, active: true,
+  presentation: 'Ficticia', concentration: null, notes: null, cimaNregistro: null, active: true,
 };
 const fields: ScheduleFieldInput = {
   productId: product.id, doseAmount: '2', doseUnit: 'unidades QA',

@@ -38,6 +38,62 @@ describe('sqlite product repository', () => {
     second.close();
   });
 
+  it('reactiva un producto inactivo sin violar el índice único de cima_nregistro', async () => {
+    const handle = await createSqlJsExecutor();
+    await migrateUserSchema(handle.executor);
+    const repo = createSqliteProductRepository(handle.executor);
+
+    const product = createProduct('reactivate-1', {
+      name: 'Aspirina',
+      productType: 'medication',
+      presentation: 'Comprimidos',
+      cimaNregistro: '51347',
+    });
+    if (typeof product === 'object' && 'kind' in product) {
+      throw new Error('expected product');
+    }
+    await repo.save(product);
+    await repo.save({ ...product, active: false });
+
+    await repo.save({
+      ...product,
+      active: true,
+      name: 'Aspirina actualizada',
+      presentation: 'Caja nueva',
+    });
+
+    const found = await repo.findByCimaNregistro('51347');
+    expect(found).toMatchObject({
+      id: 'reactivate-1',
+      active: true,
+      name: 'Aspirina actualizada',
+      presentation: 'Caja nueva',
+    });
+    expect(await repo.findAll()).toHaveLength(1);
+    handle.close();
+  });
+
+  it('persiste cima_nregistro y permite buscar por él', async () => {
+    const handle = await createSqlJsExecutor();
+    await migrateUserSchema(handle.executor);
+    const repo = createSqliteProductRepository(handle.executor);
+
+    const product = createProduct('cima-1', {
+      name: 'Aspirina',
+      productType: 'medication',
+      presentation: 'Comprimidos',
+      cimaNregistro: '51347',
+    });
+    if (typeof product === 'object' && 'kind' in product) {
+      throw new Error('expected product');
+    }
+    await repo.save(product);
+
+    const found = await repo.findByCimaNregistro('51347');
+    expect(found?.id).toBe('cima-1');
+    handle.close();
+  });
+
   it('elimina un producto y el wipe vacía consentimiento y productos', async () => {
     const handle = await createSqlJsExecutor();
     await migrateUserSchema(handle.executor);

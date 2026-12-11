@@ -2,7 +2,12 @@ import { useEffect, useState, type ReactNode } from 'react';
 import type { Result } from '../../application/result.js';
 import type { ConsentStatusView } from '../../application/consent/consent-view.js';
 import type { ProductView } from '../../application/products/product-view.js';
+import type { FindCimaMedicineCommand } from '../../application/cima/find-cima-medicine.js';
+import type { FindCimaMedicinesCommand } from '../../application/cima/find-cima-medicines.js';
 import type { RegisterProductCommand } from '../../application/products/register-product.js';
+import type { RegisterProductFromCimaCommand } from '../../application/products/register-product-from-cima.js';
+import type { CimaMedicineDetail } from '../../domain/cima/cima-medicine-detail.js';
+import type { CimaMedicineSummaryPage } from '../../domain/cima/cima-medicine-summary.js';
 import type { EditProductCommand } from '../../application/products/edit-product.js';
 import type { ReminderStatus } from '../../application/notifications/reconcile-schedule-reminders.js';
 import type { ScheduleReminderDetail } from '../../application/notifications/find-schedule-reminder-detail.js';
@@ -14,6 +19,7 @@ import { HomeScreen } from '../home/HomeScreen.js';
 import { useAppScreenStore } from '../navigation/app-screen-store.js';
 import { PrivacyConsentScreen } from '../privacy/PrivacyConsentScreen.js';
 import { ProductsScreen } from '../products/ProductsScreen.js';
+import { VademecumScreen } from '../vademecum/VademecumScreen.js';
 import { SchedulesScreen, type ScheduleActions } from '../schedules/SchedulesScreen.js';
 import { SettingsScreen } from '../settings/SettingsScreen.js';
 import { IntakesScreen, type IntakeReminderView } from '../intakes/IntakesScreen.js';
@@ -31,6 +37,9 @@ export type AppRootProps = ScheduleActions & {
   onRecordIntake?: (input: IntakeOccurrenceKey & { status: 'pending' | 'taken' | 'skipped'; actualAt?: string | null }) => Promise<Result<Intake>>;
   onCorrectIntake?: (input: IntakeOccurrenceKey & { status: 'pending' | 'taken' | 'skipped'; actualAt?: string | null }) => Promise<Result<Intake | null>>;
   onRegisterProduct: (command: RegisterProductCommand) => Promise<Result<ProductView>>;
+  onFindCimaMedicines: (command: FindCimaMedicinesCommand) => Promise<Result<CimaMedicineSummaryPage>>;
+  onFindCimaMedicine: (command: FindCimaMedicineCommand) => Promise<Result<CimaMedicineDetail>>;
+  onRegisterProductFromCima: (command: RegisterProductFromCimaCommand) => Promise<Result<ProductView>>;
   onEditProduct: (command: EditProductCommand) => Promise<Result<ProductView>>;
   onDeactivateProduct: (command: { id: string }) => Promise<Result<ProductView>>;
   onDeleteProduct: (command: { id: string }) => Promise<Result<ProductView>>;
@@ -50,6 +59,7 @@ export function AppRoot(props: AppRootProps) {
   const openPrivacy = useAppScreenStore((state) => state.openPrivacy);
   const openPrivacyInfo = useAppScreenStore((state) => state.openPrivacyInfo);
   const openProducts = useAppScreenStore((state) => state.openProducts);
+  const openVademecum = useAppScreenStore((state) => state.openVademecum);
   const openSchedules = useAppScreenStore((state) => state.openSchedules);
   const openSettings = useAppScreenStore((state) => state.openSettings);
   const [bootstrapped, setBootstrapped] = useState(false);
@@ -203,6 +213,17 @@ export function AppRoot(props: AppRootProps) {
     );
   }
 
+  if (screen === 'vademecum') {
+    return withReminderStatus(
+      <VademecumScreen
+        onBack={openHome}
+        onFindCimaMedicines={props.onFindCimaMedicines}
+        onFindCimaMedicine={props.onFindCimaMedicine}
+        onRegisterProductFromCima={props.onRegisterProductFromCima}
+      />
+    );
+  }
+
   if (screen === 'schedules') {
     return withReminderStatus(
       <SchedulesScreen
@@ -288,6 +309,7 @@ export function AppRoot(props: AppRootProps) {
       onCancelProbe={props.onCancelProbe}
       onOpenIntakes={openIntakes}
       onOpenProducts={openProducts}
+      onOpenVademecum={openVademecum}
       onOpenSchedules={openSchedules}
       onOpenSettings={openSettings}
     />

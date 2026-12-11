@@ -4,6 +4,7 @@ import {
   APP_TAGLINE,
   CANCEL_PROBE_ACTION_LABEL,
   OPEN_PRODUCTS_LABEL,
+  OPEN_VADEMECUM_LABEL,
   OPEN_SCHEDULES_LABEL,
   OPEN_SETTINGS_LABEL,
   SCHEDULE_PROBE_ACTION_LABEL,
@@ -20,6 +21,7 @@ type HomeScreenProps = {
   onScheduleProbe: ProbeAction;
   onCancelProbe: ProbeAction;
   onOpenProducts?: () => void;
+  onOpenVademecum?: () => void;
   onOpenIntakes?: () => void;
   onOpenSchedules?: () => void;
   onOpenSettings?: () => void;
@@ -36,6 +38,7 @@ export function HomeScreen({
   onScheduleProbe,
   onCancelProbe,
   onOpenProducts,
+  onOpenVademecum,
   onOpenIntakes,
   onOpenSchedules,
   onOpenSettings,
@@ -89,7 +92,7 @@ export function HomeScreen({
             <p className="text-lg text-base-content">{APP_TAGLINE}</p>
           </header>
 
-          {(onOpenIntakes || onOpenProducts || onOpenSchedules || onOpenSettings) && (
+          {(onOpenIntakes || onOpenProducts || onOpenVademecum || onOpenSchedules || onOpenSettings) && (
             <section className="flex w-full flex-col gap-3" aria-label="Navegación principal">
               {onOpenProducts ? (
                 <button
@@ -98,6 +101,15 @@ export function HomeScreen({
                   onClick={onOpenProducts}
                 >
                   {OPEN_PRODUCTS_LABEL}
+                </button>
+              ) : null}
+              {onOpenVademecum ? (
+                <button
+                  type="button"
+                  className="btn btn-primary w-full"
+                  onClick={onOpenVademecum}
+                >
+                  {OPEN_VADEMECUM_LABEL}
                 </button>
               ) : null}
               {onOpenIntakes ? <button type="button" className="btn btn-primary w-full" onClick={onOpenIntakes}>Panel diario</button> : null}

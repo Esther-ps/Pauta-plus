@@ -4,6 +4,10 @@ import {
   notificationMissing,
   notificationPermissionDenied,
   notificationUnavailable,
+  cimaNotFound,
+  cimaSearchTextMissing,
+  cimaUnavailable,
+  productCimaDuplicate,
   productNameMissing,
   productNotFound,
 } from './catalog.js';
@@ -27,6 +31,25 @@ describe('notification error catalog', () => {
 
   it('fija el identificador de la prueba en 1', () => {
     expect(PROBE_NOTIFICATION_ID).toBe(1);
+  });
+
+  it('expone los códigos del vademécum CIMA', () => {
+    expect(cimaSearchTextMissing()).toEqual({
+      kind: 'VALIDATION',
+      code: 'cima.search_text_missing',
+    });
+    expect(cimaNotFound()).toEqual({
+      kind: 'NOT_FOUND',
+      code: 'cima.not_found',
+    });
+    expect(cimaUnavailable()).toEqual({
+      kind: 'UNAVAILABLE',
+      code: 'cima.unavailable',
+    });
+    expect(productCimaDuplicate()).toEqual({
+      kind: 'CONFLICT',
+      code: 'product.cima_duplicate',
+    });
   });
 
   it('expone los códigos de producto y consentimiento', () => {
