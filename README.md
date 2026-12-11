@@ -108,7 +108,11 @@ Quedan **fuera** del alcance inicial: NestJS, PostgreSQL, Docker, Auth0, backend
 
 ## Comandos
 
-Gestor oficial: **pnpm** (no uses `npm install` en el cliente). Versión fijada en el campo `packageManager` de `package.json`. Instalaciones reproducibles con `pnpm-lock.yaml` y `.npmrc` (`package-manager-strict=true`).
+Gestor oficial: **pnpm** (no uses `npm install`, `npm ci` ni `npx cap` en el cliente). Versión fijada en el campo `packageManager` de `package.json` (`pnpm@12.15.0`). Instalaciones reproducibles con `pnpm-lock.yaml` y `.npmrc` (`package-manager-strict=true`).
+
+Ejecuta todos los comandos de esta sección en la **raíz del repositorio** (la carpeta que contiene `package.json`), no dentro de `android/` ni `src/`.
+
+### Scripts de `package.json`
 
 | Comando | Descripción |
 | --- | --- |
@@ -121,13 +125,26 @@ Gestor oficial: **pnpm** (no uses `npm install` en el cliente). Versión fijada 
 | `pnpm audit` | Auditoría de vulnerabilidades conocidas |
 | `pnpm run cap:sync` | Copia `dist/` a `android/` y actualiza plugins Capacitor |
 
-**Build TypeScript:** `pnpm run build` usa referencias de proyecto (`tsconfig.app.json`, `tsconfig.node.json`, `tsconfig.vitest.json`). Los tests que importan `node:fs` requieren `@types/node` (ya declarado en `devDependencies`).
+**Build TypeScript:** `pnpm run build` usa referencias de proyecto (`tsconfig.app.json`, `tsconfig.node.json`, `tsconfig.vitest.json`). Solo comprobación de tipos, sin bundle: `pnpm exec tsc -b`. Los tests que importan `node:fs` requieren `@types/node` (ya declarado en `devDependencies`).
 
 **Plugins nativos (SQLite y otros):** `pnpm add <paquete>` y después `pnpm run build` + `pnpm run cap:sync`. Override de seguridad `tar@8.0.2` en `pnpm-workspace.yaml` (dependencia del CLI de Capacitor).
 
-**Comprobación local completa** (tras clonar o antes de fusionar cambios del cliente):
+### Capacitor (CLI vía pnpm)
 
-```bash
+No hay script `pnpm open android`. Usa el ejecutable del proyecto:
+
+| Comando | Descripción |
+| --- | --- |
+| `pnpm exec cap open android` | Abre la carpeta `android/` en Android Studio |
+| `pnpm exec cap run android` | `sync` + build + despliegue en emulador o dispositivo (requiere SDK y AVD) |
+
+`pnpm run cap:sync` equivale a `pnpm exec cap sync android` y **requiere** un `pnpm run build` previo con `dist/` actualizado.
+
+### Comprobación local completa
+
+Un comando por línea (válido en PowerShell y en Bash). En PowerShell antiguo no encadenes con `&&`; usa `;` o líneas separadas.
+
+```powershell
 pnpm install --frozen-lockfile
 pnpm audit
 pnpm test
@@ -135,6 +152,15 @@ pnpm run check:boundaries
 pnpm run build
 pnpm run cap:sync
 ```
+
+### Problemas frecuentes
+
+| Síntoma | Qué hacer |
+| --- | --- |
+| `vite:command-lock` al ejecutar `pnpm run dev` | Cierra la otra instancia de Vite (p. ej. terminal con `dev` en marcha) o arranca con `pnpm run dev -- --bypass-lock`. |
+| `cap sync` sin assets nuevos | Ejecuta `pnpm run build` antes de `pnpm run cap:sync`. |
+| `Unknown command` / `pnpm open` | Usa solo los comandos de las tablas; Capacitor va con `pnpm exec cap …`. |
+| Sin `pnpm` tras instalar Node | `corepack enable` y `corepack prepare pnpm@12.15.0 --activate`. |
 
 Flujo delivery-workflow y APM: [CONTRIBUTING.md](CONTRIBUTING.md) (`apm install`, forge, variables en `.env`).
 
@@ -144,7 +170,7 @@ Requisitos en Windows: **Node.js 24+**, **pnpm** (misma major que `packageManage
 
 ### Instalación
 
-```bash
+```powershell
 git clone https://github.com/Esther-ps/Pauta-plus.git
 cd Pauta-plus
 pnpm install --frozen-lockfile
@@ -154,7 +180,7 @@ Opcional (agentes y forge): `apm install` y copiar `.env.example` → `.env` con
 
 ### Navegador
 
-```bash
+```powershell
 pnpm run dev
 ```
 
@@ -164,12 +190,18 @@ Abre la URL de la terminal (p. ej. `http://localhost:5173`). En el navegador pue
 
 Tras un build web exitoso:
 
-```bash
+```powershell
 pnpm run build
 pnpm run cap:sync
+pnpm exec cap open android
 ```
 
-Abre **`android/`** en Android Studio y ejecuta la app en el emulador (pasos detallados abajo).
+En Android Studio, ejecuta la app en el emulador (pasos detallados abajo). También puedes compilar desde consola con JDK y SDK configurados:
+
+```powershell
+cd android
+.\gradlew.bat assembleDebug
+```
 
 ### Android Studio (emulador)
 
@@ -180,7 +212,7 @@ Abre **`android/`** en Android Studio y ejecuta la app en el emulador (pasos det
 
 #### Comprobar un recordatorio de pauta
 
-La versión Android con seguimiento de tomas compiló con `:app:assembleDebug --offline --no-daemon`. La apertura de la toma desde una notificación en el emulador queda pendiente de comprobación.
+La versión Android con seguimiento de tomas compiló con `.\gradlew.bat assembleDebug --offline --no-daemon` desde `android/`. La apertura de la toma desde una notificación en el emulador queda pendiente de comprobación.
 
 1. Concede el consentimiento en la aplicación y el permiso en **Ajustes → Recordatorios**. Si Android ofrece el acceso a alarmas exactas, actívalo para hacer la prueba a una hora concreta.
 2. Desactiva el Wi-Fi y los datos móviles del emulador. Registra un producto ficticio y crea una pauta puntual para hoy, unos minutos después de la hora local del emulador.
