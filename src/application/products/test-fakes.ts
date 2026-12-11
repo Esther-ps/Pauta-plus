@@ -25,6 +25,9 @@ export function createFakeProductRepository(
     async findById(id) {
       return items.find((row) => row.id === id) ?? null;
     },
+    async findByCimaNregistro(nregistro) {
+      return items.find((row) => row.cimaNregistro === nregistro) ?? null;
+    },
     async deleteById(id) {
       const index = items.findIndex((row) => row.id === id);
       if (index >= 0) {

@@ -13,7 +13,7 @@ import { resumeSchedule } from './resume-schedule.js';
 
 const medication: Product = {
   id: 'medication', name: 'Medicamento ficticio', productType: 'medication',
-  presentation: 'Ficticia', concentration: 'No usar para deducir dosis', notes: null, active: true,
+  presentation: 'Ficticia', concentration: 'No usar para deducir dosis', notes: null, cimaNregistro: null, active: true,
 };
 const supplement: Product = {
   ...medication, id: 'supplement', name: 'Suplemento ficticio', productType: 'supplement',

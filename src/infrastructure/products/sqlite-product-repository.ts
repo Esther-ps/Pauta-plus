@@ -11,6 +11,7 @@ type ProductRow = {
   presentation: string;
   concentration: string | null;
   notes: string | null;
+  cima_nregistro: string | null;
   active: number;
 };
 
@@ -29,6 +30,7 @@ function mapRow(row: ProductRow): Product {
     presentation: row.presentation,
     concentration: row.concentration,
     notes: row.notes,
+    cimaNregistro: row.cima_nregistro,
     active: row.active === 1,
   };
 }
@@ -45,16 +47,26 @@ export function createSqliteProductRepository(executor: SqliteExecutor, clock = 
         for (const schedule of schedules) await closeScheduleVersion(executor, schedule.id, cutoff);
         await executor.execute(
           `INSERT INTO products (
-            id, name, product_type, presentation, concentration, notes, active
-          ) VALUES (?, ?, ?, ?, ?, ?, ?)
+            id, name, product_type, presentation, concentration, notes, cima_nregistro, active
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
           ON CONFLICT(id) DO UPDATE SET
             name = excluded.name,
             product_type = excluded.product_type,
             presentation = excluded.presentation,
             concentration = excluded.concentration,
             notes = excluded.notes,
+            cima_nregistro = excluded.cima_nregistro,
             active = excluded.active;`,
-          [product.id, product.name, product.productType, product.presentation, product.concentration, product.notes, product.active ? 1 : 0],
+          [
+            product.id,
+            product.name,
+            product.productType,
+            product.presentation,
+            product.concentration,
+            product.notes,
+            product.cimaNregistro,
+            product.active ? 1 : 0,
+          ],
         );
         if (product.active) for (const row of schedules) {
           await openScheduleVersion(executor, mapScheduleRowForIntakes(row), cutoff);
@@ -69,6 +81,16 @@ export function createSqliteProductRepository(executor: SqliteExecutor, clock = 
       const rows = await executor.query<ProductRow>(
         'SELECT * FROM products WHERE id = ?;',
         [id],
+      );
+      if (rows.length === 0) {
+        return null;
+      }
+      return mapRow(rows[0]);
+    },
+    async findByCimaNregistro(nregistro) {
+      const rows = await executor.query<ProductRow>(
+        'SELECT * FROM products WHERE cima_nregistro = ?;',
+        [nregistro],
       );
       if (rows.length === 0) {
         return null;

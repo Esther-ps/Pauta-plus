@@ -38,6 +38,27 @@ describe('sqlite product repository', () => {
     second.close();
   });
 
+  it('persiste cima_nregistro y permite buscar por él', async () => {
+    const handle = await createSqlJsExecutor();
+    await migrateUserSchema(handle.executor);
+    const repo = createSqliteProductRepository(handle.executor);
+
+    const product = createProduct('cima-1', {
+      name: 'Aspirina',
+      productType: 'medication',
+      presentation: 'Comprimidos',
+      cimaNregistro: '51347',
+    });
+    if (typeof product === 'object' && 'kind' in product) {
+      throw new Error('expected product');
+    }
+    await repo.save(product);
+
+    const found = await repo.findByCimaNregistro('51347');
+    expect(found?.id).toBe('cima-1');
+    handle.close();
+  });
+
   it('elimina un producto y el wipe vacía consentimiento y productos', async () => {
     const handle = await createSqlJsExecutor();
     await migrateUserSchema(handle.executor);

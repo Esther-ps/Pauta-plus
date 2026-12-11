@@ -1,4 +1,5 @@
 import {
+  productCimaNregistroInvalid,
   productNameMissing,
   productPresentationMissing,
   productTypeInvalid,
@@ -14,6 +15,7 @@ export type Product = {
   presentation: string;
   concentration: string | null;
   notes: string | null;
+  cimaNregistro: string | null;
   active: boolean;
 };
 
@@ -23,6 +25,7 @@ export type ProductFieldInput = {
   presentation: string;
   concentration?: string | null;
   notes?: string | null;
+  cimaNregistro?: string | null;
 };
 
 function trimOptional(value: string | null | undefined): string | null {
@@ -44,6 +47,17 @@ function parseProductType(value: string): ProductType | DomainError {
   return productTypeInvalid();
 }
 
+function parseCimaNregistro(value: string | null | undefined): string | null | DomainError {
+  const trimmed = trimOptional(value);
+  if (trimmed === null) {
+    return null;
+  }
+  if (!/^\d+$/.test(trimmed)) {
+    return productCimaNregistroInvalid();
+  }
+  return trimmed;
+}
+
 function validatedFields(
   input: ProductFieldInput,
 ): Omit<Product, 'id' | 'active'> | DomainError {
@@ -61,12 +75,18 @@ function validatedFields(
     return productPresentationMissing();
   }
 
+  const cimaNregistro = parseCimaNregistro(input.cimaNregistro);
+  if (isDomainError(cimaNregistro)) {
+    return cimaNregistro;
+  }
+
   return {
     name,
     productType: productTypeResult,
     presentation,
     concentration: trimOptional(input.concentration),
     notes: trimOptional(input.notes),
+    cimaNregistro,
   };
 }
 
@@ -89,10 +109,15 @@ export function editProductFields(
   existing: Product,
   input: ProductFieldInput,
 ): Product | DomainError {
-  const fields = validatedFields(input);
+  const mergedInput: ProductFieldInput =
+    input.cimaNregistro !== undefined
+      ? input
+      : { ...input, cimaNregistro: existing.cimaNregistro };
+  const fields = validatedFields(mergedInput);
   if (isDomainError(fields)) {
     return fields;
   }
+
   return {
     id: existing.id,
     ...fields,

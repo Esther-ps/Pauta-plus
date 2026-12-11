@@ -12,6 +12,7 @@ describe('deactivateProductUseCase', () => {
         presentation: 'B',
         concentration: null,
         notes: null,
+        cimaNregistro: null,
         active: true,
       },
     ]);
@@ -31,6 +32,7 @@ describe('deactivateProductUseCase', () => {
         presentation: 'B',
         concentration: null,
         notes: null,
+        cimaNregistro: null,
         active: false,
       },
     ]);

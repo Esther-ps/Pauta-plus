@@ -20,7 +20,10 @@ import { registerProduct } from './application/products/register-product.js';
 import { editProduct } from './application/products/edit-product.js';
 import { deactivateProductUseCase } from './application/products/deactivate-product.js';
 import { deleteProduct } from './application/products/delete-product.js';
+import { findCimaMedicine } from './application/cima/find-cima-medicine.js';
+import { findCimaMedicines } from './application/cima/find-cima-medicines.js';
 import { findProducts } from './application/products/find-products.js';
+import { registerProductFromCima } from './application/products/register-product-from-cima.js';
 import { deleteSchedule } from './application/schedules/delete-schedule.js';
 import { editSchedule } from './application/schedules/edit-schedule.js';
 import { findSchedules } from './application/schedules/find-schedules.js';
@@ -40,6 +43,8 @@ import { createSqliteIntakeRepository } from './infrastructure/intakes/sqlite-in
 import { createSqliteIntakeScheduleSource } from './infrastructure/intakes/sqlite-intake-schedule-source.js';
 import { migrateUserSchema } from './infrastructure/sqlite/migrate-user-schema.js';
 import { createCapacitorNotificationScheduler } from './infrastructure/notifications/capacitor-notification-scheduler.js';
+import type { CimaMedicinesPort } from './domain/cima/cima-medicines-port.js';
+import { createCimaRestMedicinesClient } from './infrastructure/cima/create-cima-rest-medicines-client.js';
 import type { AppRootProps } from './presentation/app/AppRoot.js';
 import { PRIVACY_PURPOSE_VERSION } from './application/consent/privacy-purpose.js';
 import { Capacitor } from '@capacitor/core';
@@ -59,6 +64,12 @@ export type AppPersistence = {
 const DB_OPEN_TIMEOUT_MS = 30_000;
 
 let persistenceOpenPromise: Promise<AppPersistence> | undefined;
+let cimaMedicinesClient: CimaMedicinesPort | undefined;
+
+function getCimaMedicinesClient(): CimaMedicinesPort {
+  cimaMedicinesClient ??= createCimaRestMedicinesClient();
+  return cimaMedicinesClient;
+}
 
 function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promise<T> {
   return new Promise((resolve, reject) => {
@@ -116,6 +127,8 @@ export function createAppRootProps(persistence: AppPersistence): AppRootProps {
   const ids = { next: () => crypto.randomUUID() };
 
   const productDeps = { products: persistence.products };
+  const cima = getCimaMedicinesClient();
+  const cimaDeps = { cima };
   const consentDeps = { consent: persistence.consent, clock };
   const intakeDeps = { consent: persistence.consent, intakes: persistence.intakes, schedules: persistence.intakeSchedules, clock };
   const scheduleDeps = {
@@ -169,6 +182,14 @@ export function createAppRootProps(persistence: AppPersistence): AppRootProps {
     onCorrectIntake: (input: IntakeChange) => runLocalWork(() => correctIntake(intakeDeps, input)),
     onRegisterProduct: (command) =>
       runLocalWork(() => registerProduct({ ...productDeps, consent: persistence.consent, ids }, command)),
+    onFindCimaMedicines: (command) => findCimaMedicines(cimaDeps, command),
+    onFindCimaMedicine: (command) => findCimaMedicine(cimaDeps, command),
+    onRegisterProductFromCima: (command) =>
+      runLocalWork(() =>
+        registerProductFromCima(
+          { ...productDeps, consent: persistence.consent, ids, cima },
+          command,
+        )),
     onEditProduct: (command) => reconcileAfter(() => editProduct(productDeps, command)),
     onDeactivateProduct: (command) => reconcileAfter(() => deactivateProductUseCase(productDeps, command)),
     onDeleteProduct: (command) => reconcileAfter(() => deleteProduct(productDeps, command)),
