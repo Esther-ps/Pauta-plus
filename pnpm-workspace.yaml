@@ -1,5 +1,8 @@
 packages:
   - .
 
+allowBuilds:
+  core-js: false
+
 overrides:
   tar: 8.0.2
