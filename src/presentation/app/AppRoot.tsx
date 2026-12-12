@@ -21,8 +21,9 @@ import type { IntakeSummary, SummaryPeriod } from '../../domain/intakes/intake-s
 import type { MedicationReport } from '../../domain/intakes/medication-report.js';
 import type { IntakeHistoryQuery } from '../../application/intakes/find-intake-history.js';
 import type { ProbeAction } from '../home/HomeScreen.js';
-import { HomeScreen } from '../home/HomeScreen.js';
 import { useAppScreenStore } from '../navigation/app-screen-store.js';
+import { AppShell } from '../shell/AppShell.js';
+import { AppHeader } from '../shell/AppHeader.js';
 import { PrivacyConsentScreen } from '../privacy/PrivacyConsentScreen.js';
 import { ProductsScreen } from '../products/ProductsScreen.js';
 import { VademecumScreen } from '../vademecum/VademecumScreen.js';
@@ -90,11 +91,11 @@ export type AppRootProps = ScheduleActions & {
 
 export function AppRoot(props: AppRootProps) {
   const screen = useAppScreenStore((state) => state.screen);
-  const openHome = useAppScreenStore((state) => state.openHome);
-  const openIntakes = useAppScreenStore((state) => state.openIntakes);
+  const openToday = useAppScreenStore((state) => state.openToday);
+  const openTab = useAppScreenStore((state) => state.openTab);
+  const activeTab = useAppScreenStore((state) => state.activeTab);
   const openPrivacy = useAppScreenStore((state) => state.openPrivacy);
-  const openProducts = useAppScreenStore((state) => state.openProducts);
-  const openVademecum = useAppScreenStore((state) => state.openVademecum);
+  const openMedication = useAppScreenStore((state) => state.openMedication);
   const openSchedules = useAppScreenStore((state) => state.openSchedules);
   const openSettings = useAppScreenStore((state) => state.openSettings);
   const openPrivacyInfo = useAppScreenStore((state) => state.openPrivacyInfo);
@@ -114,7 +115,7 @@ export function AppRoot(props: AppRootProps) {
       if (!active) return;
       if (status.ok && status.value.granted) {
         setHasCurrentConsent(true);
-        openIntakes();
+        openToday();
       } else {
         setHasCurrentConsent(false);
         openPrivacy();
@@ -122,7 +123,7 @@ export function AppRoot(props: AppRootProps) {
       setBootstrapped(true);
     })();
     return () => { active = false; };
-  }, [props.onFindConsentStatus, openIntakes, openPrivacy]);
+  }, [props.onFindConsentStatus, openToday, openPrivacy]);
 
   useEffect(() => {
     if (!bootstrapped) return;
@@ -161,14 +162,14 @@ export function AppRoot(props: AppRootProps) {
             setIntakeReminder({ occurrence: null, notice: 'La toma ya no está disponible. Revisa el panel de hoy.' });
           }
           setReminderDetail(null);
-          navigation.openIntakes();
+          navigation.openToday();
           return;
         }
         const navigation = useAppScreenStore.getState();
         if (!active || request !== latestOpen || navigation.screen === 'privacy') return;
         setReminderDetail(null);
         setIntakeReminder({ occurrence: null, notice: 'Este recordatorio ya no está disponible. Revisa el panel de hoy.' });
-        navigation.openIntakes();
+        navigation.openToday();
       })();
     }).catch(() => undefined);
 
@@ -221,13 +222,43 @@ export function AppRoot(props: AppRootProps) {
     );
   }
 
+  function withMainShell(page: ReactNode) {
+    return (
+      <AppShell activeTab={activeTab()} onSelectTab={openTab} header={<AppHeader compactLogo />}>
+        {page}
+      </AppShell>
+    );
+  }
+
+  const intakesProps =
+    props.onFindDailyIntakes && props.onFindIntakeHistory && props.onFindIntakeSummary && props.onRecordIntake && props.onCorrectIntake
+      ? {
+          onFindDaily: props.onFindDailyIntakes,
+          onFindHistory: props.onFindIntakeHistory,
+          onFindSummary: props.onFindIntakeSummary,
+          onRecord: props.onRecordIntake,
+          onCorrect: props.onCorrectIntake,
+          onFindProducts: props.onFindProducts,
+          onPostponeReminderOccurrence: props.onPostponeReminderOccurrence,
+          reminderPostponeAvailable: props.reminderPostponeAvailable ?? false,
+          reminder: intakeReminder,
+          foregroundVersion,
+          onBuildMedicationReport: props.onBuildMedicationReport,
+          onRenderMedicationReportPdf: props.onRenderMedicationReportPdf,
+          onDownloadMedicationReportPdf: props.onDownloadMedicationReportPdf,
+          onSaveMedicationReportPdf: props.onSaveMedicationReportPdf,
+          onShareMedicationReportPdf: props.onShareMedicationReportPdf,
+          medicationReportShareAvailable: props.medicationReportShareAvailable ?? false,
+        }
+      : null;
+
   if (screen === 'privacy') {
     return withReminderStatus(
       <PrivacyConsentScreen
         onGrantConsent={props.onGrantConsent}
         onConsentGranted={() => {
           setHasCurrentConsent(true);
-          openIntakes();
+          openToday();
         }}
         onOpenSettings={openSettings}
       />
@@ -248,61 +279,82 @@ export function AppRoot(props: AppRootProps) {
     onTryRestoreMedicineBoxPreview: props.onTryRestoreMedicineBoxPreview,
   };
 
-  if (screen === 'products') {
+  if (screen === 'medication') {
     return withReminderStatus(
-      <ProductsScreen
-        onBack={openHome}
-        onFindProducts={props.onFindProducts}
-        onRegisterProduct={props.onRegisterProduct}
-        onEditProduct={props.onEditProduct}
-        onDeactivateProduct={props.onDeactivateProduct}
-        onDeleteProduct={props.onDeleteProduct}
-        scan={scanSessionProps}
-        onOpenVademecumWithNregistro={openVademecumWithNregistro}
-      />
+      withMainShell(
+        <ProductsScreen
+          onOpenSchedules={openSchedules}
+          onFindProducts={props.onFindProducts}
+          onRegisterProduct={props.onRegisterProduct}
+          onEditProduct={props.onEditProduct}
+          onDeactivateProduct={props.onDeactivateProduct}
+          onDeleteProduct={props.onDeleteProduct}
+          scan={scanSessionProps}
+          onOpenVademecumWithNregistro={openVademecumWithNregistro}
+        />,
+      ),
     );
   }
 
   if (screen === 'vademecum') {
     return withReminderStatus(
-      <VademecumScreen
-        onBack={openHome}
-        onFindCimaMedicines={props.onFindCimaMedicines}
-        onFindCimaMedicine={props.onFindCimaMedicine}
-        onRegisterProductFromCima={props.onRegisterProductFromCima}
-        scan={scanSessionProps}
-        onOpenProductsWithDraft={openProductsWithDraft}
-      />
+      withMainShell(
+        <VademecumScreen
+          onFindCimaMedicines={props.onFindCimaMedicines}
+          onFindCimaMedicine={props.onFindCimaMedicine}
+          onRegisterProductFromCima={props.onRegisterProductFromCima}
+          scan={scanSessionProps}
+          onOpenProductsWithDraft={openProductsWithDraft}
+        />,
+      ),
     );
   }
 
   if (screen === 'schedules') {
     return withReminderStatus(
-      <SchedulesScreen
-        onBack={openHome}
-        onFindProducts={props.onFindProducts}
-        onFindSchedules={props.onFindSchedules}
-        onRegisterSchedule={props.onRegisterSchedule}
-        onEditSchedule={props.onEditSchedule}
-        onPauseSchedule={props.onPauseSchedule}
-        onResumeSchedule={props.onResumeSchedule}
-        onDeleteSchedule={props.onDeleteSchedule}
-      />
+      withMainShell(
+        <SchedulesScreen
+          onBack={openMedication}
+          onFindProducts={props.onFindProducts}
+          onFindSchedules={props.onFindSchedules}
+          onRegisterSchedule={props.onRegisterSchedule}
+          onEditSchedule={props.onEditSchedule}
+          onPauseSchedule={props.onPauseSchedule}
+          onResumeSchedule={props.onResumeSchedule}
+          onDeleteSchedule={props.onDeleteSchedule}
+        />,
+      ),
     );
   }
 
   if (screen === 'settings') {
     return withReminderStatus(
-      <SettingsScreen
-        onOpenPrivacyInfo={openPrivacyInfo}
-        onWithdrawConsent={props.onWithdrawConsent}
-        onWipeLocalData={props.onWipeLocalData}
-        onBack={hasCurrentConsent ? openHome : openPrivacy}
-        backToPrivacy={!hasCurrentConsent}
-        onConsentWithdrawn={returnToConsent}
-        onDataWiped={returnToConsent}
-        reminders={hasCurrentConsent ? { status: reminderStatus, onRequest: props.onRequestReminderPermission } : undefined}
-      />
+      hasCurrentConsent
+        ? withMainShell(
+            <SettingsScreen
+              onOpenPrivacyInfo={openPrivacyInfo}
+              onWithdrawConsent={props.onWithdrawConsent}
+              onWipeLocalData={props.onWipeLocalData}
+              onConsentWithdrawn={returnToConsent}
+              onDataWiped={returnToConsent}
+              reminders={{ status: reminderStatus, onRequest: props.onRequestReminderPermission }}
+              notificationProbe={{
+                onScheduleProbe: props.onScheduleProbe,
+                onCancelProbe: props.onCancelProbe,
+              }}
+            />,
+          )
+        : (
+          <SettingsScreen
+            onOpenPrivacyInfo={openPrivacyInfo}
+            onWithdrawConsent={props.onWithdrawConsent}
+            onWipeLocalData={props.onWipeLocalData}
+            onBack={openPrivacy}
+            backToPrivacy
+            onConsentWithdrawn={returnToConsent}
+            onDataWiped={returnToConsent}
+          />
+        ),
     );
   }
 
@@ -317,12 +369,12 @@ export function AppRoot(props: AppRootProps) {
                 <p className="text-lg font-semibold">{reminderDetail.productName}</p>
                 <p>Dosis registrada {reminderDetail.doseAmount} {reminderDetail.doseUnit}</p>
                 <p className="text-sm">La notificación no registra una toma. Revisa el panel diario y decide qué anotar.</p>
-                <button type="button" className="btn btn-primary w-full" onClick={() => { setReminderDetail(null); openIntakes(); }}>Abrir panel de hoy</button>
+                <button type="button" className="btn btn-primary w-full" onClick={() => { setReminderDetail(null); openToday(); }}>Abrir panel de hoy</button>
               </>
             ) : (
               <>
                 <p>Este recordatorio ya no está disponible. Puedes revisar el panel de hoy y decidir qué registrar.</p>
-                <button type="button" className="btn btn-primary w-full" onClick={() => openIntakes()}>Abrir panel de hoy</button>
+                <button type="button" className="btn btn-primary w-full" onClick={() => openToday()}>Abrir panel de hoy</button>
               </>
             )}
             <button
@@ -330,10 +382,10 @@ export function AppRoot(props: AppRootProps) {
               className="btn btn-ghost w-full"
               onClick={() => {
                 setReminderDetail(null);
-                openHome();
+                openToday();
               }}
             >
-              Volver al inicio
+              Ir a Hoy
             </button>
           </div>
         </article>
@@ -341,37 +393,21 @@ export function AppRoot(props: AppRootProps) {
     );
   }
 
-  if (screen === 'intakes' && props.onFindDailyIntakes && props.onFindIntakeHistory && props.onFindIntakeSummary && props.onRecordIntake && props.onCorrectIntake) {
-    return withReminderStatus(<IntakesScreen
-      onBack={() => { setIntakeReminder(null); openHome(); }}
-      onFindDaily={props.onFindDailyIntakes}
-      onFindHistory={props.onFindIntakeHistory}
-      onFindSummary={props.onFindIntakeSummary}
-      onRecord={props.onRecordIntake}
-      onCorrect={props.onCorrectIntake}
-      onFindProducts={props.onFindProducts}
-      onPostponeReminderOccurrence={props.onPostponeReminderOccurrence}
-      reminderPostponeAvailable={props.reminderPostponeAvailable ?? false}
-      reminder={intakeReminder}
-      foregroundVersion={foregroundVersion}
-      onBuildMedicationReport={props.onBuildMedicationReport}
-      onRenderMedicationReportPdf={props.onRenderMedicationReportPdf}
-      onDownloadMedicationReportPdf={props.onDownloadMedicationReportPdf}
-      onSaveMedicationReportPdf={props.onSaveMedicationReportPdf}
-      onShareMedicationReportPdf={props.onShareMedicationReportPdf}
-      medicationReportShareAvailable={props.medicationReportShareAvailable ?? false}
-    />);
+  if (screen === 'today' && intakesProps) {
+    return withReminderStatus(withMainShell(<IntakesScreen {...intakesProps} panel="today" />));
+  }
+
+  if (screen === 'history' && intakesProps) {
+    return withReminderStatus(withMainShell(<IntakesScreen {...intakesProps} panel="history" />));
   }
 
   return withReminderStatus(
-    <HomeScreen
-      onScheduleProbe={props.onScheduleProbe}
-      onCancelProbe={props.onCancelProbe}
-      onOpenIntakes={openIntakes}
-      onOpenProducts={openProducts}
-      onOpenVademecum={openVademecum}
-      onOpenSchedules={openSchedules}
-      onOpenSettings={openSettings}
-    />
+    withMainShell(
+      intakesProps ? <IntakesScreen {...intakesProps} panel="today" /> : (
+        <main className="min-h-dvh bg-base-200 p-6">
+          <p className="text-base-content/80">No se pudo cargar el panel.</p>
+        </main>
+      ),
+    ),
   );
 }

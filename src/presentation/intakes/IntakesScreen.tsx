@@ -25,8 +25,11 @@ import {
 
 type Change = IntakeOccurrenceKey & { status: 'taken' | 'skipped' | 'pending'; actualAt?: string | null };
 export type IntakeReminderView = Readonly<{ occurrence: IntakeOccurrenceKey | null; notice: string }>;
+export type IntakePanel = 'today' | 'history' | 'all';
+
 export type IntakesScreenProps = {
-  onBack: () => void;
+  onBack?: () => void;
+  panel?: IntakePanel;
   onFindDaily: (date?: string) => Promise<Result<DailyIntakeRow[]>>;
   onFindHistory: (query: IntakeHistoryQuery) => Promise<Result<Intake[]>>;
   onFindSummary: (date: string, period: SummaryPeriod) => Promise<Result<IntakeSummary>>;
@@ -54,6 +57,19 @@ function statusLabel(item: Intake, now: Date): string {
   if (item.status === 'taken') return 'Realizada';
   if (item.status === 'skipped') return 'Omitida';
   return new Date(item.plannedAt) <= now ? 'Sin registrar' : 'Pendiente';
+}
+
+function statusBadgeClass(item: Intake, now: Date): string {
+  if (item.status === 'taken') return 'badge-success';
+  if (item.status === 'skipped') return 'badge-warning';
+  if (item.status === 'pending' && new Date(item.plannedAt) <= now) return 'badge-error';
+  return 'badge-ghost';
+}
+
+function formatHeadingDate(isoDay: string): string {
+  const date = new Date(`${isoDay}T12:00:00`);
+  if (Number.isNaN(date.getTime())) return isoDay;
+  return new Intl.DateTimeFormat('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }).format(date);
 }
 export function intakePanelErrorMessage(code: string): string {
   if (code === 'consent.required') return 'El consentimiento de privacidad no está activo. Consulta Privacidad antes de usar el panel.';
@@ -213,7 +229,9 @@ export function PendingIntakePostponeActions({
 }
 
 export function IntakesScreen({
-  onBack, onFindDaily, onFindHistory, onFindSummary, onRecord, onCorrect, onFindProducts,
+  onBack,
+  panel = 'all',
+  onFindDaily, onFindHistory, onFindSummary, onRecord, onCorrect, onFindProducts,
   onBuildMedicationReport, onRenderMedicationReportPdf, onDownloadMedicationReportPdf,
   onSaveMedicationReportPdf, onShareMedicationReportPdf, medicationReportShareAvailable = false,
   onPostponeReminderOccurrence, reminderPostponeAvailable = false,
@@ -355,6 +373,9 @@ export function IntakesScreen({
   const completedDaily = visibleDaily.filter((item) => item.status === 'taken').length;
   const visibleSummaries = loadedDay === day ? summaries : {};
   const visibleError = error || (loadedDay === day ? dayError : '') || historyError;
+  const showToday = panel === 'all' || panel === 'today';
+  const showHistory = panel === 'all' || panel === 'history';
+  const showDaySummaries = panel === 'all' || panel === 'today' || panel === 'history';
 
   function summaryCard(label: string, summary?: IntakeSummary) {
     const percent = summary?.completionPercent ?? 0;
@@ -379,7 +400,7 @@ export function IntakesScreen({
       <div className="card-body gap-2 p-4">
         <div className="flex items-start justify-between gap-3"><div><h3 className="font-semibold">{item.productName}</h3><p>{item.doseAmount} {item.doseUnit}</p></div>
           <time className="font-semibold" dateTime={item.plannedAt}>{item.plannedTime}</time></div>
-        <div className="flex flex-wrap items-center gap-2"><span className="badge badge-outline">{label}</span><span className="text-sm">Prevista: {item.plannedDate} · {item.plannedTime}</span>{focused ? <span className="font-semibold text-primary">Ocurrencia del recordatorio</span> : null}</div>
+        <div className="flex flex-wrap items-center gap-2"><span className={`badge ${statusBadgeClass(item, now)}`}>{label}</span><span className="text-sm">Prevista: {item.plannedDate} · {item.plannedTime}</span>{focused ? <span className="font-semibold text-primary">Ocurrencia del recordatorio</span> : null}</div>
         {postponedUntil ? <PostponedReminderNotice postponedUntil={postponedUntil} /> : null}
         {item.status === 'taken' && item.actualAt ? <p className="text-sm font-medium">Realizada: <time dateTime={item.actualAt}>{actualTimeLabel(item.actualAt)}</time></p> : null}
         {allowActions && isPending ? <div className="flex flex-wrap gap-2 pt-1">
@@ -415,9 +436,26 @@ export function IntakesScreen({
         </form> : null}
       </div></li>;
   }
-  return <main className="min-h-dvh bg-base-200 p-4 pb-8"><div className="mx-auto w-full max-w-2xl space-y-5">
-    <header className="flex items-center justify-between gap-2"><div><h1 className="text-2xl font-bold text-primary">Panel diario</h1><p className="text-sm">Tú decides cuándo registrar cada toma.</p></div>
-      <button type="button" className="btn btn-ghost btn-sm" onClick={onBack}>Inicio</button></header>
+  const pageTitle = panel === 'history' ? 'Historial y estadísticas' : 'Hoy';
+  const pageSubtitle =
+    panel === 'history'
+      ? 'Consulta registros, resumen y exportación PDF.'
+      : 'Tú decides cuándo registrar cada toma.';
+
+  return <main className="min-h-dvh bg-base-200 p-4 pb-4"><div className="mx-auto w-full max-w-2xl space-y-5">
+    <header className="flex items-start justify-between gap-2">
+      <div className="space-y-1">
+        <h1 className="text-2xl font-bold text-primary">{pageTitle}</h1>
+        <p className="text-sm text-base-content/80">{pageSubtitle}</p>
+        {showToday ? (
+          <p className="text-lg font-semibold capitalize text-base-content">{formatHeadingDate(day)}</p>
+        ) : null}
+      </div>
+      {onBack ? (
+        <button type="button" className="btn btn-ghost btn-sm" onClick={onBack}>Inicio</button>
+      ) : null}
+    </header>
+    {showToday ? (
     <section className="space-y-3" aria-labelledby="daily-title"><div className="flex items-end justify-between gap-3"><h2 id="daily-title" className="text-xl font-semibold">Tomas del día</h2>
       <label className="form-control"><span className="label-text">Fecha</span><input aria-label="Fecha del panel" type="date" className="input input-bordered input-sm" value={day} onChange={(event) => {
         const date = event.target.value;
@@ -431,8 +469,12 @@ export function IntakesScreen({
         <ul className="space-y-3">{visibleDaily.map((item) => intakeCard(item, true, 'daily'))}</ul>
       </> : <p className="rounded-box border border-base-300 bg-base-100 p-4">No hay tomas planificadas para este día.</p>}
     </section>
+    ) : null}
+    {showDaySummaries ? (
     <section className="space-y-3" aria-labelledby="summary-title"><h2 id="summary-title" className="text-xl font-semibold">Resumen visual</h2>
       <div className="grid gap-3 sm:grid-cols-3">{summaryCard('Día', visibleSummaries.day)}{summaryCard('Semana', visibleSummaries.week)}{summaryCard('Mes', visibleSummaries.month)}</div></section>
+    ) : null}
+    {showHistory ? (
     <section className="space-y-3" aria-labelledby="history-title"><h2 id="history-title" className="text-xl font-semibold">Historial</h2>
       <div className="card border border-base-300 bg-base-100"><div className="card-body grid gap-3 p-4 sm:grid-cols-2">
         <label className="form-control"><span className="label-text">Desde</span><input type="date" className="input input-bordered" value={fromDate} onChange={(e) => setFromDate(e.target.value)} /></label>
@@ -448,6 +490,7 @@ export function IntakesScreen({
       </div></div>
       <ul className="space-y-3">{history.map((item) => intakeCard(item, true, 'history'))}</ul>{history.length === 0 ? <p className="text-sm">Sin resultados para esos filtros.</p> : null}
     </section>
+    ) : null}
     {reportPreview ? (
       <MedicationReportPreviewModal
         report={reportPreview}

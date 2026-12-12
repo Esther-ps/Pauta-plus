@@ -46,7 +46,7 @@ import { VademecumDetailPanel } from './VademecumDetailPanel.js';
 import { VademecumSearchFeedback } from './VademecumSearchFeedback.js';
 
 export type VademecumScreenProps = {
-  onBack: () => void;
+  onBack?: () => void;
   onFindCimaMedicines: (command: FindCimaMedicinesCommand) => Promise<Result<CimaMedicineSummaryPage>>;
   onFindCimaMedicine: (command: FindCimaMedicineCommand) => Promise<Result<CimaMedicineDetail>>;
   onRegisterProductFromCima: (command: RegisterProductFromCimaCommand) => Promise<Result<ProductView>>;
@@ -243,9 +243,11 @@ export function VademecumScreen({
           <h1 id="vademecum-title" className="text-2xl font-bold text-primary">
             {VADEMECUM_TITLE}
           </h1>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={onBack}>
-            {BACK_HOME_LABEL}
-          </button>
+          {onBack ? (
+            <button type="button" className="btn btn-ghost btn-sm" onClick={onBack}>
+              {BACK_HOME_LABEL}
+            </button>
+          ) : null}
         </header>
 
         <p className="text-sm text-base-content/80">{OFFLINE_NOTICE}</p>

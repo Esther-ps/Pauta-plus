@@ -2,6 +2,8 @@ import { useState } from 'react';
 import type { Result } from '../../application/result.js';
 import type { ConsentStatusView } from '../../application/consent/consent-view.js';
 import type { ReminderStatus } from '../../application/notifications/reconcile-schedule-reminders.js';
+import type { ProbeAction } from '../home/HomeScreen.js';
+import { NotificationProbePanel } from './NotificationProbePanel.js';
 import {
   BACK_HOME_LABEL,
   OPEN_PRIVACY_INFO_LABEL,
@@ -17,13 +19,17 @@ export type SettingsScreenProps = {
   onOpenPrivacyInfo: () => void;
   onWithdrawConsent: () => Promise<Result<ConsentStatusView>>;
   onWipeLocalData: () => Promise<Result<null>>;
-  onBack: () => void;
+  onBack?: () => void;
   backToPrivacy?: boolean;
   onConsentWithdrawn: () => void;
   onDataWiped: () => void;
   reminders?: {
     status: Result<ReminderStatus> | null;
     onRequest: () => Promise<void>;
+  };
+  notificationProbe?: {
+    onScheduleProbe: ProbeAction;
+    onCancelProbe: ProbeAction;
   };
 };
 
@@ -36,6 +42,7 @@ export function SettingsScreen({
   onConsentWithdrawn,
   onDataWiped,
   reminders,
+  notificationProbe,
 }: SettingsScreenProps) {
   const [requestingPermission, setRequestingPermission] = useState(false);
   const reminderStatus = reminders?.status?.ok ? reminders.status.value : null;
@@ -141,9 +148,18 @@ export function SettingsScreen({
             </button>
           </section>
 
-          <button type="button" className="btn btn-ghost w-full" onClick={onBack}>
-            {backToPrivacy ? 'Volver a Privacidad' : BACK_HOME_LABEL}
-          </button>
+          {notificationProbe ? (
+            <NotificationProbePanel
+              onScheduleProbe={notificationProbe.onScheduleProbe}
+              onCancelProbe={notificationProbe.onCancelProbe}
+            />
+          ) : null}
+
+          {onBack ? (
+            <button type="button" className="btn btn-ghost w-full" onClick={onBack}>
+              {backToPrivacy ? 'Volver a Privacidad' : BACK_HOME_LABEL}
+            </button>
+          ) : null}
         </div>
       </article>
     </main>
