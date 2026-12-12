@@ -1,6 +1,9 @@
 import type { ConsentRecord } from '../../domain/consent/consent-record.js';
 import type { ConsentRepository } from '../../domain/consent/consent-repository.js';
 import type { LocalDataWiper } from '../../domain/local-data/local-data-wiper.js';
+import type { IntakeOccurrenceKey } from '../../domain/intakes/intake.js';
+import type { ReminderPostponement } from '../../domain/notifications/reminder-postponement.js';
+import type { ReminderPostponementRepository } from '../../domain/notifications/reminder-postponement-repository.js';
 import type { Product } from '../../domain/products/product.js';
 import type { ProductRepository } from '../../domain/products/product-repository.js';
 
@@ -59,6 +62,40 @@ export function createFakeWiper(
     async wipeAll() {
       this.wiped = true;
       onWipe?.();
+    },
+  };
+}
+
+export function createFakePostponementRepository(
+  initial: ReminderPostponement[] = [],
+): ReminderPostponementRepository & { items: ReminderPostponement[] } {
+  const items = [...initial];
+  const keyOf = (occurrence: IntakeOccurrenceKey) =>
+    `${occurrence.scheduleId}/${occurrence.plannedDate}/${occurrence.plannedTime}`;
+
+  return {
+    items,
+    async findAll() {
+      return [...items];
+    },
+    async findAllActive(now) {
+      const threshold = now.toISOString();
+      return items.filter((item) => item.postponedUntil > threshold);
+    },
+    async findByOccurrence(occurrence) {
+      return items.find((item) => keyOf(item) === keyOf(occurrence)) ?? null;
+    },
+    async save(postponement) {
+      const index = items.findIndex((item) => keyOf(item) === keyOf(postponement));
+      if (index >= 0) items[index] = postponement;
+      else items.push(postponement);
+    },
+    async deleteByOccurrence(occurrence) {
+      const index = items.findIndex((item) => keyOf(item) === keyOf(occurrence));
+      if (index >= 0) items.splice(index, 1);
+    },
+    async deleteAll() {
+      items.length = 0;
     },
   };
 }

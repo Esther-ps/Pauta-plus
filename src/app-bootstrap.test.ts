@@ -1,7 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createAppRootProps } from './app-bootstrap.js';
 import { PRIVACY_PURPOSE_VERSION } from './application/consent/privacy-purpose.js';
-import { createFakeConsentRepository, createFakeProductRepository, createFakeWiper, grantedConsent } from './application/products/test-fakes.js';
+import {
+  createFakeConsentRepository,
+  createFakePostponementRepository,
+  createFakeProductRepository,
+  createFakeWiper,
+  grantedConsent,
+} from './application/products/test-fakes.js';
 import type { ScheduleReminder, ScheduleReminderScheduler } from './domain/notifications/notification-scheduler.js';
 import type { Product } from './domain/products/product.js';
 import type { Schedule, ScheduleFieldInput } from './domain/schedules/schedule.js';
@@ -43,6 +49,7 @@ function setup() {
     products.items.length = 0;
   });
   const reminders = new Map<string, ScheduleReminder>();
+  const postponed = new Map<string, { scheduleId: string; plannedDate: string; plannedTime: string; postponedUntil: string }>();
   const notifications = {
     platform: () => 'android',
     requestPermission: async () => 'granted',
@@ -56,10 +63,20 @@ function setup() {
       reminders.set(`${reminder.scheduleId}/${reminder.time}`, reminder);
     }),
     cancelScheduleReminder: async (reminder) => { reminders.delete(`${reminder.scheduleId}/${reminder.time}`); },
+    listPostponedReminders: async () => [...postponed.values()],
+    schedulePostponedReminder: async (reminder) => {
+      postponed.set(`${reminder.scheduleId}/${reminder.plannedDate}/${reminder.plannedTime}`, reminder);
+    },
+    cancelPostponedReminder: async (key) => {
+      postponed.delete(`${key.scheduleId}/${key.plannedDate}/${key.plannedTime}`);
+    },
     listenForReminderOpen: async () => async () => undefined,
   } satisfies ScheduleReminderScheduler;
   nativeScheduler = notifications;
-  const app = createAppRootProps({ products, schedules, consent, intakes, intakeSchedules, wiper, close: async () => undefined });
+  const postponements = createFakePostponementRepository();
+  const app = createAppRootProps({
+    products, schedules, consent, intakes, intakeSchedules, postponements, wiper, close: async () => undefined,
+  });
 
   async function register() {
     const result = await app.onRegisterSchedule(fields);
@@ -67,7 +84,7 @@ function setup() {
     return result.value.id;
   }
 
-  return { app, register, reminders, notifications, consent };
+  return { app, register, reminders, postponed, notifications, consent };
 }
 
 describe('mutaciones y recordatorios de pauta+', () => {
@@ -142,5 +159,17 @@ describe('mutaciones y recordatorios de pauta+', () => {
     expect(results.filter((result) => result !== undefined).every((result) => result.ok)).toBe(true);
     expect([...reminders.keys()]).toEqual([`${id}/10:00`]);
     expect(notifications.scheduleReminder).toHaveBeenCalledTimes(4);
+  });
+
+  it('no reconcilia cuando el registro de toma falla', async () => {
+    const { app, notifications } = setup();
+    notifications.scheduleReminder.mockClear();
+    expect(await app.onRecordIntake({
+      scheduleId: 'missing-schedule',
+      plannedDate: '2026-01-01',
+      plannedTime: '09:00',
+      status: 'taken',
+    })).toMatchObject({ ok: false });
+    expect(notifications.scheduleReminder).not.toHaveBeenCalled();
   });
 });

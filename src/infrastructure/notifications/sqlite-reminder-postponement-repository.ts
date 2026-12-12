@@ -21,6 +21,11 @@ function mapRow(row: PostponementRow): ReminderPostponement {
 
 export function createSqliteReminderPostponementRepository(executor: SqliteExecutor): ReminderPostponementRepository {
   return {
+    async findAll() {
+      return (await executor.query<PostponementRow>(
+        'SELECT schedule_id, planned_date, planned_time, postponed_until FROM reminder_postponements;',
+      )).map(mapRow);
+    },
     async findAllActive(now) {
       const instant = now.toISOString();
       return (await executor.query<PostponementRow>(

@@ -1,0 +1,143 @@
+import { describe, expect, it, vi } from 'vitest';
+import type { Intake } from '../../domain/intakes/intake.js';
+import type { PostponedScheduleReminder, ScheduleReminderScheduler } from '../../domain/notifications/notification-scheduler.js';
+import type { Product } from '../../domain/products/product.js';
+import type { Schedule } from '../../domain/schedules/schedule.js';
+import type { ScheduleRepository } from '../../domain/schedules/schedule-repository.js';
+import { PRIVACY_PURPOSE_VERSION } from '../consent/privacy-purpose.js';
+import {
+  createFakeConsentRepository,
+  createFakePostponementRepository,
+  createFakeProductRepository,
+  grantedConsent,
+} from '../products/test-fakes.js';
+import { postponeReminderOccurrence } from './postpone-reminder-occurrence.js';
+
+const product: Product = {
+  id: 'product-demo',
+  name: 'Producto ficticio',
+  productType: 'medication',
+  presentation: 'Ficticia',
+  concentration: null,
+  notes: null,
+  cimaNregistro: null,
+  active: true,
+};
+const schedule: Schedule = {
+  id: 'schedule-demo',
+  productId: product.id,
+  doseAmount: '1',
+  doseUnit: 'unidad',
+  times: ['08:00'],
+  frequency: 'daily',
+  weekdays: [],
+  startDate: '2026-03-01',
+  endDate: null,
+  status: 'active',
+};
+
+function setup(platform: 'android' | 'web' = 'android') {
+  const postponements = createFakePostponementRepository();
+  const postponedInventory = new Map<string, PostponedScheduleReminder>();
+  const intakeRows = new Map<string, Intake>();
+  const keyOf = (occurrence: { scheduleId: string; plannedDate: string; plannedTime: string }) =>
+    `${occurrence.scheduleId}/${occurrence.plannedDate}/${occurrence.plannedTime}`;
+  const schedules: ScheduleRepository = {
+    async findAll() { return [schedule]; },
+    async findById(id) { return id === schedule.id ? schedule : null; },
+    async save() {},
+    async deleteById() {},
+  };
+  const notifications = {
+    platform: () => platform,
+    requestPermission: async () => 'granted' as const,
+    checkPermission: async () => 'granted' as const,
+    checkExactPermission: async () => 'granted' as const,
+    schedule: async () => undefined,
+    pendingIds: async () => [],
+    cancel: async () => undefined,
+    listScheduleReminders: async () => [],
+    scheduleReminder: vi.fn<ScheduleReminderScheduler['scheduleReminder']>(async () => undefined),
+    cancelScheduleReminder: async () => undefined,
+    listPostponedReminders: async () => [...postponedInventory.values()],
+    schedulePostponedReminder: vi.fn<ScheduleReminderScheduler['schedulePostponedReminder']>(async (reminder) => {
+      postponedInventory.set(keyOf(reminder), reminder);
+    }),
+    cancelPostponedReminder: async (key) => { postponedInventory.delete(keyOf(key)); },
+    listenForReminderOpen: async () => async () => undefined,
+  } satisfies ScheduleReminderScheduler;
+  const deps = {
+    consent: createFakeConsentRepository(grantedConsent(PRIVACY_PURPOSE_VERSION)),
+    products: createFakeProductRepository([product]),
+    schedules,
+    intakes: {
+      async findByKey(key) { return intakeRows.get(keyOf(key)) ?? null; },
+      async findReminderKey() { return null; },
+      async findByDate() { return []; },
+      async findHistory() { return []; },
+      async save() {},
+      async saveMany() {},
+      async deleteByKey(key) { intakeRows.delete(keyOf(key)); },
+    },
+    postponements,
+    notifications,
+    clock: () => new Date('2026-03-02T08:00:00.000Z'),
+  };
+  return { deps, postponements, postponedInventory, intakeRows };
+}
+
+describe('postpone reminder occurrence', () => {
+  it('reemplaza el aplazamiento y programa el aviso aplazado', async () => {
+    const { deps, postponements, postponedInventory, intakeRows } = setup();
+    const occurrence = {
+      scheduleId: schedule.id,
+      plannedDate: '2026-03-02',
+      plannedTime: '08:00',
+      plannedAt: '2026-03-02T08:00:00.000Z',
+      actualAt: null,
+      status: 'pending' as const,
+      productId: product.id,
+      productName: product.name,
+      doseAmount: schedule.doseAmount,
+      doseUnit: schedule.doseUnit,
+    };
+    intakeRows.set(`${occurrence.scheduleId}/${occurrence.plannedDate}/${occurrence.plannedTime}`, occurrence);
+
+    const first = await postponeReminderOccurrence(deps, { ...occurrence, intervalMinutes: 5 });
+    const second = await postponeReminderOccurrence(deps, { ...occurrence, intervalMinutes: 15 });
+
+    expect(first).toMatchObject({ ok: true, value: { postponedUntil: '2026-03-02T08:05:00.000Z' } });
+    expect(second).toMatchObject({ ok: true, value: { postponedUntil: '2026-03-02T08:15:00.000Z' } });
+    expect(postponements.items).toHaveLength(1);
+    expect([...postponedInventory.values()]).toEqual([
+      expect.objectContaining({ postponedUntil: '2026-03-02T08:15:00.000Z' }),
+    ]);
+  });
+
+  it('rechaza intervalos inválidos, tomas no pendientes y plataformas no Android', async () => {
+    const { deps, intakeRows } = setup();
+    const key = { scheduleId: schedule.id, plannedDate: '2026-03-02', plannedTime: '08:00' };
+    intakeRows.set(`${key.scheduleId}/${key.plannedDate}/${key.plannedTime}`, {
+      ...key,
+      plannedAt: '2026-03-02T08:00:00.000Z',
+      actualAt: '2026-03-02T08:10:00.000Z',
+      status: 'taken',
+      productId: product.id,
+      productName: product.name,
+      doseAmount: schedule.doseAmount,
+      doseUnit: schedule.doseUnit,
+    });
+
+    expect(await postponeReminderOccurrence(deps, { ...key, intervalMinutes: 7 })).toMatchObject({
+      code: 'reminder.postpone_interval_invalid',
+    });
+    expect(await postponeReminderOccurrence(deps, { ...key, intervalMinutes: 10 })).toMatchObject({
+      code: 'reminder.postpone_not_allowed',
+    });
+
+    const web = setup('web');
+    expect(await postponeReminderOccurrence(web.deps, { ...key, intervalMinutes: 10 })).toMatchObject({
+      code: 'notification.unavailable',
+    });
+  });
+});

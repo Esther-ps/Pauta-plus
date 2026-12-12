@@ -2,6 +2,7 @@ import type { ConsentRepository } from '../../domain/consent/consent-repository.
 import type { ConsentRecord } from '../../domain/consent/consent-record.js';
 import { consentRequired } from '../../domain/errors/catalog.js';
 import type { IntakeRepository, IntakeScheduleSource } from '../../domain/intakes/intake-repository.js';
+import type { ReminderPostponementRepository } from '../../domain/notifications/reminder-postponement-repository.js';
 import { technicalUnexpected, type Result } from '../result.js';
 import { hasCurrentPrivacyConsent } from '../consent/privacy-purpose.js';
 
@@ -9,6 +10,7 @@ export type IntakeDeps = {
   consent: ConsentRepository;
   intakes: IntakeRepository;
   schedules: IntakeScheduleSource;
+  postponements?: ReminderPostponementRepository;
   clock: () => Date;
 };
 

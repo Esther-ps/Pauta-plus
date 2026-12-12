@@ -1,5 +1,7 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
+import type { IntakeOccurrenceKey } from '../../domain/intakes/intake.js';
+import type { PostponedScheduleReminder } from '../../domain/notifications/notification-scheduler.js';
 import type { CapacitorHostPlatform } from './capacitor-host-platform.js';
 
 type AndroidReminderSlot = { scheduleId: string; time: string };
@@ -98,6 +100,18 @@ export async function cancelAndroidReminder(slot: AndroidReminderSlot): Promise<
   if (readCapacitorPlatform() === 'android') {
     await androidReminders.cancelReminder(slot);
   }
+}
+
+export async function listPostponedAndroidReminders(): Promise<readonly PostponedScheduleReminder[]> {
+  return [];
+}
+
+export async function schedulePostponedAndroidReminder(_reminder: PostponedScheduleReminder): Promise<void> {
+  // Native one-shot alarms for postponed occurrences are armed in TASK-04.
+}
+
+export async function cancelPostponedAndroidReminder(_key: IntakeOccurrenceKey): Promise<void> {
+  // Native cancellation is wired in TASK-04.
 }
 
 export type OpenedScheduleReminder = { token?: string };
