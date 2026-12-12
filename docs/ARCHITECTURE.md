@@ -8,8 +8,8 @@ Estas rutas son la referencia válida para ubicar archivos. El stack del cliente
 
 | Estado | Ámbito |
 | --- | --- |
-| **Implementado** | Capas bajo `src/`; SQLite/SQL.js; CIMA REST; ML Kit en Android; recordatorios de pauta con aplazamiento por ocurrencia (SQLite `reminder_postponements`, reconciliación, acciones nativas 5/10/15/30 min); consentimiento `privacy-v2`; reconocimiento de envase con revisión humana y enlace opcional a CIMA. |
-| **Pendiente** | Exportación de datos; pulido visual; cliente iOS; certificación en dispositivo físico. |
+| **Implementado** | Capas bajo `src/`; SQLite/SQL.js; CIMA REST; ML Kit en Android; recordatorios de pauta con aplazamiento por ocurrencia (SQLite `reminder_postponements`, reconciliación, acciones nativas 5/10/15/30 min); consentimiento `privacy-v2`; reconocimiento de envase con revisión humana y enlace opcional a CIMA; **exportación local de informe PDF** del historial (jsPDF en cliente, entrega web/Android con Capacitor). |
+| **Pendiente** | Pulido visual; cliente iOS; certificación en dispositivo físico. |
 | **Descartado en esta fase** | Backend/sincronización; diario de síntomas y registro de efectos secundarios. |
 
 Carta funcional para usuarios y tabla resumida: [README.md](../README.md#estado-en-esta-entrega-revisión-intermedia).
@@ -31,6 +31,8 @@ Carta funcional para usuarios y tabla resumida: [README.md](../README.md#estado-
 | Reconocimiento de texto | `com.google.mlkit:text-recognition` 16.0.1 | Modelo latino empaquetado en el APK; solo Android |
 | Tests | Vitest | Unitarios y de aplicación/dominio; UI en navegador en desarrollo |
 | Información farmacológica | API CIMA-AEMPS | Vademécum y búsqueda desde el envase; red solo durante esa consulta |
+| Informes PDF | `jspdf` + `jspdf-autotable` | Generación A4 en cliente; sin servidor ni telemetría del contenido |
+| Ficheros y compartir (Android) | `@capacitor/filesystem`, `@capacitor/share` | Escribir el PDF en caché y abrir el selector del sistema; navegador: descarga con `Blob` |
 
 **Sustituciones respecto a planes anteriores:** Electron (descartado) → Capacitor; Ionic React → **Tailwind CSS + daisyUI** (stack de diseño del bootcamp, menor curva de aprendizaje).
 
@@ -66,7 +68,7 @@ Carta funcional para usuarios y tabla resumida: [README.md](../README.md#estado-
 | Presentación | `src/presentation/**` | Páginas React, rutas, formularios, componentes daisyUI, stores Zustand de UI |
 | Aplicación | `src/application/**` | Casos de uso |
 | Dominio | `src/domain/**` | Entidades, reglas, puertos |
-| Infraestructura | `src/infrastructure/**` | SQLite, CIMA, adaptador de avisos locales y adaptador de imagen del envase |
+| Infraestructura | `src/infrastructure/**` | SQLite, CIMA, adaptador de avisos locales, adaptador de imagen del envase y renderer PDF (`src/infrastructure/reports/`) |
 | Shared | `src/shared/**` | Utilidades sin negocio |
 | Platform | `src/platform/**` | Envoltorios finos sobre APIs Capacitor |
 | Raíz de composición | `src/main.tsx` | Montaje React, proveedores, import de estilos globales Tailwind |
@@ -77,7 +79,7 @@ Carta funcional para usuarios y tabla resumida: [README.md](../README.md#estado-
 
 ## Módulos
 
-Organización solo por capa. La gestión de pautas reúne el modelo y el puerto de repositorio en `src/domain/schedules/`, los casos de uso en `src/application/schedules/`, el repositorio SQLite en `src/infrastructure/schedules/` y las pantallas en `src/presentation/schedules/`. La lectura del envase sigue el mismo corte: `src/domain/scan/`, `src/application/scan/`, `src/infrastructure/scan/`, `src/platform/scan/` y `src/presentation/scan/`. `src/app-bootstrap.ts` conecta los casos de uso con los repositorios de consentimiento, productos y pautas, el cliente CIMA, el adaptador de imagen del envase y el vademécum en presentación.
+Organización solo por capa. La gestión de pautas reúne el modelo y el puerto de repositorio en `src/domain/schedules/`, los casos de uso en `src/application/schedules/`, el repositorio SQLite en `src/infrastructure/schedules/` y las pantallas en `src/presentation/schedules/`. La lectura del envase sigue el mismo corte: `src/domain/scan/`, `src/application/scan/`, `src/infrastructure/scan/`, `src/platform/scan/` y `src/presentation/scan/`. El informe PDF del historial usa `src/domain/intakes/` y `src/domain/reports/` (modelo y puertos de render y entrega), `src/application/intakes/` (`buildMedicationReport`, `renderMedicationReportPdf`), `src/infrastructure/reports/` (renderer jsPDF), `src/platform/reports/` (descarga web y guardar o compartir en Android) y `src/presentation/intakes/` (`IntakesScreen`). `src/app-bootstrap.ts` conecta los casos de uso con los repositorios de consentimiento, productos y pautas, el cliente CIMA, el adaptador de imagen del envase, el renderer y la entrega del informe, y el vademécum en presentación.
 
 ## Integración CIMA-AEMPS
 
@@ -112,6 +114,16 @@ En Android, el catálogo y el vademécum leen el texto de la caja en el disposit
 - **Nativo:** `MedicineBoxRecognizerPlugin` en `android/app/src/main/java/plus/pauta/app/`, registrado en `MainActivity`. La dependencia es `com.google.mlkit:text-recognition` 16.0.1, modelo latino empaquetado en el APK, sin descarga de Play Services.
 
 La imagen sirve para el reconocimiento y se borra al reconocer, al repetir, al cancelar o al salir. No queda en SQLite ni sale hacia CIMA. Las fronteras entre capas se comprueban con `pnpm run check:boundaries`.
+
+## Exportación de informe PDF
+
+Desde **Historial**, con consentimiento activo `privacy-v2` y el mismo intervalo (y producto opcional) del filtro, la persona puede generar un **informe de medicación y suplementación** en PDF. La montura del informe reutiliza historial y resumen del panel; la generación es **local**, no modifica SQLite ni los avisos, y no se presenta como cumplimiento del derecho de **portabilidad** del RGPD ni como envío a profesionales sanitarios.
+
+- **Dominio** (`src/domain/intakes/medication-report.ts`, `src/domain/reports/`): modelo `MedicationReport`, validación del intervalo y puertos `MedicationReportRenderer` y `MedicationReportDelivery`.
+- **Aplicación** (`src/application/intakes/`): `buildMedicationReport` y `renderMedicationReportPdf`; mismos criterios de consentimiento y fechas que el historial.
+- **Infraestructura** (`src/infrastructure/reports/jspdf-medication-report-renderer.ts`): jsPDF y AutoTable; A4 vertical, tablas multipágina y tipografía compatible con caracteres del español cuando haga falta.
+- **Platform** (`src/platform/reports/medication-report-delivery.ts`): en navegador, descarga del PDF; en Android, `@capacitor/filesystem` y `@capacitor/share` tras confirmar que el archivo contiene información sanitaria.
+- **Presentación** (`src/presentation/intakes/IntakesScreen.tsx`): exportar, vista previa y acciones de descarga o compartir vía callbacks desde `src/app-bootstrap.ts`.
 
 ## Framework
 

@@ -27,14 +27,14 @@ Convertir pauta+ en una herramienta cotidiana, sencilla y fiable para rutinas de
 
 ## Alcance del MVP
 
-El cliente incluye el catálogo de medicamentos y suplementos, las pautas, los recordatorios locales en Android, el seguimiento de tomas, la consulta documental **CIMA-AEMPS** en el vademécum y, en Android, la lectura del envase para proponer el alta. Tras dar el consentimiento (`privacy-v2`), la aplicación abre el **Panel diario**.
+El cliente incluye el catálogo de medicamentos y suplementos, las pautas, los recordatorios locales en Android, el seguimiento de tomas, la **exportación local en PDF** del historial en un intervalo elegido, la consulta documental **CIMA-AEMPS** en el vademécum y, en Android, la lectura del envase para proponer el alta. Tras dar el consentimiento (`privacy-v2`), la aplicación abre el **Panel diario**.
 
 ### Estado en esta entrega (revisión intermedia)
 
 | Estado | Funcionalidad |
 | --- | --- |
-| **Implementado** | Catálogo y pautas; panel diario, historial y resumen; consentimiento y borrado local; vademécum **CIMA-AEMPS**; recordatorios de pauta en Android, con **aplazamiento por toma** (5, 10, 15 y 30 minutos) desde el aviso y el panel; reconocimiento de texto del envase con **Google ML Kit** en Android (sin servicio de IA en la nube para ese paso). |
-| **Pendiente** | Exportación reutilizable de datos; acabado visual; validación sistemática en dispositivo físico Android; cliente **iOS**. |
+| **Implementado** | Catálogo y pautas; panel diario, historial y resumen; **informe PDF** del historial (generación local, vista previa, descarga en navegador y guardar o compartir en Android); consentimiento y borrado local; vademécum **CIMA-AEMPS**; recordatorios de pauta en Android, con **aplazamiento por toma** (5, 10, 15 y 30 minutos) desde el aviso y el panel; reconocimiento de texto del envase con **Google ML Kit** en Android (sin servicio de IA en la nube para ese paso). |
+| **Pendiente** | Acabado visual; validación sistemática en dispositivo físico Android; cliente **iOS**. |
 | **Descartado en esta fase** | Backend propio, sincronización en la nube y autenticación externa; diario de síntomas y registro de efectos secundarios; app de escritorio. |
 
 Detalle técnico de CIMA, ML Kit, SQLite y avisos: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Privacidad y límites sanitarios: [docs/CONSTITUTION.md](docs/CONSTITUTION.md).
@@ -44,7 +44,8 @@ Detalle técnico de CIMA, ML Kit, SQLite y avisos: [docs/ARCHITECTURE.md](docs/A
 1. En **Panel diario**, consulta las tomas de hoy por orden de hora. Cada tarjeta muestra producto, dosis, unidad y hora prevista. La barra de progreso cuenta las realizadas sobre todas las previstas del día, incluidas las futuras. Al volver al primer plano, el panel actualiza las tomas y los resúmenes. Si estabas viendo hoy y ha pasado la medianoche, muestra el nuevo día. Puedes cambiar la fecha o pulsar **Inicio** para ir a productos, pautas y ajustes.
 2. Pulsa **Marcar realizada** o **Marcar omitida**. Al confirmar una realizada, se guarda la hora de confirmación como hora real junto a la hora prevista; el panel y el historial muestran ambas. En **Rectificar registro** puedes cambiar el estado, quitar una marca incorrecta o guardar otra fecha y hora reales, siempre que no sean futuras. La hora prevista permanece intacta.
 3. En **Historial**, elige las fechas inicial y final, selecciona un producto si quieres acotar la búsqueda y pulsa **Filtrar historial**. Si pausas, editas o eliminas una pauta, el historial conserva las tomas que ya vencieron y las que ya marcaste. Las pendientes posteriores al momento del cambio se ajustan a la pauta vigente. Esta regla también se aplica al cambiar o desactivar el producto.
-4. En **Resumen visual**, consulta el día elegido, su semana de lunes a domingo y el mes natural. El porcentaje divide las realizadas entre las realizadas, las omitidas y las que han llegado a su hora sin registro. Las futuras pendientes quedan fuera del cálculo. El total de pendientes incluye las de días anteriores sin registrar. El desglose indica cuántas son. Solo una omisión marcada por la persona figura como omitida.
+4. En el mismo **Historial**, con el intervalo ya filtrado, puedes abrir **Exportar informe PDF**: el intervalo del informe no puede superar **366 días civiles**. La app muestra una vista previa alineada con el PDF, genera el informe **solo en el dispositivo** (sin red) y, tras un aviso de que el archivo contiene información sanitaria, permite **descargarlo** en el navegador o **guardarlo y compartirlo** en Android. No sustituye el derecho de portabilidad del RGPD ni envía datos a profesionales sanitarios.
+5. En **Resumen visual**, consulta el día elegido, su semana de lunes a domingo y el mes natural. El porcentaje divide las realizadas entre las realizadas, las omitidas y las que han llegado a su hora sin registro. Las futuras pendientes quedan fuera del cálculo. El total de pendientes incluye las de días anteriores sin registrar. El desglose indica cuántas son. Solo una omisión marcada por la persona figura como omitida.
 
 En desarrollo en **Chrome** (SQL.js/IndexedDB, sin APIs nativas) se comprobaron en sesiones manuales el registro, la rectificación, el rechazo de horas futuras, el cambio de día y la apertura de una toma de ayer desde el panel de hoy. La persistencia del historial tras cerrar y volver a abrir el navegador sigue pendiente de contrastar de forma explícita en el plan de pruebas.
 

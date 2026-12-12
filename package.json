@@ -20,8 +20,12 @@
     "@capacitor/app": "^9.0.0",
     "@capacitor/camera": "^9.0.0",
     "@capacitor/core": "^9.1.1",
+    "@capacitor/filesystem": "^9.0.0",
     "@capacitor/local-notifications": "^9.0.0",
+    "@capacitor/share": "^9.0.2",
     "jeep-sqlite": "2.7.2",
+    "jspdf": "^4.2.1",
+    "jspdf-autotable": "^5.0.9",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zustand": "^5.0.8"

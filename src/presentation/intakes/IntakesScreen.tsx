@@ -5,6 +5,18 @@ import type { Intake, IntakeOccurrenceKey } from '../../domain/intakes/intake.js
 import type { IntakeSummary, SummaryPeriod } from '../../domain/intakes/intake-summary.js';
 import type { ProductView } from '../../application/products/product-view.js';
 import type { IntakeHistoryQuery } from '../../application/intakes/find-intake-history.js';
+import { medicationReportPdfFilename } from '../../application/intakes/render-medication-report-pdf.js';
+import {
+  medicationReportFrequencyLabel,
+  medicationReportIntakeStatusLabel,
+  medicationReportVersionRoleLabel,
+} from '../../application/intakes/medication-report-preview-labels.js';
+import type { MedicationReport } from '../../domain/intakes/medication-report.js';
+import {
+  MEDICATION_REPORT_DISCLAIMER,
+  MEDICATION_REPORT_EMPTY_HISTORY,
+  MEDICATION_REPORT_SHARE_WARNING,
+} from './intake-report-content.js';
 import {
   REMINDER_POSTPONE_INTERVAL_MINUTES,
   type ReminderPostponeIntervalMinutes,
@@ -21,6 +33,12 @@ export type IntakesScreenProps = {
   onRecord: (input: Change) => Promise<Result<Intake>>;
   onCorrect: (input: Change) => Promise<Result<Intake | null>>;
   onFindProducts: () => Promise<Result<ProductView[]>>;
+  onBuildMedicationReport?: (query: IntakeHistoryQuery) => Promise<Result<MedicationReport>>;
+  onRenderMedicationReportPdf?: (report: MedicationReport) => Promise<Result<Uint8Array>>;
+  onDownloadMedicationReportPdf?: (bytes: Uint8Array, filename: string) => Promise<Result<null>>;
+  onSaveMedicationReportPdf?: (bytes: Uint8Array, filename: string) => Promise<Result<null>>;
+  onShareMedicationReportPdf?: (bytes: Uint8Array, filename: string) => Promise<Result<null>>;
+  medicationReportShareAvailable?: boolean;
   onPostponeReminderOccurrence?: (
     input: IntakeOccurrenceKey & { intervalMinutes: ReminderPostponeIntervalMinutes },
   ) => Promise<Result<ReminderPostponement>>;
@@ -37,9 +55,13 @@ function statusLabel(item: Intake, now: Date): string {
   if (item.status === 'skipped') return 'Omitida';
   return new Date(item.plannedAt) <= now ? 'Sin registrar' : 'Pendiente';
 }
-function errorMessage(code: string): string {
+export function intakePanelErrorMessage(code: string): string {
   if (code === 'consent.required') return 'El consentimiento de privacidad no está activo. Consulta Privacidad antes de usar el panel.';
-  if (code === 'intake.date_invalid' || code === 'intake.range_invalid') return 'Revisa las fechas del panel o del filtro.';
+  if (code === 'intake.date_invalid' || code === 'intake.range_invalid' || code === 'report.range_too_long') {
+    return code === 'report.range_too_long'
+      ? 'El intervalo del informe no puede superar 366 días.'
+      : 'Revisa las fechas del panel o del filtro.';
+  }
   if (code === 'intake.actual_time_invalid' || code === 'local.actual_time_invalid') return 'La fecha y hora real deben ser válidas y no pueden estar en el futuro. El registro anterior se conserva.';
   if (code === 'reminder.postpone_not_allowed') return 'Esta toma ya no admite aplazar el recordatorio.';
   if (code === 'reminder.postpone_interval_invalid') return 'Elige uno de los intervalos permitidos para posponer el aviso.';
@@ -78,6 +100,94 @@ export type PendingIntakePostponeActionsProps = {
   onPostpone?: (intervalMinutes: ReminderPostponeIntervalMinutes) => void;
 };
 
+export type MedicationReportPreviewModalProps = {
+  report: MedicationReport;
+  now?: Date;
+  reportBusy: boolean;
+  canDownload: boolean;
+  canSave: boolean;
+  canShare: boolean;
+  onClose: () => void;
+  onDownload: () => void;
+  onSave: () => void;
+  onShare: () => void;
+};
+
+export function MedicationReportPreviewModal({
+  report,
+  now = new Date(),
+  reportBusy,
+  canDownload,
+  canSave,
+  canShare,
+  onClose,
+  onDownload,
+  onSave,
+  onShare,
+}: MedicationReportPreviewModalProps) {
+  return (
+    <dialog className="modal modal-open" open aria-labelledby="report-preview-title">
+      <article className="modal-box max-h-[90dvh] max-w-3xl space-y-4 overflow-y-auto bg-base-100">
+        <header className="space-y-1 border-b border-base-300 pb-3">
+          <h2 id="report-preview-title" className="text-xl font-bold text-primary">Vista previa del informe</h2>
+          <p className="text-sm">Informe de medicación y suplementación · {report.fromDate} – {report.throughDate}</p>
+          <p className="text-sm text-base-content/80">Generado: {formatDateTime(report.generatedAt)}</p>
+        </header>
+        <section className="space-y-2">
+          <h3 className="font-semibold">Resumen de seguimiento</h3>
+          <p className="text-sm">Realizadas {report.summary.taken} · omitidas {report.summary.skipped} · pendientes {report.summary.pending} · sin registrar {report.summary.unrecorded}</p>
+          <p className="text-sm">{report.summary.completionPercent == null ? 'Sin tomas evaluables' : `${report.summary.completionPercent}% de cumplimiento`}</p>
+        </section>
+        <section className="space-y-2">
+          <h3 className="font-semibold">Medicamentos y suplementos</h3>
+          {report.scheduleSections.length ? report.scheduleSections.map((section) => (
+            <div key={`${section.scheduleId}-${section.knownFrom}`} className="rounded-box border border-base-300 p-3 text-sm">
+              <p className="font-medium">{section.productName}{section.concentration ? ` · ${section.concentration}` : ''}</p>
+              <p>{section.snapshotDoseAmount} {section.snapshotDoseUnit} · {medicationReportFrequencyLabel(section.schedule)} · {section.schedule.times.join(', ')}</p>
+              <p>Pauta {medicationReportVersionRoleLabel(section.versionRole)}</p>
+            </div>
+          )) : <p className="text-sm">No hay pautas que apliquen al periodo.</p>}
+        </section>
+        <section className="space-y-2">
+          <h3 className="font-semibold">Historial detallado</h3>
+          {report.historyByDate.length ? report.historyByDate.map((day) => (
+            <div key={day.date} className="space-y-1">
+              <p className="text-sm font-medium">{day.date}</p>
+              <ul className="space-y-1 text-sm">{day.intakes.map((intake) => (
+                <li key={`${intake.scheduleId}-${intake.plannedTime}`}>
+                  {intake.productName} · {intake.doseAmount} {intake.doseUnit} · prevista {intake.plannedTime}
+                  {intake.actualAt ? ` · real ${formatDateTime(intake.actualAt)}` : ''}
+                  {' · '}{medicationReportIntakeStatusLabel(intake, now)}
+                </li>
+              ))}</ul>
+            </div>
+          )) : <p className="text-sm">{MEDICATION_REPORT_EMPTY_HISTORY}</p>}
+        </section>
+        <p className="text-sm italic text-base-content/80">{MEDICATION_REPORT_DISCLAIMER}</p>
+        <div className="modal-action flex flex-wrap gap-2">
+          {canDownload ? (
+            <button type="button" className="btn btn-primary" disabled={reportBusy} onClick={onDownload}>
+              Descargar PDF
+            </button>
+          ) : null}
+          {canSave ? (
+            <button type="button" className="btn btn-primary" disabled={reportBusy} onClick={onSave}>
+              Guardar PDF
+            </button>
+          ) : null}
+          {canShare ? (
+            <button type="button" className="btn btn-outline btn-secondary" disabled={reportBusy} onClick={onShare}>
+              Compartir PDF
+            </button>
+          ) : null}
+          <button type="button" className="btn btn-ghost" disabled={reportBusy} onClick={onClose}>Cerrar</button>
+        </div>
+      </article>
+      <form method="dialog" className="modal-backdrop"><button type="button" aria-label="Cerrar vista previa" onClick={onClose} /></form>
+    </dialog>
+  );
+}
+
 export function PendingIntakePostponeActions({
   busy, reminderPostponeAvailable, onPostpone,
 }: PendingIntakePostponeActionsProps) {
@@ -104,6 +214,8 @@ export function PendingIntakePostponeActions({
 
 export function IntakesScreen({
   onBack, onFindDaily, onFindHistory, onFindSummary, onRecord, onCorrect, onFindProducts,
+  onBuildMedicationReport, onRenderMedicationReportPdf, onDownloadMedicationReportPdf,
+  onSaveMedicationReportPdf, onShareMedicationReportPdf, medicationReportShareAvailable = false,
   onPostponeReminderOccurrence, reminderPostponeAvailable = false,
   reminder = null, foregroundVersion = 0,
 }: IntakesScreenProps) {
@@ -128,6 +240,8 @@ export function IntakesScreen({
   const [busy, setBusy] = useState(false);
   const [editingActual, setEditingActual] = useState<{ occurrence: string; value: string } | null>(null);
   const [recordVersion, setRecordVersion] = useState(0);
+  const [reportPreview, setReportPreview] = useState<MedicationReport | null>(null);
+  const [reportBusy, setReportBusy] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -163,6 +277,47 @@ export function IntakesScreen({
 
   function applyHistoryFilter() {
     setHistoryQuery({ fromDate, throughDate, ...(productId ? { productId } : {}) });
+  }
+
+  function historyExportQuery(): IntakeHistoryQuery {
+    return { fromDate, throughDate, ...(productId ? { productId } : {}) };
+  }
+
+  async function openReportPreview(): Promise<void> {
+    if (!onBuildMedicationReport) return;
+    setReportBusy(true); setError(''); setMessage('');
+    const result = await onBuildMedicationReport(historyExportQuery());
+    if (!result.ok) setError(result.code);
+    else setReportPreview(result.value);
+    setReportBusy(false);
+  }
+
+  async function deliverReportPdf(mode: 'download' | 'save' | 'share'): Promise<void> {
+    if (!reportPreview || !onRenderMedicationReportPdf) return;
+    if ((mode === 'share' || mode === 'save') && !window.confirm(MEDICATION_REPORT_SHARE_WARNING)) return;
+    const deliver =
+      mode === 'share' ? onShareMedicationReportPdf
+        : mode === 'save' ? onSaveMedicationReportPdf
+          : onDownloadMedicationReportPdf;
+    if (!deliver) return;
+    setReportBusy(true); setError(''); setMessage('');
+    const rendered = await onRenderMedicationReportPdf(reportPreview);
+    if (!rendered.ok) {
+      setError(rendered.code);
+      setReportBusy(false);
+      return;
+    }
+    const filename = medicationReportPdfFilename(reportPreview.generatedAt);
+    const delivered = await deliver(rendered.value, filename);
+    if (!delivered.ok) setError(delivered.code);
+    else {
+      setMessage(
+        mode === 'share' ? 'Informe listo para compartir.'
+          : mode === 'save' ? 'Informe guardado en el dispositivo.'
+            : 'Informe descargado.',
+      );
+    }
+    setReportBusy(false);
   }
 
   async function change(item: Intake, status: Change['status'], correction = false, actualAt?: string): Promise<void> {
@@ -283,10 +438,34 @@ export function IntakesScreen({
         <label className="form-control"><span className="label-text">Desde</span><input type="date" className="input input-bordered" value={fromDate} onChange={(e) => setFromDate(e.target.value)} /></label>
         <label className="form-control"><span className="label-text">Hasta</span><input type="date" className="input input-bordered" value={throughDate} onChange={(e) => setThroughDate(e.target.value)} /></label>
         <label className="form-control sm:col-span-2"><span className="label-text">Producto (opcional)</span><select className="select select-bordered" value={productId} onChange={(e) => setProductId(e.target.value)}><option value="">Todos</option>{products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
-        <button className="btn btn-primary sm:col-span-2" onClick={applyHistoryFilter}>Filtrar historial</button>
+        <button className="btn btn-primary sm:col-span-2" type="button" onClick={applyHistoryFilter}>Filtrar historial</button>
+        {onBuildMedicationReport ? (
+          <button className="btn btn-outline btn-secondary sm:col-span-2" type="button" disabled={reportBusy || busy}
+            onClick={() => void openReportPreview()}>
+            {reportBusy ? 'Generando informe…' : 'Exportar informe PDF'}
+          </button>
+        ) : null}
       </div></div>
       <ul className="space-y-3">{history.map((item) => intakeCard(item, true, 'history'))}</ul>{history.length === 0 ? <p className="text-sm">Sin resultados para esos filtros.</p> : null}
     </section>
-    {message ? <p role="status" className="text-sm">{message}</p> : null}{visibleError ? <p role="alert" className="alert alert-error">{errorMessage(visibleError)}</p> : null}
+    {reportPreview ? (
+      <MedicationReportPreviewModal
+        report={reportPreview}
+        now={now}
+        reportBusy={reportBusy}
+        canDownload={Boolean(onRenderMedicationReportPdf && onDownloadMedicationReportPdf && !medicationReportShareAvailable)}
+        canSave={Boolean(onRenderMedicationReportPdf && onSaveMedicationReportPdf && medicationReportShareAvailable)}
+        canShare={Boolean(onRenderMedicationReportPdf && onShareMedicationReportPdf && medicationReportShareAvailable)}
+        onClose={() => setReportPreview(null)}
+        onDownload={() => void deliverReportPdf('download')}
+        onSave={() => void deliverReportPdf('save')}
+        onShare={() => void deliverReportPdf('share')}
+      />
+    ) : null}
+    {message ? <p role="status" className="text-sm">{message}</p> : null}{visibleError ? <p role="alert" className="alert alert-error">{intakePanelErrorMessage(visibleError)}</p> : null}
   </div></main>;
+}
+
+function formatDateTime(iso: string): string {
+  return new Intl.DateTimeFormat('es-ES', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso));
 }

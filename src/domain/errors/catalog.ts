@@ -155,3 +155,9 @@ export function intakeStatusInvalid(): DomainError {
 export function intakeActualTimeInvalid(): DomainError {
   return { kind: 'VALIDATION', code: `${INTAKE_LABEL}.actual_time_invalid` };
 }
+
+const REPORT_LABEL = 'report';
+
+export function reportRangeTooLong(): DomainError {
+  return { kind: 'VALIDATION', code: `${REPORT_LABEL}.range_too_long` };
+}

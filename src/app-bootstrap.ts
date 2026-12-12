@@ -10,8 +10,13 @@ import type { Result } from './application/result.js';
 import { ensureIntakesThrough } from './application/intakes/intake-generation.js';
 import { findDailyIntakes } from './application/intakes/find-daily-intakes.js';
 import { findReminderIntakeByToken } from './application/intakes/find-reminder-intake-by-token.js';
+import { buildMedicationReport } from './application/intakes/build-medication-report.js';
 import { findIntakeHistory } from './application/intakes/find-intake-history.js';
 import { findIntakeSummary } from './application/intakes/find-intake-summary.js';
+import {
+  medicationReportPdfFilename,
+  renderMedicationReportPdf,
+} from './application/intakes/render-medication-report-pdf.js';
 import { recordIntake, correctIntake, type IntakeChange } from './application/intakes/change-intake.js';
 import { findConsentStatus } from './application/consent/find-consent-status.js';
 import { grantConsent } from './application/consent/grant-consent.js';
@@ -65,8 +70,17 @@ import {
   listenForMedicineBoxCameraRestore,
   takePendingRestoredMedicineBoxCapture,
 } from './platform/scan/capacitor-medicine-box-camera.js';
+import { createJsPdfMedicationReportRenderer } from './infrastructure/reports/jspdf-medication-report-renderer.js';
+import type { MedicationReportDelivery } from './domain/reports/medication-report-delivery.js';
+import {
+  downloadMedicationReportPdf,
+  medicationReportNativeDeliveryAvailable,
+  saveMedicationReportPdf,
+  shareMedicationReportPdf,
+} from './platform/reports/medication-report-delivery.js';
 import { openCapacitorSqlite } from './platform/sqlite/capacitor-sqlite-database.js';
 import { openIndexedDbSqlite } from './platform/sqlite/indexeddb-sqlite-database.js';
+import { technicalUnexpected } from './application/result.js';
 
 const medicineBoxImage: MedicineBoxImagePort = createMedicineBoxImageAdapter();
 listenForMedicineBoxCameraRestore();
@@ -151,6 +165,12 @@ export function createAppRootProps(persistence: AppPersistence): AppRootProps {
   const notifications = createCapacitorNotificationScheduler();
   const clock = () => new Date();
   const ids = { next: () => crypto.randomUUID() };
+  const medicationReportRenderer = createJsPdfMedicationReportRenderer();
+  const medicationReportDelivery: MedicationReportDelivery = {
+    downloadWeb: downloadMedicationReportPdf,
+    saveAndroid: saveMedicationReportPdf,
+    shareAndroid: shareMedicationReportPdf,
+  };
 
   const productDeps = { products: persistence.products };
   const cima = getCimaMedicinesClient();
@@ -167,6 +187,8 @@ export function createAppRootProps(persistence: AppPersistence): AppRootProps {
     postponements: persistence.postponements,
     clock,
   };
+  const medicationReportDeps = { ...intakeDeps, products: persistence.products };
+  const medicationReportPdfDeps = { renderer: medicationReportRenderer };
   const scheduleDeps = {
     products: persistence.products,
     schedules: persistence.schedules,
@@ -224,6 +246,42 @@ export function createAppRootProps(persistence: AppPersistence): AppRootProps {
       runLocalWork(() => findIntakeHistory(intakeDeps, query)),
     onFindIntakeSummary: (date: string, period: 'day' | 'week' | 'month') =>
       runLocalWork(() => findIntakeSummary(intakeDeps, date, period)),
+    onBuildMedicationReport: (query) => runLocalWork(() => buildMedicationReport(medicationReportDeps, query)),
+    onRenderMedicationReportPdf: (report) => runLocalWork(() => renderMedicationReportPdf(medicationReportPdfDeps, report)),
+    onDownloadMedicationReportPdf: (bytes, filename) => runLocalWork(async () => {
+      try {
+        await medicationReportDelivery.downloadWeb(
+          bytes,
+          filename || medicationReportPdfFilename(new Date().toISOString()),
+        );
+        return { ok: true as const, value: null };
+      } catch {
+        return technicalUnexpected();
+      }
+    }),
+    onSaveMedicationReportPdf: (bytes, filename) => runLocalWork(async () => {
+      try {
+        await medicationReportDelivery.saveAndroid(
+          bytes,
+          filename || medicationReportPdfFilename(new Date().toISOString()),
+        );
+        return { ok: true as const, value: null };
+      } catch {
+        return technicalUnexpected();
+      }
+    }),
+    onShareMedicationReportPdf: (bytes, filename) => runLocalWork(async () => {
+      try {
+        await medicationReportDelivery.shareAndroid(
+          bytes,
+          filename || medicationReportPdfFilename(new Date().toISOString()),
+        );
+        return { ok: true as const, value: null };
+      } catch {
+        return technicalUnexpected();
+      }
+    }),
+    medicationReportShareAvailable: medicationReportNativeDeliveryAvailable(),
     onRecordIntake: (input: IntakeChange) => reconcileAfter(() => recordIntake(intakeDeps, input)),
     onCorrectIntake: (input: IntakeChange) => reconcileAfter(() => correctIntake(intakeDeps, input)),
     onPostponeReminderOccurrence: (input) => runLocalWork(() => postponeReminderOccurrence(reminderDeps, input)),
