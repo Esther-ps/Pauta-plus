@@ -8,9 +8,14 @@ Documento de evidencia y procedimientos para la entrega del proyecto final del b
 
 ---
 
-## Evidencia automatizada (code-tester, TASK-01, ronda 1)
+## Evidencia automatizada (code-tester)
 
-Resultados ejecutados en el entorno del code-tester; no reejecutados en esta ronda salvo que se indique lo contrario.
+| Sesión | Commit / task | Comandos |
+| --- | --- | --- |
+| Inicial | `aedc5e6`, TASK-01 (ronda 0) | install, test, boundaries, audit, build, cap:sync, Gradle |
+| Cierre | `bfa92bc`, TASK-06 | `pnpm test`, `check:boundaries`, `build` re-ejecutados 2026-12-12 |
+
+Las filas de la tabla siguiente reflejan la evidencia acumulada; los recuentos de test/fronteras/build coinciden en ambas sesiones.
 
 | Comprobación | Comando / artefacto | Resultado |
 | --- | --- | --- |
@@ -172,13 +177,13 @@ Referencias de código (notificaciones y privacidad):
 | --- | --- | --- |
 | **MVP funcional** | Dominio, aplicación, gran parte de presentación e infraestructura vía 244 tests; APK debug compila | Navegador y emulador: flujos completos de catálogo, pautas, panel, CIMA, OCR, PDF, recordatorios |
 | **Offline** | Repositorios locales, reconciliación, ausencia de backend | Modo avión en Android; persistencia navegador tras cierre |
-| **Privacidad** | Consentimiento, borrado, textos en `privacy-content.ts`, cliente CIMA acotado | Lock screen real; instalación limpia; adb install no verificado |
+| **Privacidad** | Consentimiento, borrado, textos en `privacy-content.ts`, cliente CIMA acotado | Lock screen real; instalación limpia solo Android; adb verificado en emulador |
 
 ---
 
 ## Limitaciones conocidas
 
-1. **Pruebas manuales** en navegador y emulador Android figuran como **PENDIENTES** hasta que se ejecuten y se actualice la columna «Obtenido» de la matriz (sin atribuir resultados no contrastados).
+1. **Pruebas manuales exhaustivas** del encargo (CRUD completo, recordatorios en background, OCR, PDF en Android, modo avión) siguen **pendientes o parciales**; la sesión 2026-12-12 cubre shell, navegación, instalación y versión (ver matriz).
 2. **Dispositivo Android físico:** validación sistemática pendiente de medios (README).
 3. **iOS:** fuera del alcance de esta entrega intermedia.
 4. **`adb install`:** verificado en emulador el 2026-12-12; dispositivo físico sin contrastar.
