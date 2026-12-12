@@ -44,6 +44,7 @@ import { createSqliteIntakeRepository } from './infrastructure/intakes/sqlite-in
 import { createSqliteIntakeScheduleSource } from './infrastructure/intakes/sqlite-intake-schedule-source.js';
 import { migrateUserSchema } from './infrastructure/sqlite/migrate-user-schema.js';
 import { createCapacitorNotificationScheduler } from './infrastructure/notifications/capacitor-notification-scheduler.js';
+import { listenForAndroidReminderPostpone } from './platform/notifications/capacitor-local-notifications.js';
 import { createSqliteReminderPostponementRepository } from './infrastructure/notifications/sqlite-reminder-postponement-repository.js';
 import type { CimaMedicinesPort } from './domain/cima/cima-medicines-port.js';
 import { createCimaRestMedicinesClient } from './infrastructure/cima/create-cima-rest-medicines-client.js';
@@ -205,6 +206,10 @@ export function createAppRootProps(persistence: AppPersistence): AppRootProps {
       return result;
     });
   }
+
+  void listenForAndroidReminderPostpone(() => {
+    void runLocalWork(refreshReminders);
+  });
 
   return {
     onFindConsentStatus: () => findConsentStatus(consentDeps),

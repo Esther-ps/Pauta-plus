@@ -6,4 +6,8 @@
     <string name="custom_url_scheme">plus.pauta.app</string>
     <string name="reminder_title">Recordatorio de pauta+</string>
     <string name="reminder_body">Abre la aplicación para consultar el detalle.</string>
+    <string name="postpone_5">Posponer 5 min</string>
+    <string name="postpone_10">Posponer 10 min</string>
+    <string name="postpone_15">Posponer 15 min</string>
+    <string name="postpone_30">Posponer 30 min</string>
 </resources>

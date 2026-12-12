@@ -264,6 +264,7 @@ describe('recordatorios de pautas', () => {
     await postponements.save({ ...occurrence, postponedUntil: '2026-12-10T10:30:00.000Z' });
     expect(await reconcile()).toMatchObject({ ok: true });
     expect(notifications.schedulePostponedReminder).toHaveBeenCalledTimes(2);
+    expect(notifications.cancelPostponedReminder).toHaveBeenCalled();
     expect([...postponedInventory.values()]).toEqual([
       expect.objectContaining({ postponedUntil: '2026-12-10T10:30:00.000Z' }),
     ]);

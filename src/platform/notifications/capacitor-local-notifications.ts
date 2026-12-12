@@ -17,7 +17,16 @@ const androidReminders = registerPlugin<{
   listReminders(): Promise<{ reminders: AndroidReminder[] }>;
   scheduleReminder(reminder: AndroidReminder): Promise<void>;
   cancelReminder(slot: AndroidReminderSlot): Promise<void>;
+  listPostponedReminders(): Promise<{ reminders: PostponedScheduleReminder[] }>;
+  schedulePostponedReminder(reminder: PostponedScheduleReminder): Promise<void>;
+  cancelPostponedReminder(key: IntakeOccurrenceKey): Promise<void>;
 }>('ScheduleReminders');
+
+const POSTPONE_ACTION_PREFIX = 'postpone_';
+
+export function isReminderPostponeNotificationAction(actionId: string | undefined): boolean {
+  return actionId !== undefined && actionId.startsWith(POSTPONE_ACTION_PREFIX);
+}
 
 export function readCapacitorPlatform(): CapacitorHostPlatform {
   const platform = Capacitor.getPlatform();
@@ -103,15 +112,23 @@ export async function cancelAndroidReminder(slot: AndroidReminderSlot): Promise<
 }
 
 export async function listPostponedAndroidReminders(): Promise<readonly PostponedScheduleReminder[]> {
-  return [];
+  if (readCapacitorPlatform() !== 'android') {
+    return [];
+  }
+  const { reminders } = await androidReminders.listPostponedReminders();
+  return reminders;
 }
 
-export async function schedulePostponedAndroidReminder(_reminder: PostponedScheduleReminder): Promise<void> {
-  // Native one-shot alarms for postponed occurrences are armed in TASK-04.
+export async function schedulePostponedAndroidReminder(reminder: PostponedScheduleReminder): Promise<void> {
+  if (readCapacitorPlatform() === 'android') {
+    await androidReminders.schedulePostponedReminder(reminder);
+  }
 }
 
-export async function cancelPostponedAndroidReminder(_key: IntakeOccurrenceKey): Promise<void> {
-  // Native cancellation is wired in TASK-04.
+export async function cancelPostponedAndroidReminder(key: IntakeOccurrenceKey): Promise<void> {
+  if (readCapacitorPlatform() === 'android') {
+    await androidReminders.cancelPostponedReminder(key);
+  }
 }
 
 export type OpenedScheduleReminder = { token?: string };
@@ -126,6 +143,18 @@ export async function listenForAndroidReminderOpen(listener: (reminder: OpenedSc
       const token = 'scheduleReminderToken' in extra && typeof extra.scheduleReminderToken === 'string'
         ? extra.scheduleReminderToken : undefined;
       listener({ token });
+    }
+  });
+  return () => handle.remove();
+}
+
+export async function listenForAndroidReminderPostpone(listener: () => void) {
+  if (readCapacitorPlatform() !== 'android') {
+    return async () => {};
+  }
+  const handle = await LocalNotifications.addListener('localNotificationActionPerformed', (action) => {
+    if (isReminderPostponeNotificationAction(action.actionId)) {
+      listener();
     }
   });
   return () => handle.remove();

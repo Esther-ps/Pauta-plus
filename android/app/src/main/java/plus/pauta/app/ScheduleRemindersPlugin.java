@@ -48,4 +48,44 @@ public class ScheduleRemindersPlugin extends Plugin {
             call.reject("Could not cancel the local reminder");
         }
     }
+
+    @PluginMethod
+    public void listPostponedReminders(PluginCall call) {
+        try {
+            call.resolve(new JSObject().put("reminders", PostponedReminderAlarms.list(getContext())));
+        } catch (Exception error) {
+            call.reject("Could not read postponed reminders");
+        }
+    }
+
+    @PluginMethod
+    public void schedulePostponedReminder(PluginCall call) {
+        try {
+            PostponedReminderAlarms.schedule(
+                getContext(),
+                call.getString("scheduleId"),
+                call.getString("plannedDate"),
+                call.getString("plannedTime"),
+                call.getString("postponedUntil"));
+            String time = call.getString("plannedTime");
+            ScheduleReminderAlarms.refreshSlotAfterPostponement(getContext(), call.getString("scheduleId"), time);
+            call.resolve();
+        } catch (Exception error) {
+            call.reject("Could not schedule the postponed reminder");
+        }
+    }
+
+    @PluginMethod
+    public void cancelPostponedReminder(PluginCall call) {
+        try {
+            PostponedReminderAlarms.cancel(
+                getContext(),
+                call.getString("scheduleId"),
+                call.getString("plannedDate"),
+                call.getString("plannedTime"));
+            call.resolve();
+        } catch (Exception error) {
+            call.reject("Could not cancel the postponed reminder");
+        }
+    }
 }

@@ -102,6 +102,26 @@ final class ScheduleReminderAlarms {
 
     static synchronized void restore(Context context) throws IOException, JSONException {
         rearm(context, read(context));
+        PostponedReminderAlarms.restore(context);
+    }
+
+    static synchronized void refreshSlotAfterPostponement(Context context, String scheduleId, String time)
+        throws IOException, JSONException {
+        List<Reminder> reminders = read(context);
+        Reminder reminder = findSlot(reminders, scheduleId, time);
+        if (reminder == null) return;
+        arm(context, reminder, Instant.now(), ZoneId.systemDefault());
+    }
+
+    static boolean canUseExactAlarms(Context context) {
+        return Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+            context.getSystemService(AlarmManager.class).canScheduleExactAlarms();
+    }
+
+    static boolean persistOpeningForOccurrence(
+        Context context, String token, String scheduleId, String date, String time
+    ) {
+        return persistOpening(context, token, scheduleId, date, time) == OpeningPersistOutcome.SAVED;
     }
 
     static synchronized void fire(Context context, Intent intent) throws IOException, JSONException, ParseException {
@@ -151,16 +171,17 @@ final class ScheduleReminderAlarms {
     }
 
     private static void post(Context context, Reminder reminder, String openToken) throws ParseException {
+        ReminderPostponeActions.ensureRegistered(context);
         NotificationStorage storage = new NotificationStorage(context);
         LocalNotificationManager manager = new LocalNotificationManager(storage, null, context, CapConfig.loadDefault(context));
         manager.createNotificationChannel();
         // The extra is opaque. The occurrence key remains in app-private storage.
         JSObject extra = new JSObject().put("scheduleReminderToken", openToken);
-        JSObject notification = new JSObject()
+        JSObject notification = ReminderPostponeActions.notificationWithPostponeActions(new JSObject()
             .put("id", reminder.id)
             .put("title", context.getString(R.string.reminder_title))
             .put("body", context.getString(R.string.reminder_body))
-            .put("extra", extra);
+            .put("extra", extra));
         manager.schedule(null, Collections.singletonList(LocalNotification.Companion.buildNotificationFromJSObject(notification)));
     }
 
@@ -247,14 +268,20 @@ final class ScheduleReminderAlarms {
         return id;
     }
 
-    private static boolean canUseExactAlarms(Context context) {
-        return Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
-            context.getSystemService(AlarmManager.class).canScheduleExactAlarms();
-    }
-
     private static void arm(Context context, Reminder reminder, Instant now, ZoneId zone) {
         Instant next = reminder.calendar.nextAfter(now, zone, reminder.lastDelivered);
         if (next == null) {
+            disarm(context, reminder.id);
+            return;
+        }
+        LocalDate day = next.atZone(zone).toLocalDate();
+        Instant postponed = ReminderPostponementsDb.activePostponedUntilAt(
+            context,
+            reminder.calendar.scheduleId,
+            day.toString(),
+            reminder.calendar.time.toString(),
+            now);
+        if (postponed != null) {
             disarm(context, reminder.id);
             return;
         }
