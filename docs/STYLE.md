@@ -11,7 +11,7 @@ Arranque del cliente y comprobaciones (`pnpm run dev`, `build`, `test`): [README
 - **Variantes:** horizontal (isotipo + wordmark + subrayado curvo menta), compacta (solo wordmark) y marca (isotipo).
 - **Implementación:** SVG en `public/brand/`; componente `PautaLogo` en `src/presentation/brand/` con variantes `horizontal`, `compact`, `mark`.
 - **Favicon:** `public/favicon.svg`.
-- **Android:** foreground vector en `android/app/src/main/res/drawable-v24/ic_launcher_foreground.xml`; fondo `#087F70`.
+- **Android (nativo):** icono adaptativo con fondo `#087F70` y primer plano vectorial «p+» (`drawable/ic_launcher_foreground.xml`); splash fondo blanco e icono `ic_splash_foreground.xml`. Los `mipmap-*/ic_launcher*.png` son respaldo legado; el adaptive icon en API 26+ usa los vectores.
 
 No uses la lámina de presentación completa como logotipo embebido ni símbolos de terceros u organismos oficiales.
 

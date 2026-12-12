@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Primer plano del icono adaptativo: «p» blanca y «+» verde positivo dentro del área segura (66dp). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M34,32h12v46h-12z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M46,48h14c10,0 16,5 16,13c0,10 -8,16 -19,16c-11,0 -18,-7 -18,-16h12c0,4 3,6 7,6c4,0 7,-2 7,-7c0,-5 -4,-8 -9,-8h-8z" />
+    <path
+        android:fillColor="#22C55E"
+        android:pathData="M70,46h10v12h12v10h-12v12h-10v-12h-12v-10h12z" />
+</vector>
