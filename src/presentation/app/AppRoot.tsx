@@ -10,7 +10,12 @@ import type { CimaMedicineDetail } from '../../domain/cima/cima-medicine-detail.
 import type { EditProductCommand } from '../../application/products/edit-product.js';
 import type { ReminderStatus } from '../../application/notifications/reconcile-schedule-reminders.js';
 import type { ScheduleReminderDetail } from '../../application/notifications/find-schedule-reminder-detail.js';
+import type { DailyIntakeRow } from '../../application/intakes/find-daily-intakes.js';
 import type { Intake, IntakeOccurrenceKey } from '../../domain/intakes/intake.js';
+import type {
+  ReminderPostponeIntervalMinutes,
+  ReminderPostponement,
+} from '../../application/notifications/reminder-postpone-presentation.js';
 import type { OpenedScheduleReminder } from '../../domain/notifications/notification-scheduler.js';
 import type { IntakeSummary, SummaryPeriod } from '../../domain/intakes/intake-summary.js';
 import type { ProbeAction } from '../home/HomeScreen.js';
@@ -34,7 +39,11 @@ export type AppRootProps = ScheduleActions & {
   onWithdrawConsent: () => Promise<Result<ConsentStatusView>>;
   onWipeLocalData: () => Promise<Result<null>>;
   onFindProducts: () => Promise<Result<ProductView[]>>;
-  onFindDailyIntakes?: (date?: string) => Promise<Result<Intake[]>>;
+  onFindDailyIntakes?: (date?: string) => Promise<Result<DailyIntakeRow[]>>;
+  onPostponeReminderOccurrence?: (
+    input: IntakeOccurrenceKey & { intervalMinutes: ReminderPostponeIntervalMinutes },
+  ) => Promise<Result<ReminderPostponement>>;
+  reminderPostponeAvailable?: boolean;
   onFindReminderIntakeByToken?: (token: string) => Promise<Result<Intake>>;
   onFindIntakeHistory?: (query: { fromDate: string; throughDate: string; productId?: string }) => Promise<Result<Intake[]>>;
   onFindIntakeSummary?: (date: string, period: SummaryPeriod) => Promise<Result<IntakeSummary>>;
@@ -333,6 +342,8 @@ export function AppRoot(props: AppRootProps) {
       onRecord={props.onRecordIntake}
       onCorrect={props.onCorrectIntake}
       onFindProducts={props.onFindProducts}
+      onPostponeReminderOccurrence={props.onPostponeReminderOccurrence}
+      reminderPostponeAvailable={props.reminderPostponeAvailable ?? false}
       reminder={intakeReminder}
       foregroundVersion={foregroundVersion}
     />);

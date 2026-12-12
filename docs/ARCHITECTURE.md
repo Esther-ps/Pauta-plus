@@ -8,8 +8,8 @@ Estas rutas son la referencia válida para ubicar archivos. El stack del cliente
 
 | Estado | Ámbito |
 | --- | --- |
-| **Implementado** | Capas bajo `src/`; SQLite/SQL.js; CIMA REST; ML Kit en Android; recordatorios de pauta; consentimiento `privacy-v2`; reconocimiento de envase con revisión humana y enlace opcional a CIMA. |
-| **Pendiente** | Aplazamiento de avisos; exportación de datos; pulido visual; cliente iOS; certificación en dispositivo físico. |
+| **Implementado** | Capas bajo `src/`; SQLite/SQL.js; CIMA REST; ML Kit en Android; recordatorios de pauta con aplazamiento por ocurrencia (SQLite `reminder_postponements`, reconciliación, acciones nativas 5/10/15/30 min); consentimiento `privacy-v2`; reconocimiento de envase con revisión humana y enlace opcional a CIMA. |
+| **Pendiente** | Exportación de datos; pulido visual; cliente iOS; certificación en dispositivo físico. |
 | **Descartado en esta fase** | Backend/sincronización; diario de síntomas y registro de efectos secundarios. |
 
 Carta funcional para usuarios y tabla resumida: [README.md](../README.md#estado-en-esta-entrega-revisión-intermedia).
@@ -134,6 +134,7 @@ Puerto en dominio; adaptador en infraestructura; orquestación en aplicación; r
 - Si no se concede el permiso de notificaciones, la app informa en Ajustes y no programa avisos. Cuando Android no concede alarmas exactas, el scheduler usa alarmas no exactas.
 - La programación evita duplicar el mismo horario y el receptor nativo restaura alarmas válidas después del reinicio del dispositivo.
 - La entrega y la apertura del aviso conservan el estado de la toma. La confirmación, omisión y rectificación se realizan mediante acciones explícitas en el panel o el historial.
+- **Aplazamiento por ocurrencia (Android):** clave `scheduleId`, `plannedDate`, `plannedTime` e instante `postponedUntil` en SQLite; intervalos fijos 5, 10, 15 y 30 minutos. `postponeReminderOccurrence` y acciones de notificación (`postpone_*`) persisten o reemplazan un único aplazamiento activo; `reconcileScheduleReminders` programa el disparo puntual, evita duplicados con la programación recurrente, elimina aplazamientos caducados o inválidos y cancela avisos al retirar consentimiento o perder permisos. El panel expone la hora aplazada sin alterar `plannedTime` ni el estado `pending`. Registrar o rectificar la toma a realizada u omitida borra el aplazamiento. Alarmas nativas (`PostponedReminderAlarms`, `ReminderPostponementsDb`) mantienen además una copia auxiliar en `postponed-reminders.json` para disparos puntuales hasta la entrega; el puente Capacitor y la reconciliación restauran aplazamientos tras cierre o reinicio.
 
 ### Metodología de validación
 

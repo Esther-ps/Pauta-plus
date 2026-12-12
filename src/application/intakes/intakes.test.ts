@@ -10,6 +10,7 @@ import { findIntakeHistory } from './find-intake-history.js';
 import { findIntakeSummary } from './find-intake-summary.js';
 import { findReminderIntakeByToken } from './find-reminder-intake-by-token.js';
 import { ensureIntakesThrough } from './intake-generation.js';
+import { createFakePostponementRepository } from '../products/test-fakes.js';
 
 const now = new Date('2026-03-02T12:00:00.000Z');
 const record: IntakeScheduleRecord = {
@@ -31,13 +32,15 @@ function setup(consented = true, purposeVersion = PRIVACY_PURPOSE_VERSION) {
     deleteByKey: async (key) => { rows.delete(keyOf(key)); },
   };
   let consent: ConsentRecord | null = consented ? { grantedAt: '2026-03-01T00:00:00.000Z', purposeVersion, withdrawnAt: null } : null;
-  const deps: IntakeDeps = {
-    intakes,
-    consent: { findCurrent: async () => consent, save: async (value) => { consent = value; } },
-    schedules: { findAll: async () => [record], findVersionsByScheduleId: async (id) => id === record.schedule.id ? [record] : [] },
-    clock: () => now,
-  };
-  return { deps, rows };
+    const postponements = createFakePostponementRepository();
+    const deps: IntakeDeps = {
+      intakes,
+      consent: { findCurrent: async () => consent, save: async (value) => { consent = value; } },
+      schedules: { findAll: async () => [record], findVersionsByScheduleId: async (id) => id === record.schedule.id ? [record] : [] },
+      postponements,
+      clock: () => now,
+    };
+    return { deps, rows, postponements };
 }
 
 describe('intake use cases', () => {
@@ -113,6 +116,29 @@ describe('intake use cases', () => {
     const summary = await findIntakeSummary(deps, '2026-03-02', 'day');
     expect(summary).toMatchObject({ ok: true, value: { skipped: 1, pending: 1, evaluable: 1, completionPercent: 0 } });
     expect(await findIntakeHistory(deps, { fromDate: '2026-03-03', throughDate: '2026-03-02' })).toMatchObject({ ok: false, code: 'intake.range_invalid' });
+  });
+
+  it('expone el aplazamiento activo en el panel y lo cancela al registrar la toma', async () => {
+    const { deps, rows, postponements } = setup();
+    const key = { scheduleId: record.schedule.id, plannedDate: '2026-03-02', plannedTime: '08:00' };
+    await findDailyIntakes(deps, '2026-03-02');
+    await postponements.save({ ...key, postponedUntil: '2026-03-02T12:20:00.000Z' });
+
+    const daily = await findDailyIntakes(deps, '2026-03-02');
+    expect(daily).toMatchObject({
+      ok: true,
+      value: [
+        expect.objectContaining({ ...key, postponedUntil: '2026-03-02T12:20:00.000Z' }),
+        expect.objectContaining({ plannedTime: '18:00', postponedUntil: null }),
+      ],
+    });
+
+    await recordIntake(deps, { ...key, status: 'taken' });
+    expect(postponements.items).toHaveLength(0);
+    expect(rows.get(`${key.scheduleId}/${key.plannedDate}/${key.plannedTime}`)).toMatchObject({
+      plannedTime: '08:00',
+      status: 'taken',
+    });
   });
 
   it('rechaza tokens inválidos y resuelve el token válido a su ocurrencia', async () => {

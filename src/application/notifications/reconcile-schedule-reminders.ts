@@ -1,10 +1,18 @@
 import type { ConsentRepository } from '../../domain/consent/consent-repository.js';
 import { findNextReminder } from '../../domain/notifications/find-next-reminder.js';
 import type {
+  PostponedScheduleReminder,
   ScheduleReminder,
   ScheduleReminderScheduler,
   ScheduleReminderSlot,
 } from '../../domain/notifications/notification-scheduler.js';
+import {
+  isPostponementActive,
+  validateReminderPostponementEligibility,
+} from '../../domain/notifications/reminder-postponement.js';
+import type { ReminderPostponementRepository } from '../../domain/notifications/reminder-postponement-repository.js';
+import type { IntakeOccurrenceKey } from '../../domain/intakes/intake.js';
+import type { IntakeRepository } from '../../domain/intakes/intake-repository.js';
 import type { ProductRepository } from '../../domain/products/product-repository.js';
 import type { ScheduleRepository } from '../../domain/schedules/schedule-repository.js';
 import { technicalUnexpected, type Result } from '../result.js';
@@ -14,6 +22,8 @@ export type ScheduleReminderData = {
   consent: ConsentRepository;
   products: ProductRepository;
   schedules: ScheduleRepository;
+  intakes: IntakeRepository;
+  postponements: ReminderPostponementRepository;
   clock: () => Date;
 };
 
@@ -27,6 +37,10 @@ export type ReminderStatus =
 
 function slotKey(slot: ScheduleReminderSlot): string {
   return JSON.stringify([slot.scheduleId, slot.time]);
+}
+
+function occurrenceKey(key: IntakeOccurrenceKey): string {
+  return JSON.stringify([key.scheduleId, key.plannedDate, key.plannedTime]);
 }
 
 function sameRule(current: ScheduleReminder, desired: ScheduleReminder): boolean {
@@ -79,6 +93,7 @@ export async function reconcileScheduleReminders(
     if (!granted) {
       const current = await notifications.listScheduleReminders();
       await cancelReminders(notifications, current);
+      await cancelAllPostponedReminders(deps);
       return { ok: true, value: { availability: 'consent-required' } };
     }
 
@@ -90,6 +105,7 @@ export async function reconcileScheduleReminders(
     const current = await notifications.listScheduleReminders();
     if (display !== 'granted') {
       await cancelReminders(notifications, current);
+      await cancelAllPostponedReminders(deps);
       return { ok: true, value: { availability: display === 'denied' ? 'denied' : 'prompt' } };
     }
 
@@ -116,6 +132,11 @@ export async function reconcileScheduleReminders(
       }
     }
     if (schedulingFailed) return technicalUnexpected();
+    try {
+      await reconcilePostponedReminders(deps);
+    } catch {
+      return technicalUnexpected();
+    }
     const exact = (await notifications.checkExactPermission()) === 'granted';
     return { ok: true, value: { availability: 'enabled', exact } };
   } catch {
@@ -133,4 +154,79 @@ async function cancelReminders(notifications: ScheduleReminderScheduler, reminde
     }
   }
   if (cancellationFailed) throw new Error('Could not cancel all schedule reminders');
+}
+
+async function cancelAllPostponedReminders(deps: ReconcileScheduleRemindersDeps): Promise<void> {
+  const current = await deps.notifications.listPostponedReminders();
+  let cancellationFailed = false;
+  for (const reminder of current) {
+    try {
+      await deps.notifications.cancelPostponedReminder(reminder);
+    } catch {
+      cancellationFailed = true;
+    }
+  }
+  if (cancellationFailed) throw new Error('Could not cancel all postponed reminders');
+}
+
+async function reconcilePostponedReminders(deps: ReconcileScheduleRemindersDeps): Promise<void> {
+  const now = deps.clock();
+  const [stored, schedules, products, scheduled] = await Promise.all([
+    deps.postponements.findAll(),
+    deps.schedules.findAll(),
+    deps.products.findAll(),
+    deps.notifications.listPostponedReminders(),
+  ]);
+  const scheduleById = new Map(schedules.map((schedule) => [schedule.id, schedule]));
+  const productById = new Map(products.map((product) => [product.id, product]));
+  const desired = new Map<string, PostponedScheduleReminder>();
+
+  for (const postponement of stored) {
+    const intake = await deps.intakes.findByKey(postponement);
+    const schedule = scheduleById.get(postponement.scheduleId) ?? null;
+    const product = schedule === null ? null : productById.get(schedule.productId) ?? null;
+    const invalid = validateReminderPostponementEligibility(
+      intake,
+      schedule,
+      product?.active ?? false,
+    );
+    if (invalid !== null || !isPostponementActive(postponement, now)) {
+      await deps.postponements.deleteByOccurrence(postponement);
+      try {
+        await deps.notifications.cancelPostponedReminder(postponement);
+      } catch {
+        throw new Error('Could not cancel invalid postponed reminder');
+      }
+      continue;
+    }
+    desired.set(occurrenceKey(postponement), postponement);
+  }
+
+  const obsolete: PostponedScheduleReminder[] = [];
+  for (const reminder of scheduled) {
+    const key = occurrenceKey(reminder);
+    const target = desired.get(key);
+    if (target && target.postponedUntil === reminder.postponedUntil) {
+      desired.delete(key);
+    } else {
+      obsolete.push(reminder);
+    }
+  }
+
+  let mutationFailed = false;
+  for (const reminder of obsolete) {
+    try {
+      await deps.notifications.cancelPostponedReminder(reminder);
+    } catch {
+      mutationFailed = true;
+    }
+  }
+  for (const reminder of desired.values()) {
+    try {
+      await deps.notifications.schedulePostponedReminder(reminder);
+    } catch {
+      mutationFailed = true;
+    }
+  }
+  if (mutationFailed) throw new Error('Could not sync postponed reminders');
 }

@@ -8,7 +8,7 @@ Objetivo, visión, alcance funcional del MVP y presentación del producto: [READ
 
 1.1. pauta+ es una aplicación **móvil**, **mobile first**, de organización y seguimiento de medicación y suplementación personal. Finalidad exclusivamente organizativa y documental.
 
-1.2. El ciclo de valor principal del producto abarca registro de productos, configuración de pautas, recordatorios, confirmación u omisión de tomas e historial. En el cliente vigente de esta entrega intermedia están implementados el catálogo, las pautas, el seguimiento de tomas, los recordatorios locales en Android, el vademécum CIMA-AEMPS y el reconocimiento del envase en Android; el **aplazamiento de avisos**, la **exportación reutilizable** y el **acabado visual** siguen **pendientes**. El detalle funcional del MVP está en [README.md](../README.md).
+1.2. El ciclo de valor principal del producto abarca registro de productos, configuración de pautas, recordatorios, confirmación u omisión de tomas e historial. En el cliente vigente de esta entrega intermedia están implementados el catálogo, las pautas, el seguimiento de tomas, los recordatorios locales en Android **con aplazamiento de avisos por toma**, el vademécum CIMA-AEMPS y el reconocimiento del envase en Android; la **exportación reutilizable** y el **acabado visual** siguen **pendientes**. El detalle funcional del MVP está en [README.md](../README.md).
 
 1.2.1. Quedan **excluidos** de esta fase, salvo issue y aprobación explícitas: diario de síntomas, registro de efectos secundarios y cualquier interpretación clínica de síntomas o tomas.
 
@@ -86,7 +86,7 @@ Objetivo, visión, alcance funcional del MVP y presentación del producto: [READ
 
 5.5. Estados de una toma: **pendiente**, **realizada**, **omitida**, **no registrada**.
 
-5.6. Cuando exista aplazamiento de recordatorios en el cliente, no modificará por sí solo el estado de la toma. Esa función **no está implementada** en la entrega intermedia actual.
+5.6. El **aplazamiento de recordatorios** está implementado en el cliente **Android** (intervalos fijos desde el aviso o el panel; ver [ARCHITECTURE.md](ARCHITECTURE.md)). Posponer un aviso **no** modifica por sí solo el estado de la toma ni la hora prevista de la pauta en panel o historial.
 
 5.7. La aplicación no debe interpretar una toma no registrada como confirmación de incumplimiento del tratamiento.
 

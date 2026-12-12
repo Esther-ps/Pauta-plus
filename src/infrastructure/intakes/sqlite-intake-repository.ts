@@ -62,6 +62,7 @@ export function createSqliteIntakeRepository(executor: SqliteExecutor): IntakeRe
       const params = [key.scheduleId, key.plannedDate, key.plannedTime];
       await withSqliteTransaction(executor, async () => {
         await executor.execute('DELETE FROM reminder_openings WHERE schedule_id = ? AND planned_date = ? AND planned_time = ?;', params);
+        await executor.execute('DELETE FROM reminder_postponements WHERE schedule_id = ? AND planned_date = ? AND planned_time = ?;', params);
         await executor.execute('DELETE FROM intakes WHERE schedule_id = ? AND planned_date = ? AND planned_time = ?;', params);
       });
     },

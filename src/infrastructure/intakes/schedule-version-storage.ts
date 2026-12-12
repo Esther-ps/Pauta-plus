@@ -17,6 +17,19 @@ export async function closeScheduleVersion(executor: SqliteExecutor, scheduleId:
       await executor.execute('DELETE FROM reminder_openings WHERE token = ?;', [opening.token]);
     }
   }
+
+  const postponements = await executor.query<{ planned_date: string; planned_time: string }>(
+    'SELECT planned_date, planned_time FROM reminder_postponements WHERE schedule_id = ?;', [scheduleId],
+  );
+  for (const postponement of postponements) {
+    const planned = plannedIntakeInstant(postponement.planned_date, postponement.planned_time);
+    if (planned === null || planned > cutoff) {
+      await executor.execute(
+        'DELETE FROM reminder_postponements WHERE schedule_id = ? AND planned_date = ? AND planned_time = ?;',
+        [scheduleId, postponement.planned_date, postponement.planned_time],
+      );
+    }
+  }
   await executor.execute(`DELETE FROM intakes
     WHERE schedule_id = ? AND status = 'pending' AND planned_at > ?;`, [scheduleId, instant]);
 }
