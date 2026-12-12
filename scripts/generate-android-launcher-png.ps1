@@ -1,37 +1,65 @@
-# Generates legacy mipmap PNGs for the minimalist pauta+ launcher (green tile + p +).
+# Generates legacy mipmap PNGs for the minimalist pauta+ launcher (tile verde + p blanca + + verde).
 param(
     [string]$RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 )
 
 Add-Type -AssemblyName System.Drawing
 
+function DrawPautaTileIcon {
+    param(
+        [System.Drawing.Graphics]$Graphics,
+        [int]$Size,
+        [bool]$DrawWhiteBackdrop = $false
+    )
+
+    if ($DrawWhiteBackdrop) {
+        $Graphics.Clear([System.Drawing.Color]::White)
+    } else {
+        $Graphics.Clear([System.Drawing.Color]::Transparent)
+    }
+
+    $Graphics.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+    $Graphics.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAliasGridFit
+
+    $tileLeft = $Size * (26.0 / 108.0)
+    $tileTop = $Size * (26.0 / 108.0)
+    $tileSize = $Size * (56.0 / 108.0)
+    $radius = $Size * (10.0 / 108.0)
+    $tileBrush = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(255, 8, 127, 112))
+    $path = New-Object System.Drawing.Drawing2D.GraphicsPath
+    $path.AddArc($tileLeft, $tileTop, $radius * 2, $radius * 2, 180, 90)
+    $path.AddArc($tileLeft + $tileSize - $radius * 2, $tileTop, $radius * 2, $radius * 2, 270, 90)
+    $path.AddArc($tileLeft + $tileSize - $radius * 2, $tileTop + $tileSize - $radius * 2, $radius * 2, $radius * 2, 0, 90)
+    $path.AddArc($tileLeft, $tileTop + $tileSize - $radius * 2, $radius * 2, $radius * 2, 90, 90)
+    $path.CloseFigure()
+    $Graphics.FillPath($tileBrush, $path)
+    $tileBrush.Dispose()
+    $path.Dispose()
+
+    $scale = $Size / 108.0
+    $stem = [System.Drawing.RectangleF]::new(40 * $scale, 38 * $scale, 9 * $scale, 32 * $scale)
+    $white = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::White)
+    $Graphics.FillRectangle($white, $stem)
+
+    $plusGreen = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(255, 34, 197, 94))
+    $plusX = 68 * $scale
+    $plusY = 46 * $scale
+    $u = 8 * $scale
+    $Graphics.FillRectangle($plusGreen, $plusX + $u, $plusY, $u, $u * 2.75)
+    $Graphics.FillRectangle($plusGreen, $plusX, $plusY + $u, $u * 2.75, $u)
+
+    $bowl = New-Object System.Drawing.RectangleF ((49 * $scale), (50 * $scale), (18 * $scale), (18 * $scale))
+    $Graphics.FillEllipse($white, $bowl)
+    $white.Dispose()
+    $plusGreen.Dispose()
+}
+
 function New-PautaLauncherBitmap {
     param([int]$Size, [bool]$TransparentForeground = $false)
 
     $bitmap = New-Object System.Drawing.Bitmap $Size, $Size
     $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
-    $graphics.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
-    $graphics.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAliasGridFit
-
-    if ($TransparentForeground) {
-        $graphics.Clear([System.Drawing.Color]::Transparent)
-    } else {
-        $graphics.Clear([System.Drawing.Color]::FromArgb(255, 8, 127, 112))
-    }
-
-    $emSizeP = [single]($Size * 0.40)
-    $emSizePlus = [single]($Size * 0.34)
-    $fontP = New-Object System.Drawing.Font ("Segoe UI", $emSizeP, [System.Drawing.FontStyle]::Bold, [System.Drawing.GraphicsUnit]::Pixel)
-    $fontPlus = New-Object System.Drawing.Font ("Segoe UI", $emSizePlus, [System.Drawing.FontStyle]::Bold, [System.Drawing.GraphicsUnit]::Pixel)
-    $white = [System.Drawing.Brushes]::White
-    $plusGreen = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(255, 34, 197, 94))
-
-    $graphics.DrawString("p", $fontP, $white, ($Size * 0.20), ($Size * 0.16))
-    $graphics.DrawString("+", $fontPlus, $plusGreen, ($Size * 0.50), ($Size * 0.18))
-
-    $fontP.Dispose()
-    $fontPlus.Dispose()
-    $plusGreen.Dispose()
+    DrawPautaTileIcon -Graphics $graphics -Size $Size -DrawWhiteBackdrop:(-not $TransparentForeground)
     $graphics.Dispose()
     return $bitmap
 }

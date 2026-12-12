@@ -235,7 +235,9 @@ La versión Android con seguimiento de tomas compiló con `.\gradlew.bat assembl
 | Síntoma | Qué hacer |
 | --- | --- |
 | `vite:command-lock` al ejecutar `pnpm run dev` | Cierra la otra instancia de Vite (p. ej. terminal con `dev` en marcha) o arranca con `pnpm run dev -- --bypass-lock`. |
-| `cap sync` sin assets nuevos | Ejecuta `pnpm run build` antes de `pnpm run cap:sync`. |
+| `cap sync` sin assets nuevos | Ejecuta `pnpm run android:prepare` (o `pnpm run build` y luego `pnpm run cap:sync`) antes de Run en Android Studio. Los assets web **no** están en git. |
+| Android en blanco o «Cargando…» eterno | Tras cada `git pull` con cambios de UI: `pnpm run android:prepare` y vuelve a ejecutar la app. Si persiste, desinstala `pauta+` en el emulador e instala de nuevo. |
+| Gradle / JDK en Android Studio | Usa el JBR del propio Android Studio como `JAVA_HOME` si `assembleDebug` falla en terminal. Abre la carpeta **`android/`**, no la raíz del repo. |
 | `Unknown command` / `pnpm open` | Usa solo los comandos de las tablas; Capacitor va con `pnpm exec cap …`. |
 | `node` / `pnpm` no encontrados | Instala Node 24+ y activa pnpm con `corepack enable` y `corepack prepare pnpm@12.15.0 --activate`. |
 | Gradle / SDK en Android Studio | Acepta licencias del SDK; `android/local.properties` se genera en tu máquina y no se versiona. |
