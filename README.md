@@ -33,8 +33,8 @@ El cliente incluye el catálogo de medicamentos y suplementos, las pautas, los r
 
 | Estado | Funcionalidad |
 | --- | --- |
-| **Implementado** | Catálogo y pautas; panel diario, historial y resumen; consentimiento y borrado local; vademécum **CIMA-AEMPS**; recordatorios de pauta en Android; reconocimiento de texto del envase con **Google ML Kit** en Android (sin servicio de IA en la nube para ese paso). |
-| **Pendiente** | Aplazamiento de recordatorios; exportación reutilizable de datos; acabado visual; validación sistemática en dispositivo físico Android; cliente **iOS**. |
+| **Implementado** | Catálogo y pautas; panel diario, historial y resumen; consentimiento y borrado local; vademécum **CIMA-AEMPS**; recordatorios de pauta en Android, con **aplazamiento por toma** (5, 10, 15 y 30 minutos) desde el aviso y el panel; reconocimiento de texto del envase con **Google ML Kit** en Android (sin servicio de IA en la nube para ese paso). |
+| **Pendiente** | Exportación reutilizable de datos; acabado visual; validación sistemática en dispositivo físico Android; cliente **iOS**. |
 | **Descartado en esta fase** | Backend propio, sincronización en la nube y autenticación externa; diario de síntomas y registro de efectos secundarios; app de escritorio. |
 
 Detalle técnico de CIMA, ML Kit, SQLite y avisos: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Privacidad y límites sanitarios: [docs/CONSTITUTION.md](docs/CONSTITUTION.md).
@@ -78,6 +78,8 @@ En **Ajustes → Recordatorios**, pulsa **Permitir notificaciones**. Si Android 
 pauta+ programa en el dispositivo los horarios de cada pauta activa, según su frecuencia y sus fechas, incluso sin conexión. La notificación muestra «Recordatorio de pauta+», también en la pantalla de bloqueo. Al tocarla con el consentimiento activo, el panel abre la toma correspondiente a la fecha y hora del aviso. Si la aplicación ya no puede identificarla, muestra el panel con un aviso genérico. Abrir la notificación deja el registro en tus manos.
 
 Al editar la pauta se actualizan sus avisos. Pausarla o eliminarla, desactivar o eliminar su producto, retirar el consentimiento o borrar los datos locales cancela los recordatorios correspondientes. Al reanudar una pauta vigente de un producto activo se vuelven a programar sus próximos horarios. pauta+ revisa los avisos al abrirse y al volver al primer plano. Tras reiniciar el dispositivo, Android puede restaurarlos cuando el sistema permita ejecutar la aplicación.
+
+En **Android**, puedes **posponer** el aviso de una toma pendiente **sin cambiar la hora prevista de la pauta** ni el estado de la toma. Elige **5, 10, 15 o 30 minutos** desde las acciones de la notificación o, en el **Panel diario**, con **Posponer aviso**. La tarjeta indica hasta qué hora queda aplazado el aviso; un nuevo aplazamiento sustituye el anterior. Al marcar la toma como realizada u omitida, o si la pauta, el producto o el consentimiento dejan de ser válidos, se cancela el aviso aplazado. El aplazamiento se guarda en el dispositivo, funciona sin conexión y se reconcilia al abrir la app o tras reiniciar el dispositivo. En el navegador de desarrollo no hay avisos nativos ni aplazamiento.
 
 ## Stack tecnológico
 
