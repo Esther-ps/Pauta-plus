@@ -30,16 +30,13 @@ function drawBrandMarkTile(doc: jsPDF, originX: number, originY: number, markMm:
   doc.setFillColor(...BRAND_RGB);
   doc.roundedRect(tileX, tileY, tileW, tileH, radius, radius, 'F');
 
-  doc.setFillColor(255, 255, 255);
-  doc.rect(tileX + 14 * s, tileY + 12 * s, 9 * s, 32 * s, 'F');
-  doc.circle(tileX + 33 * s, tileY + 38 * s, 10 * s, 'F');
-
-  doc.setFillColor(...POSITIVE_RGB);
-  const plusX = tileX + 37 * s;
-  const plusY = tileY + 20 * s;
-  const u = 7 * s;
-  doc.rect(plusX + u, plusY, u, u * 2.4, 'F');
-  doc.rect(plusX, plusY + u, u * 2.4, u, 'F');
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(13.2 * (markMm / 11));
+  doc.setTextColor(255, 255, 255);
+  doc.text('p', tileX + 13 * s, tileY + 47 * s);
+  doc.setFontSize(6.1 * (markMm / 11));
+  doc.setTextColor(...POSITIVE_RGB);
+  doc.text('+', tileX + 37 * s, tileY + 23 * s);
 }
 
 /** Lockup horizontal: isotipo + wordmark «pauta+». Devuelve la X tras el wordmark. */

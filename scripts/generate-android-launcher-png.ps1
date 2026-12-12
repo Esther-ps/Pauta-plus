@@ -1,4 +1,4 @@
-﻿# Generates legacy mipmap PNGs: fondo verde hospital a sangre + «p» blanca + «+» verde.
+﻿# Generates legacy mipmap PNGs: fondo verde hospital a sangre + «p» + «+» (coords. public/brand/pauta-mark.svg).
 param(
     [string]$RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 )
@@ -16,18 +16,18 @@ function DrawPPlusGlyph {
     $plusGreen = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(255, 34, 197, 94))
     $fontP = New-Object System.Drawing.Font (
         "Segoe UI",
-        [single](50 * $scale),
+        [single](46 * $scale),
         [System.Drawing.FontStyle]::Bold,
         [System.Drawing.GraphicsUnit]::Pixel
     )
     $fontPlus = New-Object System.Drawing.Font (
         "Segoe UI",
-        [single](24 * $scale),
+        [single](21 * $scale),
         [System.Drawing.FontStyle]::Bold,
         [System.Drawing.GraphicsUnit]::Pixel
     )
-    $Graphics.DrawString("p", $fontP, $white, (30 * $scale), (24 * $scale))
-    $Graphics.DrawString("+", $fontPlus, $plusGreen, (64 * $scale), (22 * $scale))
+    $Graphics.DrawString("p", $fontP, $white, (39 * $scale), (26 * $scale))
+    $Graphics.DrawString("+", $fontPlus, $plusGreen, (63 * $scale), (26 * $scale))
     $fontP.Dispose()
     $fontPlus.Dispose()
     $white.Dispose()
