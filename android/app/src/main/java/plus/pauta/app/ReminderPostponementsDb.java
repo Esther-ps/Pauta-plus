@@ -6,6 +6,11 @@ import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import java.io.File;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.Optional;
 
 final class ReminderPostponementsDb {
@@ -87,6 +92,70 @@ final class ReminderPostponementsDb {
                 "schedule_id = ? AND planned_date = ? AND planned_time = ?;",
                 new String[]{scheduleId, plannedDate, plannedTime});
             return true;
+        } catch (RuntimeException error) {
+            return false;
+        }
+    }
+
+    static Instant plannedOccurrenceInstant(String plannedDate, String plannedTime, ZoneId zone) {
+        LocalDate date = LocalDate.parse(plannedDate);
+        LocalTime time = LocalTime.parse(plannedTime);
+        return ZonedDateTime.of(date, time, zone).toInstant();
+    }
+
+    static String computePostponedUntil(
+        Context context,
+        String scheduleId,
+        String plannedDate,
+        String plannedTime,
+        int intervalMinutes
+    ) {
+        Instant now = Instant.now();
+        Instant candidate = now.plus(intervalMinutes, ChronoUnit.MINUTES);
+        Instant planned = readPlannedAtInstant(context, scheduleId, plannedDate, plannedTime);
+        if (planned == null) {
+            planned = plannedOccurrenceInstant(plannedDate, plannedTime, ZoneId.systemDefault());
+        }
+        Instant chosen = candidate.isBefore(planned) ? planned : candidate;
+        return chosen.toString();
+    }
+
+    private static Instant readPlannedAtInstant(
+        Context context, String scheduleId, String plannedDate, String plannedTime
+    ) {
+        File databaseFile = context.getDatabasePath("pautaSQLite.db");
+        if (!databaseFile.exists()) return null;
+        try (SQLiteDatabase database = SQLiteDatabase.openDatabase(
+            databaseFile.getPath(), null, SQLiteDatabase.OPEN_READONLY);
+            Cursor cursor = database.rawQuery(
+                "SELECT planned_at FROM intakes WHERE schedule_id = ? AND planned_date = ? AND planned_time = ?;",
+                new String[]{scheduleId, plannedDate, plannedTime}
+            )) {
+            if (!cursor.moveToFirst()) return null;
+            return Instant.parse(cursor.getString(0));
+        } catch (RuntimeException error) {
+            return null;
+        }
+    }
+
+    static boolean isEligibleForPostponement(
+        Context context, String scheduleId, String plannedDate, String plannedTime
+    ) {
+        File databaseFile = context.getDatabasePath("pautaSQLite.db");
+        if (!databaseFile.exists()) return false;
+        try (SQLiteDatabase database = SQLiteDatabase.openDatabase(
+            databaseFile.getPath(), null, SQLiteDatabase.OPEN_READONLY);
+            Cursor cursor = database.rawQuery(
+                "SELECT i.status, s.status, p.active FROM intakes i "
+                    + "INNER JOIN schedules s ON s.id = i.schedule_id "
+                    + "INNER JOIN products p ON p.id = s.product_id "
+                    + "WHERE i.schedule_id = ? AND i.planned_date = ? AND i.planned_time = ?;",
+                new String[]{scheduleId, plannedDate, plannedTime}
+            )) {
+            if (!cursor.moveToFirst()) return false;
+            return "pending".equals(cursor.getString(0))
+                && "active".equals(cursor.getString(1))
+                && cursor.getInt(2) == 1;
         } catch (RuntimeException error) {
             return false;
         }

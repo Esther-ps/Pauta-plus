@@ -15,8 +15,14 @@ export function isAllowedPostponeInterval(minutes: number): minutes is ReminderP
   return (REMINDER_POSTPONE_INTERVAL_MINUTES as readonly number[]).includes(minutes);
 }
 
-export function computePostponedUntil(now: Date, minutes: ReminderPostponeIntervalMinutes): string {
-  return new Date(now.getTime() + minutes * 60_000).toISOString();
+export function computePostponedUntil(
+  now: Date,
+  minutes: ReminderPostponeIntervalMinutes,
+  plannedAt: string,
+): string {
+  const fromNow = new Date(now.getTime() + minutes * 60_000);
+  const planned = new Date(plannedAt);
+  return new Date(Math.max(fromNow.getTime(), planned.getTime())).toISOString();
 }
 
 export function validateReminderPostponementEligibility(

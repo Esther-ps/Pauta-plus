@@ -79,6 +79,8 @@ final class PostponedReminderAlarms {
         clearVisible(context, reminder.id);
         reminders.remove(reminder);
         write(context, reminders);
+        ReminderPostponementsDb.deletePostponement(context, scheduleId, plannedDate, plannedTime);
+        ScheduleReminderAlarms.refreshSlotAfterPostponement(context, scheduleId, plannedTime);
     }
 
     static synchronized void restore(Context context) throws IOException, JSONException {
@@ -109,6 +111,8 @@ final class PostponedReminderAlarms {
         reminders.remove(reminder);
         write(context, reminders);
         disarm(context, reminder.id);
+        ScheduleReminderAlarms.onPostponedOccurrenceFinished(
+            context, reminder.scheduleId, reminder.plannedDate, reminder.plannedTime);
         post(context, reminder, openToken);
     }
 

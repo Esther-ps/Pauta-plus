@@ -5,8 +5,7 @@ import android.content.Intent;
 import com.capacitorjs.plugins.localnotifications.NotificationAction;
 import com.capacitorjs.plugins.localnotifications.NotificationStorage;
 import com.getcapacitor.JSObject;
-import java.time.Instant;
-import java.time.temporal.ChronoUnit;
+import java.io.IOException;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -52,7 +51,12 @@ final class ReminderPostponeActions {
             if (occurrence.isEmpty()) return false;
 
             ReminderPostponementsDb.Occurrence key = occurrence.get();
-            String postponedUntil = Instant.now().plus(minutes, ChronoUnit.MINUTES).toString();
+            if (!ReminderPostponementsDb.isEligibleForPostponement(
+                context, key.scheduleId, key.plannedDate, key.plannedTime)) {
+                return false;
+            }
+            String postponedUntil = ReminderPostponementsDb.computePostponedUntil(
+                context, key.scheduleId, key.plannedDate, key.plannedTime, minutes);
             if (!ReminderPostponementsDb.savePostponement(
                 context, key.scheduleId, key.plannedDate, key.plannedTime, postponedUntil)) {
                 return false;
@@ -61,7 +65,7 @@ final class ReminderPostponeActions {
                 context, key.scheduleId, key.plannedDate, key.plannedTime, postponedUntil);
             ScheduleReminderAlarms.refreshSlotAfterPostponement(context, key.scheduleId, key.plannedTime);
             return true;
-        } catch (JSONException error) {
+        } catch (JSONException | IOException error) {
             return false;
         }
     }

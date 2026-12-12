@@ -42,7 +42,7 @@ export async function postponeReminderOccurrence(
       scheduleId: input.scheduleId,
       plannedDate: input.plannedDate,
       plannedTime: input.plannedTime,
-      postponedUntil: computePostponedUntil(deps.clock(), input.intervalMinutes),
+      postponedUntil: computePostponedUntil(deps.clock(), input.intervalMinutes, intake.plannedAt),
     };
     await deps.postponements.save(postponement);
     const reconciled = await reconcileScheduleReminders(deps);

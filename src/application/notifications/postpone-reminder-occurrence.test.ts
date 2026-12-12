@@ -114,6 +114,29 @@ describe('postpone reminder occurrence', () => {
     ]);
   });
 
+  it('no aplaza el aviso antes de la hora prevista original', async () => {
+    const { deps, intakeRows } = setup();
+    const occurrence = {
+      scheduleId: schedule.id,
+      plannedDate: '2026-03-02',
+      plannedTime: '08:00',
+      plannedAt: '2026-03-02T08:00:00.000Z',
+      actualAt: null,
+      status: 'pending' as const,
+      productId: product.id,
+      productName: product.name,
+      doseAmount: schedule.doseAmount,
+      doseUnit: schedule.doseUnit,
+    };
+    intakeRows.set(`${occurrence.scheduleId}/${occurrence.plannedDate}/${occurrence.plannedTime}`, occurrence);
+    deps.clock = () => new Date('2026-03-02T07:00:00.000Z');
+
+    expect(await postponeReminderOccurrence(deps, { ...occurrence, intervalMinutes: 5 })).toMatchObject({
+      ok: true,
+      value: { postponedUntil: '2026-03-02T08:00:00.000Z' },
+    });
+  });
+
   it('rechaza intervalos inválidos, tomas no pendientes y plataformas no Android', async () => {
     const { deps, intakeRows } = setup();
     const key = { scheduleId: schedule.id, plannedDate: '2026-03-02', plannedTime: '08:00' };

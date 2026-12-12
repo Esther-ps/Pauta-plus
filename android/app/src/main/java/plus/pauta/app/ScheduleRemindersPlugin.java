@@ -78,11 +78,13 @@ public class ScheduleRemindersPlugin extends Plugin {
     @PluginMethod
     public void cancelPostponedReminder(PluginCall call) {
         try {
+            String scheduleId = call.getString("scheduleId");
+            String plannedTime = call.getString("plannedTime");
             PostponedReminderAlarms.cancel(
                 getContext(),
-                call.getString("scheduleId"),
+                scheduleId,
                 call.getString("plannedDate"),
-                call.getString("plannedTime"));
+                plannedTime);
             call.resolve();
         } catch (Exception error) {
             call.reject("Could not cancel the postponed reminder");

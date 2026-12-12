@@ -113,6 +113,23 @@ final class ScheduleReminderAlarms {
         arm(context, reminder, Instant.now(), ZoneId.systemDefault());
     }
 
+    static synchronized void onPostponedOccurrenceFinished(
+        Context context, String scheduleId, String plannedDate, String plannedTime
+    ) throws IOException, JSONException {
+        ReminderPostponementsDb.deletePostponement(context, scheduleId, plannedDate, plannedTime);
+        List<Reminder> reminders = read(context);
+        Reminder reminder = findSlot(reminders, scheduleId, plannedTime);
+        if (reminder == null) return;
+        LocalDate delivered = LocalDate.parse(plannedDate);
+        Reminder updated = reminder;
+        if (reminder.lastDelivered == null || delivered.isAfter(reminder.lastDelivered)) {
+            updated = new Reminder(reminder.id, reminder.calendar, delivered);
+            reminders.set(reminders.indexOf(reminder), updated);
+            write(context, reminders);
+        }
+        arm(context, updated, Instant.now(), ZoneId.systemDefault());
+    }
+
     static boolean canUseExactAlarms(Context context) {
         return Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
             context.getSystemService(AlarmManager.class).canScheduleExactAlarms();
