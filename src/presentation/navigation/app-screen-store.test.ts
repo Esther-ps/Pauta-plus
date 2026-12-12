@@ -3,19 +3,22 @@ import { useAppScreenStore } from './app-screen-store.js';
 
 describe('useAppScreenStore', () => {
   beforeEach(() => {
-    useAppScreenStore.setState({ screen: 'privacy' });
+    useAppScreenStore.setState({ screen: 'privacy', pendingVademecumNregistro: null, pendingProductDraft: null });
   });
 
-  it('pasa a productos y vuelve al inicio', () => {
+  it('navega por pestañas principales', () => {
     const store = useAppScreenStore.getState();
-    store.openHome();
-    expect(useAppScreenStore.getState().screen).toBe('home');
+    store.openToday();
+    expect(useAppScreenStore.getState().screen).toBe('today');
+    expect(store.activeTab()).toBe('today');
 
-    store.openProducts();
-    expect(useAppScreenStore.getState().screen).toBe('products');
+    store.openTab('medication');
+    expect(useAppScreenStore.getState().screen).toBe('medication');
+    expect(store.activeTab()).toBe('medication');
 
-    store.openHome();
-    expect(useAppScreenStore.getState().screen).toBe('home');
+    store.openSchedules();
+    expect(useAppScreenStore.getState().screen).toBe('schedules');
+    expect(store.activeTab()).toBe('medication');
   });
 
   it('abre ajustes y privacidad', () => {

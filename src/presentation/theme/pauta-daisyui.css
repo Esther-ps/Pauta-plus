@@ -12,23 +12,23 @@
 
   --color-primary: #087f70;
   --color-primary-content: #ffffff;
-  --color-secondary: #45b49d;
-  --color-secondary-content: #243d38;
-  --color-accent: #45b49d;
-  --color-accent-content: #243d38;
+  --color-secondary: #075e54;
+  --color-secondary-content: #ffffff;
+  --color-accent: #22c55e;
+  --color-accent-content: #052e16;
   --color-neutral: #243d38;
   --color-neutral-content: #ffffff;
 
   --color-base-100: #ffffff;
-  --color-base-200: #f5f9f7;
+  --color-base-200: #f5f8f7;
   --color-base-300: #e5f5ef;
   --color-base-content: #243d38;
 
   /* Semánticos (alineados con daisyUI light; no sustituyen el significado de estado) */
   --color-info: #3abff8;
   --color-info-content: #042e49;
-  --color-success: #36d399;
-  --color-success-content: #052e22;
+  --color-success: #22c55e;
+  --color-success-content: #052e16;
   --color-warning: #fbbd23;
   --color-warning-content: #422006;
   --color-error: #f87272;

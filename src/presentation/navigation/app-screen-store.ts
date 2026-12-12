@@ -1,12 +1,14 @@
 import { create } from 'zustand';
 import type { MedicineBoxProductDraft } from '../../application/scan/medicine-box-label-view.js';
 
+export type AppTab = 'today' | 'medication' | 'vademecum' | 'history' | 'settings';
+
 export type AppScreen =
   | 'privacy'
   | 'privacy-info'
-  | 'home'
-  | 'intakes'
-  | 'products'
+  | 'today'
+  | 'history'
+  | 'medication'
   | 'vademecum'
   | 'schedules'
   | 'settings'
@@ -19,9 +21,9 @@ type AppScreenState = {
   setScreen: (screen: AppScreen) => void;
   openPrivacy: () => void;
   openPrivacyInfo: () => void;
-  openHome: () => void;
-  openIntakes: () => void;
-  openProducts: () => void;
+  openToday: () => void;
+  openHistory: () => void;
+  openMedication: () => void;
   openVademecum: () => void;
   openSchedules: () => void;
   openSettings: () => void;
@@ -29,6 +31,17 @@ type AppScreenState = {
   openProductsWithDraft: (draft: MedicineBoxProductDraft) => void;
   takePendingVademecumNregistro: () => string | null;
   takePendingProductDraft: () => MedicineBoxProductDraft | null;
+  /** Pestaña activa cuando la pantalla es una de las cinco principales. */
+  activeTab: () => AppTab;
+  openTab: (tab: AppTab) => void;
+};
+
+const TAB_SCREEN: Record<AppTab, AppScreen> = {
+  today: 'today',
+  medication: 'medication',
+  vademecum: 'vademecum',
+  history: 'history',
+  settings: 'settings',
 };
 
 export const useAppScreenStore = create<AppScreenState>((set, get) => ({
@@ -38,15 +51,15 @@ export const useAppScreenStore = create<AppScreenState>((set, get) => ({
   setScreen: (screen) => set({ screen }),
   openPrivacy: () => set({ screen: 'privacy' }),
   openPrivacyInfo: () => set({ screen: 'privacy-info' }),
-  openHome: () => set({ screen: 'home' }),
-  openIntakes: () => set({ screen: 'intakes' }),
-  openProducts: () => set({ screen: 'products' }),
+  openToday: () => set({ screen: 'today' }),
+  openHistory: () => set({ screen: 'history' }),
+  openMedication: () => set({ screen: 'medication' }),
   openVademecum: () => set({ screen: 'vademecum' }),
   openSchedules: () => set({ screen: 'schedules' }),
   openSettings: () => set({ screen: 'settings' }),
   openVademecumWithNregistro: (nregistro) =>
     set({ screen: 'vademecum', pendingVademecumNregistro: nregistro }),
-  openProductsWithDraft: (draft) => set({ screen: 'products', pendingProductDraft: draft }),
+  openProductsWithDraft: (draft) => set({ screen: 'medication', pendingProductDraft: draft }),
   takePendingVademecumNregistro: () => {
     const value = get().pendingVademecumNregistro;
     set({ pendingVademecumNregistro: null });
@@ -57,4 +70,13 @@ export const useAppScreenStore = create<AppScreenState>((set, get) => ({
     set({ pendingProductDraft: null });
     return value;
   },
+  activeTab: () => {
+    const { screen } = get();
+    if (screen === 'today') return 'today';
+    if (screen === 'medication' || screen === 'schedules') return 'medication';
+    if (screen === 'vademecum') return 'vademecum';
+    if (screen === 'history') return 'history';
+    return 'settings';
+  },
+  openTab: (tab) => set({ screen: TAB_SCREEN[tab] }),
 }));

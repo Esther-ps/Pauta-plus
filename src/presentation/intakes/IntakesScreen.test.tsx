@@ -29,7 +29,7 @@ function renderScreen(overrides: Partial<IntakesScreenProps> = {}) {
 describe('IntakesScreen', () => {
   it('presenta el panel, filtros y resúmenes para los tres periodos', () => {
     const { html } = renderScreen({ reminder: { occurrence: null, notice: 'Recordatorio ficticio abierto.' } });
-    expect(html).toContain('Panel diario');
+    expect(html).toContain('Hoy');
     expect(html).toContain('Tomas del día');
     expect(html).toContain('Resumen visual');
     expect(html).toContain('Semana');

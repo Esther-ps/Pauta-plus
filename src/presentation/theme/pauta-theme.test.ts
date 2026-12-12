@@ -11,6 +11,7 @@ describe('tema pauta', () => {
     expect(themeCss).toContain('prefersdark: false');
     expect(themeCss).toContain(PAUTA_PALETTE.primary.toLowerCase());
     expect(themeCss).toContain(PAUTA_PALETTE.secondary.toLowerCase());
+    expect(themeCss).toContain(PAUTA_PALETTE.positive.toLowerCase());
     expect(themeCss).toContain(PAUTA_PALETTE.softGreen.toLowerCase());
     expect(themeCss).toContain(PAUTA_PALETTE.background.toLowerCase());
     expect(themeCss).toContain(PAUTA_PALETTE.text.toLowerCase());
@@ -20,5 +21,6 @@ describe('tema pauta', () => {
 
   it('fija el tema claro en el documento', () => {
     expect(indexHtml).toContain(`data-theme="${PAUTA_PALETTE.themeName}"`);
+    expect(indexHtml).toContain('/favicon.svg');
   });
 });

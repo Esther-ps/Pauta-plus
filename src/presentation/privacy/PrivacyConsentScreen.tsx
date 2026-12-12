@@ -1,5 +1,6 @@
 import type { Result } from '../../application/result.js';
 import type { ConsentStatusView } from '../../application/consent/consent-view.js';
+import { PautaLogo } from '../brand/PautaLogo.js';
 import {
   PRIVACY_BACK_TO_SETTINGS_LABEL,
   PRIVACY_CONSENT_LABEL,
@@ -27,6 +28,9 @@ export type PrivacyConsentScreenProps =
 export function PrivacyConsentScreen(props: PrivacyConsentScreenProps) {
   return (
     <main className="min-h-dvh bg-base-200 flex flex-col items-center justify-center p-6">
+      <div className="mb-6">
+        <PautaLogo variant="stacked" />
+      </div>
       <article className="card w-full max-w-md bg-base-100 shadow-sm border border-base-300">
         <div className="card-body space-y-4">
           <h1 className="card-title text-2xl text-primary">{PRIVACY_TITLE}</h1>
