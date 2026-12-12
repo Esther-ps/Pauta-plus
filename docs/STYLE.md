@@ -11,7 +11,7 @@ Arranque del cliente y comprobaciones (`pnpm run dev`, `build`, `test`): [README
 - **Variantes:** `horizontal` y `compact` (wordmark), `mark` (isotipo), `stacked` (isotipo sobre wordmark, p. ej. splash).
 - **Implementación:** SVG canónicos en `public/brand/`: `pauta-logo-horizontal.svg` (cabecera), `pauta-logo-stacked.svg` (bienvenida), `pauta-mark.svg`, `pauta-wordmark.svg`. La UI referencia esos ficheros tal cual; el isotipo usa tipografía «p» + «+», no formas genéricas.
 - **Favicon:** `public/favicon.svg`.
-- **Android (nativo):** icono adaptativo con **tile verde** `#087F70`, **p** blanca y **+** `#22C55E` en el primer plano (`ic_launcher_foreground.xml`, igual que `ic_splash_foreground.xml`); fondo adaptativo blanco para que el tile no se funda con la máscara. Splash: fondo blanco + mismo tile en `ic_splash_foreground.xml`. PNG en `mipmap-*` vía `scripts/generate-android-launcher-png.ps1`.
+- **Android (nativo):** icono adaptativo con fondo `#087F70` a sangre y primer plano solo **p** + **+** (`ic_launcher_foreground.xml`). El tile redondeado solo en splash (`ic_splash_foreground.xml` sobre fondo blanco). PNG en `mipmap-*` vía `scripts/generate-android-launcher-png.ps1`.
 
 No uses la lámina de presentación completa como logotipo embebido ni símbolos de terceros u organismos oficiales.
 

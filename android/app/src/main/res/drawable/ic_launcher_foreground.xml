@@ -1,19 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Primer plano adaptativo: «p» y «+» sobre fondo verde (sin tile; el fondo lo da ic_launcher_background). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
     <path
-        android:fillColor="#087F70"
-        android:pathData="M26,26h56a10,10 0,0 1,10 10v36a10,10 0,0 1,-10 10h-56a10,10 0,0 1,-10 -10v-36a10,10 0,0 1,10 -10z" />
+        android:fillColor="#FFFFFF"
+        android:pathData="M32,30h13v48h-13z" />
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M40,38h8v36h-8z" />
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M48,50c0,-7 6,-12 14,-12c9,0 16,6 16,15c0,9 -7,15 -17,15c-10,0 -16,-6 -16,-14h8c0,3 3,5 7,5c4,0 7,-2 7,-6c0,-4 -3,-6 -7,-6c-3,0 -5,1 -6,3z" />
+        android:pathData="M45,46h15c11,0 18,6 18,14c0,10 -8,17 -20,17c-12,0 -19,-7 -19,-16h12c0,4 3,7 8,7c5,0 8,-3 8,-7c0,-5 -4,-8 -9,-8h-8z" />
     <path
         android:fillColor="#22C55E"
-        android:pathData="M63,49h7v9h9v7h-9v9h-7v-9h-9v-7h9z" />
+        android:pathData="M70,42h11v13h13v11h-13v13h-11v-13H57v-11h13z" />
 </vector>
