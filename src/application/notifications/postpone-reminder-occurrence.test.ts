@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { Intake } from '../../domain/intakes/intake.js';
+import type { Intake, IntakeOccurrenceKey } from '../../domain/intakes/intake.js';
 import type { PostponedScheduleReminder, ScheduleReminderScheduler } from '../../domain/notifications/notification-scheduler.js';
 import type { Product } from '../../domain/products/product.js';
 import type { Schedule } from '../../domain/schedules/schedule.js';
@@ -71,13 +71,13 @@ function setup(platform: 'android' | 'web' = 'android') {
     products: createFakeProductRepository([product]),
     schedules,
     intakes: {
-      async findByKey(key) { return intakeRows.get(keyOf(key)) ?? null; },
+      async findByKey(key: IntakeOccurrenceKey) { return intakeRows.get(keyOf(key)) ?? null; },
       async findReminderKey() { return null; },
       async findByDate() { return []; },
       async findHistory() { return []; },
       async save() {},
       async saveMany() {},
-      async deleteByKey(key) { intakeRows.delete(keyOf(key)); },
+      async deleteByKey(key: IntakeOccurrenceKey) { intakeRows.delete(keyOf(key)); },
     },
     postponements,
     notifications,

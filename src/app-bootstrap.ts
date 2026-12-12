@@ -227,6 +227,7 @@ export function createAppRootProps(persistence: AppPersistence): AppRootProps {
     onRecordIntake: (input: IntakeChange) => reconcileAfter(() => recordIntake(intakeDeps, input)),
     onCorrectIntake: (input: IntakeChange) => reconcileAfter(() => correctIntake(intakeDeps, input)),
     onPostponeReminderOccurrence: (input) => runLocalWork(() => postponeReminderOccurrence(reminderDeps, input)),
+    reminderPostponeAvailable: reminderDeps.notifications.platform() === 'android',
     onRegisterProduct: (command) =>
       runLocalWork(() => registerProduct({ ...productDeps, consent: persistence.consent, ids }, command)),
     onFindCimaMedicines: (command) => findCimaMedicines(cimaDeps, command),

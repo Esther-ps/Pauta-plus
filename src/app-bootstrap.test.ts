@@ -164,12 +164,14 @@ describe('mutaciones y recordatorios de pauta+', () => {
   it('no reconcilia cuando el registro de toma falla', async () => {
     const { app, notifications } = setup();
     notifications.scheduleReminder.mockClear();
-    expect(await app.onRecordIntake({
-      scheduleId: 'missing-schedule',
-      plannedDate: '2026-01-01',
-      plannedTime: '09:00',
-      status: 'taken',
-    })).toMatchObject({ ok: false });
+    expect(
+      await app.onRecordIntake?.({
+        scheduleId: 'missing-schedule',
+        plannedDate: '2026-01-01',
+        plannedTime: '09:00',
+        status: 'taken',
+      }),
+    ).toMatchObject({ ok: false });
     expect(notifications.scheduleReminder).not.toHaveBeenCalled();
   });
 });

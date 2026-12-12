@@ -1,4 +1,3 @@
-import type { IntakeOccurrenceKey } from '../../domain/intakes/intake.js';
 import type { ReminderPostponement } from '../../domain/notifications/reminder-postponement.js';
 import type { ReminderPostponementRepository } from '../../domain/notifications/reminder-postponement-repository.js';
 import type { SqliteExecutor } from '../../platform/sqlite/sqlite-executor.js';
