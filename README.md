@@ -34,10 +34,10 @@ El cliente incluye el catálogo de medicamentos y suplementos, las pautas, los r
 | Estado | Funcionalidad |
 | --- | --- |
 | **Implementado** | Catálogo y pautas; panel diario, historial y resumen; **informe PDF** del historial (generación local, vista previa, descarga en navegador y guardar o compartir en Android); consentimiento y borrado local; vademécum **CIMA-AEMPS**; recordatorios de pauta en Android, con **aplazamiento por toma** (5, 10, 15 y 30 minutos) desde el aviso y el panel; reconocimiento de texto del envase con **Google ML Kit** en Android (sin servicio de IA en la nube para ese paso). |
-| **Pendiente** | Acabado visual; validación sistemática en dispositivo físico Android; cliente **iOS**. |
+| **Pendiente** | Validación manual exhaustiva en dispositivo físico Android (recordatorios, OCR, modo avión); cliente **iOS**. |
 | **Descartado en esta fase** | Backend propio, sincronización en la nube y autenticación externa; diario de síntomas y registro de efectos secundarios; app de escritorio. |
 
-Detalle técnico de CIMA, ML Kit, SQLite y avisos: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Privacidad y límites sanitarios: [docs/CONSTITUTION.md](docs/CONSTITUTION.md).
+Detalle técnico de CIMA, ML Kit, SQLite y avisos: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Privacidad y límites sanitarios: [docs/CONSTITUTION.md](docs/CONSTITUTION.md). Validación bootcamp (matriz de pruebas, evidencia automatizada, APK debug): [docs/validation-bootcamp.md](docs/validation-bootcamp.md).
 
 ### Consultar y registrar tomas
 
