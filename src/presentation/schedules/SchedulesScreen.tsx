@@ -29,7 +29,7 @@ export type ScheduleActions = {
 };
 
 type SchedulesScreenProps = ScheduleActions & {
-  onBack: () => void;
+  onBack?: () => void;
   onFindProducts: () => Promise<Result<ProductView[]>>;
 };
 
@@ -271,9 +271,11 @@ export function SchedulesScreen({
     <main className="min-h-dvh bg-base-200 p-4 sm:p-6" onClickCapture={preventSaveClickThrough}>
       <div className="mx-auto flex w-full max-w-md flex-col gap-4">
         <header className="space-y-2">
-          <button type="button" className="btn btn-ghost" disabled={busy} onClick={onBack}>
-            Volver al inicio
-          </button>
+          {onBack ? (
+            <button type="button" className="btn btn-ghost" disabled={busy} onClick={onBack}>
+              Volver a medicación
+            </button>
+          ) : null}
           <h1 className="text-3xl font-bold text-primary">Pautas</h1>
           <p className="text-sm">Las pautas que registres se guardan solo en este dispositivo.</p>
         </header>

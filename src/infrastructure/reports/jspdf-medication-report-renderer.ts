@@ -10,7 +10,29 @@ import type { MedicationReport } from '../../domain/intakes/medication-report.js
 import type { MedicationReportRenderer } from '../../domain/reports/medication-report-renderer.js';
 
 const BRAND_RGB: [number, number, number] = [8, 127, 112];
+const DEEP_RGB: [number, number, number] = [7, 94, 84];
+const POSITIVE_RGB: [number, number, number] = [34, 197, 94];
+const INK_RGB: [number, number, number] = [36, 61, 56];
+const MINT_RGB: [number, number, number] = [229, 245, 239];
 const PAGE_MARGIN = 14;
+
+/** Isotipo simplificado (colores planos) para cabecera PDF. Devuelve la X donde empieza el wordmark. */
+function drawBrandMark(doc: jsPDF, x: number, y: number, size: number): number {
+  const h = size * 0.92;
+  doc.setFillColor(...BRAND_RGB);
+  doc.roundedRect(x, y, size, h, 1.4, 1.4, 'F');
+  doc.setFillColor(...DEEP_RGB);
+  doc.rect(x, y, size, h * 0.3, 'F');
+  const cx = x + size / 2;
+  const cy = y + h * 0.58;
+  doc.setFillColor(...DEEP_RGB);
+  doc.circle(cx, cy, size * 0.17, 'F');
+  doc.setDrawColor(...POSITIVE_RGB);
+  doc.setLineWidth(0.55);
+  doc.line(x + size * 0.3, cy, x + size * 0.4, cy + size * 0.1);
+  doc.line(x + size * 0.4, cy + size * 0.1, x + size * 0.68, cy - size * 0.12);
+  return x + size + 2.5;
+}
 
 function formatDateTime(iso: string): string {
   return new Intl.DateTimeFormat('es-ES', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso));
@@ -21,19 +43,26 @@ function formatCivilDate(date: string): string {
 }
 
 function drawHeader(doc: jsPDF, report: MedicationReport): void {
+  const wordmarkX = drawBrandMark(doc, PAGE_MARGIN, 9, 9);
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(18);
-  doc.setTextColor(...BRAND_RGB);
-  doc.text('pauta+', PAGE_MARGIN, 18);
-  doc.setTextColor(36, 61, 56);
-  doc.setFontSize(14);
+  doc.setFontSize(15);
+  doc.setTextColor(...INK_RGB);
+  doc.text('pauta', wordmarkX, 16);
+  const plusX = wordmarkX + doc.getTextWidth('pauta') + 0.4;
+  doc.setTextColor(...POSITIVE_RGB);
+  doc.text('+', plusX, 16);
+  doc.setDrawColor(...MINT_RGB);
+  doc.setLineWidth(0.9);
+  doc.line(wordmarkX, 17.8, wordmarkX + 26, 17.8);
+  doc.setTextColor(...INK_RGB);
+  doc.setFontSize(13);
   doc.text('Informe de medicación y suplementación', PAGE_MARGIN, 28);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(10);
   doc.text(`Generado: ${formatDateTime(report.generatedAt)}`, PAGE_MARGIN, 36);
   doc.text(`Periodo: ${formatCivilDate(report.fromDate)} – ${formatCivilDate(report.throughDate)}`, PAGE_MARGIN, 42);
-  doc.setDrawColor(...BRAND_RGB);
-  doc.setLineWidth(0.4);
+  doc.setDrawColor(...DEEP_RGB);
+  doc.setLineWidth(0.45);
   doc.line(PAGE_MARGIN, 45, 210 - PAGE_MARGIN, 45);
 }
 
@@ -52,7 +81,7 @@ function renderSummary(doc: jsPDF, report: MedicationReport, startY: number): nu
   const { summary } = report;
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(12);
-  doc.setTextColor(36, 61, 56);
+  doc.setTextColor(...INK_RGB);
   doc.text('Resumen de seguimiento', PAGE_MARGIN, startY);
   autoTable(doc, {
     startY: startY + 4,
@@ -69,7 +98,7 @@ function renderSummary(doc: jsPDF, report: MedicationReport, startY: number): nu
     theme: 'grid',
     showHead: 'everyPage',
     styles: { fontSize: 9, cellPadding: 2 },
-    headStyles: { fillColor: [229, 245, 239], textColor: 36 },
+    headStyles: { fillColor: MINT_RGB, textColor: INK_RGB[0] },
     margin: { left: PAGE_MARGIN, right: PAGE_MARGIN },
   });
   return (doc as jsPDF & { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 8;
@@ -100,7 +129,7 @@ function renderSchedules(doc: jsPDF, report: MedicationReport, startY: number): 
     theme: 'grid',
     showHead: 'everyPage',
     styles: { fontSize: 8, cellPadding: 2, overflow: 'linebreak' },
-    headStyles: { fillColor: [229, 245, 239], textColor: 36 },
+    headStyles: { fillColor: MINT_RGB, textColor: INK_RGB[0] },
     columnStyles: { 0: { cellWidth: 38 } },
     margin: { left: PAGE_MARGIN, right: PAGE_MARGIN },
   });
@@ -138,7 +167,7 @@ function renderHistory(doc: jsPDF, report: MedicationReport, startY: number): nu
     theme: 'grid',
     showHead: 'everyPage',
     styles: { fontSize: 8, cellPadding: 2, overflow: 'linebreak' },
-    headStyles: { fillColor: [229, 245, 239], textColor: 36 },
+    headStyles: { fillColor: MINT_RGB, textColor: INK_RGB[0] },
     margin: { left: PAGE_MARGIN, right: PAGE_MARGIN },
   });
   return (doc as jsPDF & { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 8;

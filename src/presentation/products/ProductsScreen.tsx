@@ -33,7 +33,8 @@ import { productMessageForCode } from './product-messages.js';
 import { useProductsUiStore } from './products-ui-store.js';
 
 export type ProductsScreenProps = {
-  onBack: () => void;
+  onBack?: () => void;
+  onOpenSchedules?: () => void;
   onFindProducts: () => Promise<Result<ProductView[]>>;
   onRegisterProduct: (command: RegisterProductCommand) => Promise<Result<ProductView>>;
   onEditProduct: (command: EditProductCommand) => Promise<Result<ProductView>>;
@@ -63,6 +64,7 @@ const emptyForm: ProductFormState = {
 
 export function ProductsScreen({
   onBack,
+  onOpenSchedules,
   onFindProducts,
   onRegisterProduct,
   onEditProduct,
@@ -177,14 +179,21 @@ export function ProductsScreen({
   return (
     <main className="min-h-dvh bg-base-200 p-4 pb-8">
       <div className="mx-auto w-full max-w-md space-y-4">
-        <header className="flex items-center justify-between gap-2">
+        <header className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="text-2xl font-bold text-primary">{PRODUCTS_TITLE}</h1>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={onBack}>
-            {BACK_HOME_LABEL}
-          </button>
+          {onBack ? (
+            <button type="button" className="btn btn-ghost btn-sm" onClick={onBack}>
+              {BACK_HOME_LABEL}
+            </button>
+          ) : null}
         </header>
 
         <div className="flex flex-col gap-2">
+          {onOpenSchedules ? (
+            <button type="button" className="btn btn-outline btn-secondary w-full" onClick={onOpenSchedules}>
+              Pautas y horarios
+            </button>
+          ) : null}
           <button
             type="button"
             className="btn btn-primary w-full"

@@ -4,6 +4,17 @@ Identidad **sanitaria moderna**: limpia, minimalista y cercana. Mobile first. Lo
 
 Arranque del cliente y comprobaciones (`pnpm run dev`, `build`, `test`): [README.md](../README.md#comandos).
 
+## Marca y logotipo
+
+- Nombre en minúsculas: **pauta+**; el carácter **+** usa verde positivo (`#22C55E`).
+- **Isotipo:** calendario en verde hospital, check en círculo, pastillas en la esquina y arco menta superior. Colores planos, sin degradados ni brillos.
+- **Variantes:** horizontal (isotipo + wordmark + subrayado curvo menta), compacta (solo wordmark) y marca (isotipo).
+- **Implementación:** SVG en `public/brand/`; componente `PautaLogo` en `src/presentation/brand/` con variantes `horizontal`, `compact`, `mark`.
+- **Favicon:** `public/favicon.svg`.
+- **Android:** foreground vector en `android/app/src/main/res/drawable-v24/ic_launcher_foreground.xml`; fondo `#087F70`.
+
+No uses la lámina de presentación completa como logotipo embebido ni símbolos de terceros u organismos oficiales.
+
 ## Tema predeterminado
 
 | Aspecto | Decisión |
@@ -18,34 +29,57 @@ El tema no sigue el modo oscuro del sistema operativo en esta entrega.
 
 ## Paleta de marca
 
-| Token de producto | Hex | Uso en daisyUI |
+| Token de producto | Hex | Uso en daisyUI / UI |
 | --- | --- | --- |
-| Principal | `#087F70` | `primary` |
-| Secundario | `#45B49D` | `secondary`, `accent` |
-| Verde suave | `#E5F5EF` | `base-300` (elevaciones suaves) |
-| Superficies | `#FFFFFF` | `base-100` (tarjetas, superficies) |
-| Fondo general | `#F5F9F7` | `base-200` (lienzo de página) |
-| Texto principal | `#243D38` | `base-content`, `secondary-content` |
+| Verde hospital | `#087F70` | `primary` |
+| Verde profundo | `#075E54` | `secondary`, cabeceras de contraste |
+| Verde positivo | `#22C55E` | `accent`, `success` (realizadas), símbolo + |
+| Verde menta | `#E5F5EF` | `base-300` (elevaciones suaves) |
+| Blanco | `#FFFFFF` | `base-100` (tarjetas, superficies) |
+| Blanco neutro | `#F5F8F7` | `base-200` (lienzo de página) |
+| Verde oscuro | `#243D38` | `base-content`, textos |
 
-Botones primarios: `btn btn-primary`. Acciones secundarias: `btn btn-outline btn-secondary`. Fondos de página: `bg-base-200`. Bloques elevados: `card bg-base-100` con borde `border-base-300`.
+Botones primarios: `btn btn-primary`. Acciones secundarias: `btn btn-outline btn-secondary`. Fondos de página: `bg-base-200`. Bloques elevados: `card bg-base-100` con borde `border-base-300` y `shadow-sm`.
 
 ## Colores semánticos
 
-Se mantienen los roles **info**, **success**, **warning** y **error** del tema daisyUI (`text-error`, `text-success`, `alert`, etc.). Úsalos solo para estado o feedback, no para branding.
+Se mantienen los roles **info**, **success**, **warning** y **error** del tema daisyUI (`text-error`, `text-success`, `alert`, etc.). Úsalos para estado o feedback; el verde positivo de marca puede alinearse con «realizada» pero combina siempre icono, texto o forma (no solo color).
+
+## Navegación y shell
+
+Tras el consentimiento, la app usa un **shell** con cabecera (`AppHeader` + logotipo compacto) y **barra inferior** de cinco secciones:
+
+| Pestaña | Contenido |
+| --- | --- |
+| Hoy | Tomas del día, progreso y fecha destacada |
+| Medicación | Catálogo, alta/edición, escaneo; entrada **Pautas y horarios** → pantalla de pautas apilada |
+| Vademécum | CIMA-AEMPS y escaneo de envase |
+| Historial | Filtros, estadísticas, exportación PDF |
+| Ajustes | Privacidad, notificaciones, retirada de consentimiento, borrado local |
+
+Privacidad sin consentimiento y recordatorios del sistema quedan **fuera** de la barra. La prueba técnica de notificación vive en **Ajustes → Herramientas técnicas** (plegable).
+
+Respetar `env(safe-area-inset-*)` en cabecera y barra inferior.
 
 ## Accesibilidad
 
 - Texto principal sobre fondos claros: `base-content` sobre `base-100` / `base-200`.
 - Contenido sobre `primary`: `primary-content` (blanco).
 - Mensajes de error: `role="alert"` y `text-error`.
-- Confirmaciones de la prueba de notificación: `text-success` y `role="status"`.
+- Confirmaciones: `text-success` y `role="status"` cuando proceda.
+- Targets táctiles cómodos (`btn`, `min-h-12` en navegación inferior).
 
 Contrasta siempre con herramientas de accesibilidad al cambiar la paleta.
+
+## Informes PDF
+
+Cabecera alineada con la marca (logotipo horizontal o wordmark), verde profundo y menta en tablas. Renderer: `src/infrastructure/reports/jspdf-medication-report-renderer.ts`.
 
 ## Cómo extender
 
 1. Ajusta solo `pauta-daisyui.css` y, si cambia un hex de referencia, `pauta-palette.ts`.
-2. En presentación, usa clases semánticas daisyUI (`primary`, `base-content`, `error`…), no colores arbitrarios.
-3. Documenta decisiones nuevas en este fichero antes de añadir pantallas.
+2. Añade SVG de marca solo en `public/brand/` y enlázalos desde `PautaLogo` o documentos estáticos.
+3. En presentación, usa clases semánticas daisyUI (`primary`, `base-content`, `error`…), no colores arbitrarios.
+4. Documenta decisiones nuevas en este fichero antes de ampliar pantallas.
 
-Flujos nativos (vademécum, escaneo de envase, recordatorios) reutilizan los mismos tokens; el acabado visual global sigue **pendiente** de una pasada de diseño dedicada.
+Flujos nativos (vademécum, escaneo, recordatorios) reutilizan los mismos tokens y el shell global.
