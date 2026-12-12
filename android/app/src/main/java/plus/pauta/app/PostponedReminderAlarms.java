@@ -79,7 +79,6 @@ final class PostponedReminderAlarms {
         clearVisible(context, reminder.id);
         reminders.remove(reminder);
         write(context, reminders);
-        ReminderPostponementsDb.deletePostponement(context, scheduleId, plannedDate, plannedTime);
         ScheduleReminderAlarms.refreshSlotAfterPostponement(context, scheduleId, plannedTime);
     }
 
@@ -93,10 +92,10 @@ final class PostponedReminderAlarms {
         Postponed reminder = reminders.stream().filter(item -> item.id == id).findFirst().orElse(null);
         if (reminder == null) return;
 
-        Instant now = Instant.now();
-        Instant due = Instant.ofEpochMilli(intent.getLongExtra("at", 0));
-        Instant until = Instant.parse(reminder.postponedUntil);
-        if (due.isAfter(now) || !due.equals(until)) {
+        long nowMs = Instant.now().toEpochMilli();
+        long dueMs = intent.getLongExtra("at", 0);
+        long untilMs = Instant.parse(reminder.postponedUntil).toEpochMilli();
+        if (nowMs < dueMs || dueMs != untilMs) {
             arm(context, reminder);
             return;
         }

@@ -5,6 +5,7 @@ import {
   computePostponedUntil,
   isAllowedPostponeInterval,
   isPostponementActive,
+  shouldDeliverPostponedReminderAlarm,
   validateReminderPostponementEligibility,
 } from './reminder-postponement.js';
 
@@ -59,6 +60,15 @@ describe('reminder postponement domain', () => {
     expect(validateReminderPostponementEligibility(pendingIntake, { status: 'active' }, false))
       .toMatchObject({ code: 'reminder.postpone_not_allowed' });
     expect(validateReminderPostponementEligibility(pendingIntake, { status: 'active' }, true)).toBeNull();
+  });
+
+  it('valida la entrega del aviso aplazado con precisión de milisegundos', () => {
+    const postponedUntil = '2026-03-02T10:15:00.123Z';
+    const dueMs = Date.parse(postponedUntil);
+    expect(shouldDeliverPostponedReminderAlarm(dueMs, postponedUntil, new Date(dueMs - 1))).toBe(false);
+    expect(shouldDeliverPostponedReminderAlarm(dueMs, postponedUntil, new Date(dueMs))).toBe(true);
+    expect(shouldDeliverPostponedReminderAlarm(dueMs, postponedUntil, new Date(dueMs + 500))).toBe(true);
+    expect(shouldDeliverPostponedReminderAlarm(dueMs - 1, postponedUntil, new Date(dueMs))).toBe(false);
   });
 
   it('considera activo un aplazamiento cuyo instante es posterior al reloj', () => {

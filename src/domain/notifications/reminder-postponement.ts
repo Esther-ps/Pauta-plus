@@ -40,3 +40,14 @@ export function validateReminderPostponementEligibility(
 export function isPostponementActive(postponement: ReminderPostponement, now: Date): boolean {
   return postponement.postponedUntil > now.toISOString();
 }
+
+/** Matches Android {@code PostponedReminderAlarms.fire} due validation (millisecond precision). */
+export function shouldDeliverPostponedReminderAlarm(
+  dueEpochMs: number,
+  postponedUntil: string,
+  now: Date,
+): boolean {
+  const nowMs = now.getTime();
+  const untilMs = Date.parse(postponedUntil);
+  return nowMs >= dueEpochMs && dueEpochMs === untilMs;
+}

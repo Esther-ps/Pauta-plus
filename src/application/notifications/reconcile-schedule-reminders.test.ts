@@ -262,9 +262,11 @@ describe('recordatorios de pautas', () => {
     expect(postponements.items).toHaveLength(1);
 
     await postponements.save({ ...occurrence, postponedUntil: '2026-12-10T10:30:00.000Z' });
+    const beforeReplace = [...postponements.items];
     expect(await reconcile()).toMatchObject({ ok: true });
     expect(notifications.schedulePostponedReminder).toHaveBeenCalledTimes(2);
     expect(notifications.cancelPostponedReminder).toHaveBeenCalled();
+    expect(postponements.items).toEqual(beforeReplace);
     expect([...postponedInventory.values()]).toEqual([
       expect.objectContaining({ postponedUntil: '2026-12-10T10:30:00.000Z' }),
     ]);
