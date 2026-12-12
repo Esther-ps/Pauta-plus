@@ -268,7 +268,7 @@ export function SchedulesScreen({
   }
 
   return (
-    <main className="min-h-dvh bg-base-200 p-4 sm:p-6" onClickCapture={preventSaveClickThrough}>
+    <main className="w-full min-h-0 bg-base-200 p-4 pb-4 sm:p-6" onClickCapture={preventSaveClickThrough}>
       <div className="mx-auto flex w-full max-w-md flex-col gap-4">
         <header className="space-y-2">
           {onBack ? (

@@ -48,7 +48,7 @@ export function SettingsScreen({
   const reminderStatus = reminders?.status?.ok ? reminders.status.value : null;
 
   return (
-    <main className="min-h-dvh bg-base-200 p-6">
+    <main className="w-full min-h-0 bg-base-200 p-6 pb-4">
       <article className="card mx-auto w-full max-w-md bg-base-100 shadow-sm border border-base-300">
         <div className="card-body space-y-4">
           <h1 className="card-title text-2xl text-primary">{SETTINGS_TITLE}</h1>

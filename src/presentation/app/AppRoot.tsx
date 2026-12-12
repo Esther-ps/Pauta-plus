@@ -206,17 +206,24 @@ export function AppRoot(props: AppRootProps) {
     );
   }
 
+  function reminderRefreshBanner(): ReactNode {
+    if (reminderStatus?.ok !== false) {
+      return null;
+    }
+    return (
+      <aside className="alert alert-warning mx-auto mb-2 max-w-2xl" role="alert">
+        <span>No se pudieron actualizar todos los recordatorios.</span>
+        <button type="button" className="btn btn-sm" onClick={() => void props.onRefreshReminders()}>
+          Reintentar
+        </button>
+      </aside>
+    );
+  }
+
   function withReminderStatus(page: ReactNode) {
     return (
       <>
-        {reminderStatus?.ok === false && (
-          <aside className="alert alert-warning mx-auto max-w-md" role="alert">
-            <span>No se pudieron actualizar todos los recordatorios.</span>
-            <button type="button" className="btn btn-sm" onClick={() => void props.onRefreshReminders()}>
-              Reintentar
-            </button>
-          </aside>
-        )}
+        {reminderRefreshBanner()}
         {page}
       </>
     );
@@ -225,6 +232,7 @@ export function AppRoot(props: AppRootProps) {
   function withMainShell(page: ReactNode) {
     return (
       <AppShell activeTab={activeTab()} onSelectTab={openTab} header={<AppHeader compactLogo />}>
+        {reminderRefreshBanner()}
         {page}
       </AppShell>
     );
@@ -280,71 +288,64 @@ export function AppRoot(props: AppRootProps) {
   };
 
   if (screen === 'medication') {
-    return withReminderStatus(
-      withMainShell(
-        <ProductsScreen
-          onOpenSchedules={openSchedules}
-          onFindProducts={props.onFindProducts}
-          onRegisterProduct={props.onRegisterProduct}
-          onEditProduct={props.onEditProduct}
-          onDeactivateProduct={props.onDeactivateProduct}
-          onDeleteProduct={props.onDeleteProduct}
-          scan={scanSessionProps}
-          onOpenVademecumWithNregistro={openVademecumWithNregistro}
-        />,
-      ),
+    return withMainShell(
+      <ProductsScreen
+        onOpenSchedules={openSchedules}
+        onFindProducts={props.onFindProducts}
+        onRegisterProduct={props.onRegisterProduct}
+        onEditProduct={props.onEditProduct}
+        onDeactivateProduct={props.onDeactivateProduct}
+        onDeleteProduct={props.onDeleteProduct}
+        scan={scanSessionProps}
+        onOpenVademecumWithNregistro={openVademecumWithNregistro}
+      />,
     );
   }
 
   if (screen === 'vademecum') {
-    return withReminderStatus(
-      withMainShell(
-        <VademecumScreen
-          onFindCimaMedicines={props.onFindCimaMedicines}
-          onFindCimaMedicine={props.onFindCimaMedicine}
-          onRegisterProductFromCima={props.onRegisterProductFromCima}
-          scan={scanSessionProps}
-          onOpenProductsWithDraft={openProductsWithDraft}
-        />,
-      ),
+    return withMainShell(
+      <VademecumScreen
+        onFindCimaMedicines={props.onFindCimaMedicines}
+        onFindCimaMedicine={props.onFindCimaMedicine}
+        onRegisterProductFromCima={props.onRegisterProductFromCima}
+        scan={scanSessionProps}
+        onOpenProductsWithDraft={openProductsWithDraft}
+      />,
     );
   }
 
   if (screen === 'schedules') {
-    return withReminderStatus(
-      withMainShell(
-        <SchedulesScreen
-          onBack={openMedication}
-          onFindProducts={props.onFindProducts}
-          onFindSchedules={props.onFindSchedules}
-          onRegisterSchedule={props.onRegisterSchedule}
-          onEditSchedule={props.onEditSchedule}
-          onPauseSchedule={props.onPauseSchedule}
-          onResumeSchedule={props.onResumeSchedule}
-          onDeleteSchedule={props.onDeleteSchedule}
-        />,
-      ),
+    return withMainShell(
+      <SchedulesScreen
+        onBack={openMedication}
+        onFindProducts={props.onFindProducts}
+        onFindSchedules={props.onFindSchedules}
+        onRegisterSchedule={props.onRegisterSchedule}
+        onEditSchedule={props.onEditSchedule}
+        onPauseSchedule={props.onPauseSchedule}
+        onResumeSchedule={props.onResumeSchedule}
+        onDeleteSchedule={props.onDeleteSchedule}
+      />,
     );
   }
 
   if (screen === 'settings') {
-    return withReminderStatus(
-      hasCurrentConsent
-        ? withMainShell(
-            <SettingsScreen
-              onOpenPrivacyInfo={openPrivacyInfo}
-              onWithdrawConsent={props.onWithdrawConsent}
-              onWipeLocalData={props.onWipeLocalData}
-              onConsentWithdrawn={returnToConsent}
-              onDataWiped={returnToConsent}
-              reminders={{ status: reminderStatus, onRequest: props.onRequestReminderPermission }}
-              notificationProbe={{
-                onScheduleProbe: props.onScheduleProbe,
-                onCancelProbe: props.onCancelProbe,
-              }}
-            />,
-          )
-        : (
+    return hasCurrentConsent
+      ? withMainShell(
+          <SettingsScreen
+            onOpenPrivacyInfo={openPrivacyInfo}
+            onWithdrawConsent={props.onWithdrawConsent}
+            onWipeLocalData={props.onWipeLocalData}
+            onConsentWithdrawn={returnToConsent}
+            onDataWiped={returnToConsent}
+            reminders={{ status: reminderStatus, onRequest: props.onRequestReminderPermission }}
+            notificationProbe={{
+              onScheduleProbe: props.onScheduleProbe,
+              onCancelProbe: props.onCancelProbe,
+            }}
+          />,
+        )
+      : withReminderStatus(
           <SettingsScreen
             onOpenPrivacyInfo={openPrivacyInfo}
             onWithdrawConsent={props.onWithdrawConsent}
@@ -353,9 +354,8 @@ export function AppRoot(props: AppRootProps) {
             backToPrivacy
             onConsentWithdrawn={returnToConsent}
             onDataWiped={returnToConsent}
-          />
-        ),
-    );
+          />,
+        );
   }
 
   if (screen === 'reminder') {
@@ -394,20 +394,20 @@ export function AppRoot(props: AppRootProps) {
   }
 
   if (screen === 'today' && intakesProps) {
-    return withReminderStatus(withMainShell(<IntakesScreen {...intakesProps} panel="today" />));
+    return withMainShell(<IntakesScreen {...intakesProps} panel="today" />);
   }
 
   if (screen === 'history' && intakesProps) {
-    return withReminderStatus(withMainShell(<IntakesScreen {...intakesProps} panel="history" />));
+    return withMainShell(<IntakesScreen {...intakesProps} panel="history" />);
   }
 
-  return withReminderStatus(
-    withMainShell(
-      intakesProps ? <IntakesScreen {...intakesProps} panel="today" /> : (
-        <main className="min-h-dvh bg-base-200 p-6">
-          <p className="text-base-content/80">No se pudo cargar el panel.</p>
-        </main>
-      ),
+  return withMainShell(
+    intakesProps ? (
+      <IntakesScreen {...intakesProps} panel="today" />
+    ) : (
+      <main className="w-full min-h-0 bg-base-200 p-6">
+        <p className="text-base-content/80">No se pudo cargar el panel.</p>
+      </main>
     ),
   );
 }

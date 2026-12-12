@@ -177,7 +177,7 @@ export function ProductsScreen({
   }
 
   return (
-    <main className="min-h-dvh bg-base-200 p-4 pb-8">
+    <main className="w-full min-h-0 bg-base-200 p-4 pb-4">
       <div className="mx-auto w-full max-w-md space-y-4">
         <header className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="text-2xl font-bold text-primary">{PRODUCTS_TITLE}</h1>

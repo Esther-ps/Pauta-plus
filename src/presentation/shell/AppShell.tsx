@@ -11,9 +11,11 @@ type AppShellProps = {
 
 export function AppShell({ activeTab, onSelectTab, header, children }: AppShellProps) {
   return (
-    <div className="flex min-h-dvh flex-col bg-base-200">
-      {header}
-      <div className="flex-1 overflow-y-auto overflow-x-hidden pb-2">{children}</div>
+    <div className="flex h-dvh max-h-dvh flex-col overflow-hidden bg-base-200">
+      {header ? <div className="shrink-0">{header}</div> : null}
+      <div id="app-shell-main" className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain pb-2">
+        {children}
+      </div>
       <BottomNav active={activeTab} onSelect={onSelectTab} />
     </div>
   );

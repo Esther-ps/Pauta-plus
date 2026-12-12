@@ -9,7 +9,7 @@ type BottomNavProps = {
 export function BottomNav({ active, onSelect }: BottomNavProps) {
   return (
     <nav
-      className="border-t border-base-300 bg-base-100 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1"
+      className="z-10 shrink-0 border-t border-base-300 bg-base-100 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1"
       aria-label="Secciones principales"
     >
       <ul className="mx-auto grid max-w-2xl grid-cols-5 gap-0">

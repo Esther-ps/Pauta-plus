@@ -442,7 +442,7 @@ export function IntakesScreen({
       ? 'Consulta registros, resumen y exportación PDF.'
       : 'Tú decides cuándo registrar cada toma.';
 
-  return <main className="min-h-dvh bg-base-200 p-4 pb-4"><div className="mx-auto w-full max-w-2xl space-y-5">
+  return <main className="w-full min-h-0 bg-base-200 p-4 pb-4"><div className="mx-auto w-full max-w-2xl space-y-5">
     <header className="flex items-start justify-between gap-2">
       <div className="space-y-1">
         <h1 className="text-2xl font-bold text-primary">{pageTitle}</h1>

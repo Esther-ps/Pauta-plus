@@ -237,7 +237,7 @@ export function VademecumScreen({
   const hasMoreResults = results.length < totalRows;
 
   return (
-    <main className="min-h-dvh bg-base-200 p-4 pb-8">
+    <main className="w-full min-h-0 bg-base-200 p-4 pb-4">
       <section className="mx-auto w-full max-w-md space-y-4" aria-labelledby="vademecum-title">
         <header className="flex items-center justify-between gap-2">
           <h1 id="vademecum-title" className="text-2xl font-bold text-primary">
