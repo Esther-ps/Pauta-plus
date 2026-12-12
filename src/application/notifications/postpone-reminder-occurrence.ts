@@ -1,4 +1,9 @@
-import { consentRequired, notificationUnavailable, reminderPostponeIntervalInvalid } from '../../domain/errors/catalog.js';
+import {
+  consentRequired,
+  intakeNotFound,
+  notificationUnavailable,
+  reminderPostponeIntervalInvalid,
+} from '../../domain/errors/catalog.js';
 import {
   computePostponedUntil,
   isAllowedPostponeInterval,
@@ -29,6 +34,9 @@ export async function postponeReminderOccurrence(
       return { ok: false, ...consentRequired() };
     }
     const intake = await deps.intakes.findByKey(input);
+    if (intake === null) {
+      return { ok: false, ...intakeNotFound() };
+    }
     const schedule = await deps.schedules.findById(input.scheduleId);
     const product = schedule === null ? null : await deps.products.findById(schedule.productId);
     const eligibility = validateReminderPostponementEligibility(
