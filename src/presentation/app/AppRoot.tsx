@@ -18,6 +18,8 @@ import type {
 } from '../../application/notifications/reminder-postpone-presentation.js';
 import type { OpenedScheduleReminder } from '../../domain/notifications/notification-scheduler.js';
 import type { IntakeSummary, SummaryPeriod } from '../../domain/intakes/intake-summary.js';
+import type { MedicationReport } from '../../domain/intakes/medication-report.js';
+import type { IntakeHistoryQuery } from '../../application/intakes/find-intake-history.js';
 import type { ProbeAction } from '../home/HomeScreen.js';
 import { HomeScreen } from '../home/HomeScreen.js';
 import { useAppScreenStore } from '../navigation/app-screen-store.js';
@@ -47,6 +49,12 @@ export type AppRootProps = ScheduleActions & {
   onFindReminderIntakeByToken?: (token: string) => Promise<Result<Intake>>;
   onFindIntakeHistory?: (query: { fromDate: string; throughDate: string; productId?: string }) => Promise<Result<Intake[]>>;
   onFindIntakeSummary?: (date: string, period: SummaryPeriod) => Promise<Result<IntakeSummary>>;
+  onBuildMedicationReport?: (query: IntakeHistoryQuery) => Promise<Result<MedicationReport>>;
+  onRenderMedicationReportPdf?: (report: MedicationReport) => Promise<Result<Uint8Array>>;
+  onDownloadMedicationReportPdf?: (bytes: Uint8Array, filename: string) => Promise<Result<null>>;
+  onSaveMedicationReportPdf?: (bytes: Uint8Array, filename: string) => Promise<Result<null>>;
+  onShareMedicationReportPdf?: (bytes: Uint8Array, filename: string) => Promise<Result<null>>;
+  medicationReportShareAvailable?: boolean;
   onRecordIntake?: (input: IntakeOccurrenceKey & { status: 'pending' | 'taken' | 'skipped'; actualAt?: string | null }) => Promise<Result<Intake>>;
   onCorrectIntake?: (input: IntakeOccurrenceKey & { status: 'pending' | 'taken' | 'skipped'; actualAt?: string | null }) => Promise<Result<Intake | null>>;
   onRegisterProduct: (command: RegisterProductCommand) => Promise<Result<ProductView>>;
@@ -346,6 +354,12 @@ export function AppRoot(props: AppRootProps) {
       reminderPostponeAvailable={props.reminderPostponeAvailable ?? false}
       reminder={intakeReminder}
       foregroundVersion={foregroundVersion}
+      onBuildMedicationReport={props.onBuildMedicationReport}
+      onRenderMedicationReportPdf={props.onRenderMedicationReportPdf}
+      onDownloadMedicationReportPdf={props.onDownloadMedicationReportPdf}
+      onSaveMedicationReportPdf={props.onSaveMedicationReportPdf}
+      onShareMedicationReportPdf={props.onShareMedicationReportPdf}
+      medicationReportShareAvailable={props.medicationReportShareAvailable ?? false}
     />);
   }
 

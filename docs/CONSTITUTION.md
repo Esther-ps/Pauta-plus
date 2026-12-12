@@ -8,7 +8,7 @@ Objetivo, visión, alcance funcional del MVP y presentación del producto: [READ
 
 1.1. pauta+ es una aplicación **móvil**, **mobile first**, de organización y seguimiento de medicación y suplementación personal. Finalidad exclusivamente organizativa y documental.
 
-1.2. El ciclo de valor principal del producto abarca registro de productos, configuración de pautas, recordatorios, confirmación u omisión de tomas e historial. En el cliente vigente de esta entrega intermedia están implementados el catálogo, las pautas, el seguimiento de tomas, los recordatorios locales en Android **con aplazamiento de avisos por toma**, el vademécum CIMA-AEMPS y el reconocimiento del envase en Android; la **exportación reutilizable** y el **acabado visual** siguen **pendientes**. El detalle funcional del MVP está en [README.md](../README.md).
+1.2. El ciclo de valor principal del producto abarca registro de productos, configuración de pautas, recordatorios, confirmación u omisión de tomas e historial. En el cliente vigente de esta entrega intermedia están implementados el catálogo, las pautas, el seguimiento de tomas, los recordatorios locales en Android **con aplazamiento de avisos por toma**, el vademécum CIMA-AEMPS, el reconocimiento del envase en Android y la **exportación local en PDF** del historial en un intervalo elegido; el **acabado visual** sigue **pendiente**. El detalle funcional del MVP está en [README.md](../README.md).
 
 1.2.1. Quedan **excluidos** de esta fase, salvo issue y aprobación explícitas: diario de síntomas, registro de efectos secundarios y cualquier interpretación clínica de síntomas o tomas.
 
@@ -41,6 +41,9 @@ Objetivo, visión, alcance funcional del MVP y presentación del producto: [READ
 | **@capacitor/app** | Eventos del ciclo de vida de la aplicación |
 | **@capacitor/camera** | Foto del envase en Android |
 | **ML Kit Text Recognition** | Lectura del texto del envase en el dispositivo (`com.google.mlkit:text-recognition` 16.0.1, modelo en el APK) |
+| **jsPDF** y **jspdf-autotable** | Generación local de informes PDF del historial (mapa de capas en [ARCHITECTURE.md](ARCHITECTURE.md)) |
+| **@capacitor/filesystem** | Escritura del informe PDF en caché del dispositivo en Android |
+| **@capacitor/share** | Selector del sistema para compartir o guardar el informe PDF en Android |
 | **Vitest** | Pruebas automatizadas |
 | **Android Studio** | Compilación y pruebas del proyecto Android |
 
@@ -138,7 +141,7 @@ La privacidad y la seguridad se contemplan desde el diseño.
 - **Persistencia:** almacenamiento local en el dispositivo durante el MVP.
 - **Minimización:** únicamente se recopilan los datos necesarios para las funcionalidades previstas.
 - **Datos de desarrollo:** datos ficticios en desarrollo, pruebas automatizadas y demostraciones; el uso personal con datos reales es objetivo del producto, no del entorno de desarrollo.
-- **Derechos en el MVP:** consulta, edición, eliminación de productos y borrado global local desde la app; retirada del consentimiento en Ajustes; exportación reutilizable prevista antes de cerrar el MVP; sin sistema de tickets ARSOPL en esta fase.
+- **Derechos en el MVP:** consulta, edición, eliminación de productos y borrado global local desde la app; retirada del consentimiento en Ajustes; **informe PDF local** del historial para uso organizativo (implementado en el cliente vigente; **no** sustituye el derecho de **portabilidad** del art. 20 del RGPD ni un volcado estructurado reutilizable con ese fin); sin sistema de tickets ARSOPL en esta fase.
 - **Secretos:** las credenciales y los archivos de entorno no se incorporan al repositorio.
 - **Registros técnicos:** no deben contener información sanitaria innecesaria.
 - **Notificaciones:** deben evitar la exposición innecesaria de información sensible.

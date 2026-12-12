@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { createPendingIntake, intakeKey, intakeStatusAt, isScheduleValidOn, listScheduledIntakes, transitionIntake } from './intake.js';
-import { summarizeIntakes, summaryDateRange, summarizeIntakes as summarize } from './intake-summary.js';
+import {
+  intakeSummaryPlannedCount,
+  summarizeIntakes,
+  summaryDateRange,
+  summarizeIntakes as summarize,
+} from './intake-summary.js';
 import type { Intake, IntakeSchedule } from './intake.js';
 
 const schedule: IntakeSchedule = { id: 'schedule-demo', productId: 'product-demo', doseAmount: '1', doseUnit: 'unidad', times: ['20:00', '08:00'], frequency: 'daily', weekdays: [], startDate: '2026-02-27', endDate: '2026-03-02', status: 'active' };
@@ -43,6 +48,8 @@ describe('intakes domain', () => {
       '2026-03-01', '2026-03-01', new Date('2026-03-01T12:00:00'),
     );
     expect(result).toMatchObject({ taken: 1, skipped: 1, unrecorded: 1, pending: 2, evaluable: 3, completionPercent: 33 });
+    expect(intakeSummaryPlannedCount(result)).toBe(4);
+    expect(result.evaluable + result.pending + result.unrecorded).toBe(6);
     expect(summarize([], '2026-03-01', '2026-03-01', new Date()).completionPercent).toBeNull();
     expect(summarize).toBe(summarizeIntakes);
   });
