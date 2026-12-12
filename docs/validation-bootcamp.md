@@ -4,7 +4,7 @@ Documento de evidencia y procedimientos para la entrega del proyecto final del b
 
 **Versión de app referenciada:** `1.0.0` (`package.json`, `android/app/build.gradle` tras TASK-02).
 
-**Commit base del APK de evidencia (issue #30):** `aedc5e6381634784a0aeb47d34a3bfa3154520a5` (`aedc5e6 chore: open #30`). Tras fusionar cambios posteriores en la rama de trabajo, **regenerar el APK** en ese commit o actualizar esta sección con el nuevo hash.
+**Commit de referencia para regenerar el APK (issue #30):** `b5403ed` (`test: add bootcamp validation report and align android version`, incluye `versionName` `1.0.0` e informe). Tras commits posteriores, **regenerar el APK** y actualizar esta línea con el nuevo hash.
 
 ---
 
