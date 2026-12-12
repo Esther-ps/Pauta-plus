@@ -29,7 +29,7 @@ export function PrivacyConsentScreen(props: PrivacyConsentScreenProps) {
   return (
     <main className="min-h-dvh bg-base-200 flex flex-col items-center justify-center p-6">
       <div className="mb-6">
-        <PautaLogo variant="stacked" height={120} />
+        <PautaLogo variant="stacked" />
       </div>
       <article className="card w-full max-w-md bg-base-100 shadow-sm border border-base-300">
         <div className="card-body space-y-4">
