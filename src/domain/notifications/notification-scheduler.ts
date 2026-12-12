@@ -1,3 +1,4 @@
+import type { IntakeOccurrenceKey } from '../intakes/intake.js';
 import type { ScheduleFrequency, ScheduleWeekday } from '../schedules/schedule.js';
 
 export type NotificationPlatform = 'android' | 'web' | 'ios';
@@ -32,6 +33,10 @@ export type ScheduleReminder = ScheduleReminderSlot & Readonly<{
   endDate: string | null;
 }>;
 
+export type PostponedScheduleReminder = IntakeOccurrenceKey & Readonly<{
+  postponedUntil: string;
+}>;
+
 export type ScheduleReminderPermission = NotificationPermission | 'prompt' | 'prompt-with-rationale';
 
 export type ScheduleReminderScheduler = NotificationScheduler & {
@@ -40,5 +45,8 @@ export type ScheduleReminderScheduler = NotificationScheduler & {
   listScheduleReminders(): Promise<ScheduleReminder[]>;
   scheduleReminder(reminder: ScheduleReminder): Promise<void>;
   cancelScheduleReminder(slot: ScheduleReminderSlot): Promise<void>;
+  listPostponedReminders(): Promise<readonly PostponedScheduleReminder[]>;
+  schedulePostponedReminder(reminder: PostponedScheduleReminder): Promise<void>;
+  cancelPostponedReminder(key: IntakeOccurrenceKey): Promise<void>;
   listenForReminderOpen(listener: (reminder: OpenedScheduleReminder) => void): Promise<() => Promise<void>>;
 };

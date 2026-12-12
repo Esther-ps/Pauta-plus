@@ -2,7 +2,11 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import type { IntakesScreenProps } from './IntakesScreen.js';
-import { IntakesScreen } from './IntakesScreen.js';
+import {
+  IntakesScreen,
+  PendingIntakePostponeActions,
+  PostponedReminderNotice,
+} from './IntakesScreen.js';
 
 function renderScreen(overrides: Partial<IntakesScreenProps> = {}) {
   const props: IntakesScreenProps = {
@@ -37,5 +41,28 @@ describe('IntakesScreen', () => {
     expect((html.match(/Sin resultados para esos filtros\./g) ?? [])).toHaveLength(1);
     expect(html).toContain('aria-label="Fecha del panel"');
     expect((html.match(/type="date"/g) ?? [])).toHaveLength(3);
+  });
+
+  it('ofrece posponer en Android con intervalos fijos', () => {
+    const html = renderToStaticMarkup(
+      <PendingIntakePostponeActions busy={false} reminderPostponeAvailable onPostpone={vi.fn()} />,
+    );
+    expect(html).toContain('Posponer aviso');
+    expect(html).toContain('5 min');
+    expect(html).toContain('30 min');
+    expect(html).toContain('Intervalos para posponer el aviso');
+  });
+
+  it('oculta posponer fuera de Android', () => {
+    const html = renderToStaticMarkup(
+      <PendingIntakePostponeActions busy={false} reminderPostponeAvailable={false} onPostpone={vi.fn()} />,
+    );
+    expect(html).not.toContain('Posponer aviso');
+  });
+
+  it('muestra la hora del aviso aplazado en formato legible', () => {
+    const html = renderToStaticMarkup(<PostponedReminderNotice postponedUntil="2026-03-02T08:30:00.000Z" />);
+    expect(html).toContain('Aviso aplazado hasta:');
+    expect(html).toContain('dateTime="2026-03-02T08:30:00.000Z"');
   });
 });

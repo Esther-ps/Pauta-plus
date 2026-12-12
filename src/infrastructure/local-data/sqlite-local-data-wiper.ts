@@ -8,6 +8,7 @@ export function createSqliteLocalDataWiper(executor: SqliteExecutor): LocalDataW
       await withSqliteTransaction(executor, async () => {
         await executor.execute('DELETE FROM intakes;');
         await executor.execute('DELETE FROM reminder_openings;');
+        await executor.execute('DELETE FROM reminder_postponements;');
         await executor.execute('DELETE FROM intake_schedule_versions;');
         // The product deletion trigger removes its schedules in the same statement.
         await executor.execute('DELETE FROM products;');

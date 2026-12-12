@@ -11,6 +11,8 @@ public class ScheduleReminderReceiver extends BroadcastReceiver {
         try {
             if (ScheduleReminderAlarms.ACTION_FIRE.equals(intent.getAction())) {
                 ScheduleReminderAlarms.fire(context, intent);
+            } else if (PostponedReminderAlarms.ACTION_FIRE.equals(intent.getAction())) {
+                PostponedReminderAlarms.fire(context, intent);
             } else {
                 ScheduleReminderAlarms.restore(context);
             }

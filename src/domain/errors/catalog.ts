@@ -14,6 +14,16 @@ export function notificationMissing(): DomainError {
   return { kind: 'NOT_FOUND', code: `${NOTIFICATION_LABEL}.missing` };
 }
 
+const REMINDER_LABEL = 'reminder';
+
+export function reminderPostponeNotAllowed(): DomainError {
+  return { kind: 'CONFLICT', code: `${REMINDER_LABEL}.postpone_not_allowed` };
+}
+
+export function reminderPostponeIntervalInvalid(): DomainError {
+  return { kind: 'VALIDATION', code: `${REMINDER_LABEL}.postpone_interval_invalid` };
+}
+
 const PRODUCT_LABEL = 'product';
 
 export function productNameMissing(): DomainError {

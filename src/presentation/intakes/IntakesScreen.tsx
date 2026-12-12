@@ -1,20 +1,30 @@
 import { useEffect, useState } from 'react';
 import type { Result } from '../../application/result.js';
+import type { DailyIntakeRow } from '../../application/intakes/find-daily-intakes.js';
 import type { Intake, IntakeOccurrenceKey } from '../../domain/intakes/intake.js';
 import type { IntakeSummary, SummaryPeriod } from '../../domain/intakes/intake-summary.js';
 import type { ProductView } from '../../application/products/product-view.js';
 import type { IntakeHistoryQuery } from '../../application/intakes/find-intake-history.js';
+import {
+  REMINDER_POSTPONE_INTERVAL_MINUTES,
+  type ReminderPostponeIntervalMinutes,
+  type ReminderPostponement,
+} from '../../application/notifications/reminder-postpone-presentation.js';
 
 type Change = IntakeOccurrenceKey & { status: 'taken' | 'skipped' | 'pending'; actualAt?: string | null };
 export type IntakeReminderView = Readonly<{ occurrence: IntakeOccurrenceKey | null; notice: string }>;
 export type IntakesScreenProps = {
   onBack: () => void;
-  onFindDaily: (date?: string) => Promise<Result<Intake[]>>;
+  onFindDaily: (date?: string) => Promise<Result<DailyIntakeRow[]>>;
   onFindHistory: (query: IntakeHistoryQuery) => Promise<Result<Intake[]>>;
   onFindSummary: (date: string, period: SummaryPeriod) => Promise<Result<IntakeSummary>>;
   onRecord: (input: Change) => Promise<Result<Intake>>;
   onCorrect: (input: Change) => Promise<Result<Intake | null>>;
   onFindProducts: () => Promise<Result<ProductView[]>>;
+  onPostponeReminderOccurrence?: (
+    input: IntakeOccurrenceKey & { intervalMinutes: ReminderPostponeIntervalMinutes },
+  ) => Promise<Result<ReminderPostponement>>;
+  reminderPostponeAvailable?: boolean;
   reminder?: IntakeReminderView | null;
   foregroundVersion?: number;
 };
@@ -31,6 +41,9 @@ function errorMessage(code: string): string {
   if (code === 'consent.required') return 'El consentimiento de privacidad no está activo. Consulta Privacidad antes de usar el panel.';
   if (code === 'intake.date_invalid' || code === 'intake.range_invalid') return 'Revisa las fechas del panel o del filtro.';
   if (code === 'intake.actual_time_invalid' || code === 'local.actual_time_invalid') return 'La fecha y hora real deben ser válidas y no pueden estar en el futuro. El registro anterior se conserva.';
+  if (code === 'reminder.postpone_not_allowed') return 'Esta toma ya no admite aplazar el recordatorio.';
+  if (code === 'reminder.postpone_interval_invalid') return 'Elige uno de los intervalos permitidos para posponer el aviso.';
+  if (code === 'notification.unavailable') return 'Posponer el aviso solo está disponible en la app Android.';
   return 'No se pudo completar la operación. Vuelve a intentarlo.';
 }
 
@@ -51,8 +64,47 @@ function actualTimeLabel(value: string): string {
   return new Intl.DateTimeFormat('es-ES', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
 }
 
+export function PostponedReminderNotice({ postponedUntil }: { postponedUntil: string }) {
+  return (
+    <p className="text-sm font-medium text-primary">
+      Aviso aplazado hasta: <time dateTime={postponedUntil}>{actualTimeLabel(postponedUntil)}</time>
+    </p>
+  );
+}
+
+export type PendingIntakePostponeActionsProps = {
+  busy: boolean;
+  reminderPostponeAvailable: boolean;
+  onPostpone?: (intervalMinutes: ReminderPostponeIntervalMinutes) => void;
+};
+
+export function PendingIntakePostponeActions({
+  busy, reminderPostponeAvailable, onPostpone,
+}: PendingIntakePostponeActionsProps) {
+  if (!reminderPostponeAvailable || !onPostpone) return null;
+  return (
+    <details className="inline">
+      <summary className="btn btn-outline btn-secondary btn-sm">Posponer aviso</summary>
+      <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Intervalos para posponer el aviso">
+        {REMINDER_POSTPONE_INTERVAL_MINUTES.map((minutes) => (
+          <button
+            key={minutes}
+            type="button"
+            className="btn btn-outline btn-secondary btn-xs"
+            disabled={busy}
+            onClick={() => onPostpone(minutes)}
+          >
+            {minutes} min
+          </button>
+        ))}
+      </div>
+    </details>
+  );
+}
+
 export function IntakesScreen({
   onBack, onFindDaily, onFindHistory, onFindSummary, onRecord, onCorrect, onFindProducts,
+  onPostponeReminderOccurrence, reminderPostponeAvailable = false,
   reminder = null, foregroundVersion = 0,
 }: IntakesScreenProps) {
   const now = new Date();
@@ -60,7 +112,7 @@ export function IntakesScreen({
   const [selection, setSelection] = useState<{ date: string | null; reminder: IntakeReminderView | null } | null>(null);
   const selectedDate = selection?.reminder === reminder ? selection.date : reminder?.occurrence?.plannedDate;
   const day = selectedDate ?? today;
-  const [daily, setDaily] = useState<Intake[]>([]);
+  const [daily, setDaily] = useState<DailyIntakeRow[]>([]);
   const [loadedDay, setLoadedDay] = useState<string | null>(null);
   const [history, setHistory] = useState<Intake[]>([]);
   const [products, setProducts] = useState<ProductView[]>([]);
@@ -127,6 +179,23 @@ export function IntakesScreen({
     setBusy(false);
   }
 
+  async function postpone(item: DailyIntakeRow, intervalMinutes: ReminderPostponeIntervalMinutes): Promise<void> {
+    if (!onPostponeReminderOccurrence) return;
+    setBusy(true); setError(''); setMessage('');
+    const result = await onPostponeReminderOccurrence({
+      scheduleId: item.scheduleId,
+      plannedDate: item.plannedDate,
+      plannedTime: item.plannedTime,
+      intervalMinutes,
+    });
+    if (!result.ok) setError(result.code);
+    else {
+      setMessage('Recordatorio aplazado.');
+      setRecordVersion((version) => version + 1);
+    }
+    setBusy(false);
+  }
+
   const visibleDaily = loadedDay === day ? daily : [];
   const completedDaily = visibleDaily.filter((item) => item.status === 'taken').length;
   const visibleSummaries = loadedDay === day ? summaries : {};
@@ -143,7 +212,8 @@ export function IntakesScreen({
         </div><span className="text-sm">{summary?.completionPercent == null ? 'Sin tomas evaluables' : `${percent}% realizadas`}</span>
       </div></article>;
   }
-  function intakeCard(item: Intake, allowActions: boolean, source: 'daily' | 'history') {
+  function intakeCard(item: DailyIntakeRow | Intake, allowActions: boolean, source: 'daily' | 'history') {
+    const postponedUntil = source === 'daily' && 'postponedUntil' in item ? item.postponedUntil : null;
     const label = statusLabel(item, now);
     const isPending = item.status === 'pending';
     const occurrence = `${source}\u0000${item.scheduleId}\u0000${item.plannedDate}\u0000${item.plannedTime}`;
@@ -155,10 +225,16 @@ export function IntakesScreen({
         <div className="flex items-start justify-between gap-3"><div><h3 className="font-semibold">{item.productName}</h3><p>{item.doseAmount} {item.doseUnit}</p></div>
           <time className="font-semibold" dateTime={item.plannedAt}>{item.plannedTime}</time></div>
         <div className="flex flex-wrap items-center gap-2"><span className="badge badge-outline">{label}</span><span className="text-sm">Prevista: {item.plannedDate} · {item.plannedTime}</span>{focused ? <span className="font-semibold text-primary">Ocurrencia del recordatorio</span> : null}</div>
+        {postponedUntil ? <PostponedReminderNotice postponedUntil={postponedUntil} /> : null}
         {item.status === 'taken' && item.actualAt ? <p className="text-sm font-medium">Realizada: <time dateTime={item.actualAt}>{actualTimeLabel(item.actualAt)}</time></p> : null}
         {allowActions && isPending ? <div className="flex flex-wrap gap-2 pt-1">
           <button className="btn btn-primary btn-sm" disabled={busy} onClick={() => void change(item, 'taken')}>Marcar realizada</button>
           <button className="btn btn-outline btn-secondary btn-sm" disabled={busy} onClick={() => void change(item, 'skipped')}>Marcar omitida</button>
+          {source === 'daily' ? <PendingIntakePostponeActions
+            busy={busy}
+            reminderPostponeAvailable={reminderPostponeAvailable}
+            onPostpone={onPostponeReminderOccurrence ? (minutes) => void postpone(item as DailyIntakeRow, minutes) : undefined}
+          /> : null}
         </div> : null}
         {allowActions && !isPending ? <details className="mt-1"><summary className="cursor-pointer font-medium">Rectificar registro</summary>
           <div className="mt-2 flex flex-wrap gap-2"><button className="btn btn-outline btn-sm" disabled={busy} onClick={() => {

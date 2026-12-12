@@ -13,9 +13,12 @@ import {
   listAndroidScheduleReminders,
   listPendingLocalNotificationIds,
   listenForAndroidReminderOpen,
+  listPostponedAndroidReminders,
   readCapacitorPlatform,
   requestLocalNotificationPermission,
+  cancelPostponedAndroidReminder,
   scheduleAndroidReminder,
+  schedulePostponedAndroidReminder,
   scheduleLocalNotification,
 } from '../../platform/notifications/capacitor-local-notifications.js';
 
@@ -37,6 +40,9 @@ export function createCapacitorNotificationScheduler(): ScheduleReminderSchedule
     listScheduleReminders: listAndroidScheduleReminders,
     scheduleReminder: scheduleAndroidReminder,
     cancelScheduleReminder: cancelAndroidReminder,
+    listPostponedReminders: listPostponedAndroidReminders,
+    schedulePostponedReminder: schedulePostponedAndroidReminder,
+    cancelPostponedReminder: cancelPostponedAndroidReminder,
     listenForReminderOpen: listenForAndroidReminderOpen,
   };
 }

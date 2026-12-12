@@ -37,6 +37,9 @@ async function changeIntake(deps: IntakeDeps, input: IntakeChange, recordOnly: b
     if (input.status === 'pending') return restorePendingIntake(deps, existing, consent.grantedAt);
     const updated = transitionIntake(existing, input.status, actualAt);
     await deps.intakes.save(updated);
+    if (deps.postponements) {
+      await deps.postponements.deleteByOccurrence(updated);
+    }
     return { ok: true, value: updated };
   });
 }

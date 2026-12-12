@@ -1,6 +1,7 @@
 import { cancelProbeNotification } from './application/notifications/cancel-probe-notification.js';
 import { scheduleProbeNotification } from './application/notifications/schedule-probe-notification.js';
 import { findScheduleReminderDetail } from './application/notifications/find-schedule-reminder-detail.js';
+import { postponeReminderOccurrence } from './application/notifications/postpone-reminder-occurrence.js';
 import {
   reconcileScheduleReminders,
   type ReminderStatus,
@@ -43,6 +44,8 @@ import { createSqliteIntakeRepository } from './infrastructure/intakes/sqlite-in
 import { createSqliteIntakeScheduleSource } from './infrastructure/intakes/sqlite-intake-schedule-source.js';
 import { migrateUserSchema } from './infrastructure/sqlite/migrate-user-schema.js';
 import { createCapacitorNotificationScheduler } from './infrastructure/notifications/capacitor-notification-scheduler.js';
+import { listenForAndroidReminderPostpone } from './platform/notifications/capacitor-local-notifications.js';
+import { createSqliteReminderPostponementRepository } from './infrastructure/notifications/sqlite-reminder-postponement-repository.js';
 import type { CimaMedicinesPort } from './domain/cima/cima-medicines-port.js';
 import { createCimaRestMedicinesClient } from './infrastructure/cima/create-cima-rest-medicines-client.js';
 import type { AppRootProps } from './presentation/app/AppRoot.js';
@@ -77,6 +80,7 @@ export type AppPersistence = {
   schedules: ScheduleRepository;
   intakes: IntakeRepository;
   intakeSchedules: IntakeScheduleSource;
+  postponements: ReturnType<typeof createSqliteReminderPostponementRepository>;
   consent: ConsentRepository;
   wiper: LocalDataWiper;
   close: () => Promise<void>;
@@ -136,6 +140,7 @@ async function openAppPersistenceInternal(): Promise<AppPersistence> {
     schedules: createSqliteScheduleRepository(handle.executor, clock),
     intakes: createSqliteIntakeRepository(handle.executor),
     intakeSchedules: createSqliteIntakeScheduleSource(handle.executor),
+    postponements: createSqliteReminderPostponementRepository(handle.executor),
     consent: createSqliteConsentRepository(handle.executor),
     wiper: createSqliteLocalDataWiper(handle.executor),
     close: handle.close,
@@ -155,13 +160,25 @@ export function createAppRootProps(persistence: AppPersistence): AppRootProps {
     consent: persistence.consent,
   };
   const consentDeps = { consent: persistence.consent, clock };
-  const intakeDeps = { consent: persistence.consent, intakes: persistence.intakes, schedules: persistence.intakeSchedules, clock };
+  const intakeDeps = {
+    consent: persistence.consent,
+    intakes: persistence.intakes,
+    schedules: persistence.intakeSchedules,
+    postponements: persistence.postponements,
+    clock,
+  };
   const scheduleDeps = {
     products: persistence.products,
     schedules: persistence.schedules,
     consent: persistence.consent,
   };
-  const reminderDeps = { ...scheduleDeps, clock, notifications };
+  const reminderDeps = {
+    ...scheduleDeps,
+    intakes: persistence.intakes,
+    postponements: persistence.postponements,
+    clock,
+    notifications,
+  };
   type ReminderStatusListener = (status: Result<ReminderStatus>) => void;
   const reminderStatusListeners = new Set<ReminderStatusListener>();
   let latestReminderStatus: Result<ReminderStatus> | undefined;
@@ -190,6 +207,10 @@ export function createAppRootProps(persistence: AppPersistence): AppRootProps {
     });
   }
 
+  void listenForAndroidReminderPostpone(() => {
+    void runLocalWork(refreshReminders);
+  });
+
   return {
     onFindConsentStatus: () => findConsentStatus(consentDeps),
     onGrantConsent: () =>
@@ -203,8 +224,10 @@ export function createAppRootProps(persistence: AppPersistence): AppRootProps {
       runLocalWork(() => findIntakeHistory(intakeDeps, query)),
     onFindIntakeSummary: (date: string, period: 'day' | 'week' | 'month') =>
       runLocalWork(() => findIntakeSummary(intakeDeps, date, period)),
-    onRecordIntake: (input: IntakeChange) => runLocalWork(() => recordIntake(intakeDeps, input)),
-    onCorrectIntake: (input: IntakeChange) => runLocalWork(() => correctIntake(intakeDeps, input)),
+    onRecordIntake: (input: IntakeChange) => reconcileAfter(() => recordIntake(intakeDeps, input)),
+    onCorrectIntake: (input: IntakeChange) => reconcileAfter(() => correctIntake(intakeDeps, input)),
+    onPostponeReminderOccurrence: (input) => runLocalWork(() => postponeReminderOccurrence(reminderDeps, input)),
+    reminderPostponeAvailable: reminderDeps.notifications.platform() === 'android',
     onRegisterProduct: (command) =>
       runLocalWork(() => registerProduct({ ...productDeps, consent: persistence.consent, ids }, command)),
     onFindCimaMedicines: (command) => findCimaMedicines(cimaDeps, command),
