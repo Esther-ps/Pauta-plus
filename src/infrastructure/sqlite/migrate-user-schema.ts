@@ -107,6 +107,14 @@ export async function migrateUserSchema(executor: SqliteExecutor, clock = () => 
     planned_time TEXT NOT NULL
   );`);
   await executor.execute(`CREATE INDEX IF NOT EXISTS reminder_openings_slot ON reminder_openings (schedule_id, planned_date, planned_time);`);
+  await executor.execute(`CREATE TABLE IF NOT EXISTS reminder_postponements (
+    schedule_id TEXT NOT NULL,
+    planned_date TEXT NOT NULL,
+    planned_time TEXT NOT NULL,
+    postponed_until TEXT NOT NULL,
+    PRIMARY KEY (schedule_id, planned_date, planned_time)
+  );`);
+  await executor.execute(`CREATE INDEX IF NOT EXISTS reminder_postponements_until ON reminder_postponements (postponed_until);`);
   await executor.execute(`
     CREATE TRIGGER IF NOT EXISTS schedules_validate_product_on_insert
     AFTER INSERT ON schedules
