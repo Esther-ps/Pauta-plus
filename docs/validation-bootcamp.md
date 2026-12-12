@@ -4,7 +4,7 @@ Documento de evidencia y procedimientos para la entrega del proyecto final del b
 
 **Versión de app referenciada:** `1.0.0` (`package.json`, `android/app/build.gradle` tras TASK-02).
 
-**Commit de referencia para regenerar el APK (issue #30):** `b5403ed` (`test: add bootcamp validation report and align android version`, incluye `versionName` `1.0.0` e informe). Tras commits posteriores, **regenerar el APK** y actualizar esta línea con el nuevo hash.
+**Commit de referencia para regenerar el APK:** `b5403ed` (`test: add bootcamp validation report and align android version`, incluye `versionName` `1.0.0` e informe). Tras commits posteriores al binario, **regenerar el APK** y actualizar esta línea con el nuevo hash (el informe puede avanzar en commits distintos).
 
 ---
 
@@ -13,7 +13,7 @@ Documento de evidencia y procedimientos para la entrega del proyecto final del b
 | Sesión | Commit / task | Comandos |
 | --- | --- | --- |
 | Inicial | `aedc5e6`, TASK-01 (ronda 0) | install, test, boundaries, audit, build, cap:sync, Gradle |
-| Cierre | `bfa92bc`, TASK-06 | `pnpm test`, `check:boundaries`, `build` re-ejecutados 2026-12-12 |
+| Cierre | `73ef38c` (documentación), TASK-06 | `pnpm test`, `check:boundaries`, `build` re-ejecutados 2026-12-12 |
 
 Las filas de la tabla siguiente reflejan la evidencia acumulada; los recuentos de test/fronteras/build coinciden en ambas sesiones.
 
@@ -152,6 +152,8 @@ Leyenda de **estado:**
 | CIMA: solo términos búsqueda públicos | Red | Sin pautas/historial en peticiones | Tests cliente CIMA | Superada (automatizado) | — |
 | PDF local con aviso sanitario | Navegador / Android | Generación en dispositivo | Tests informe | Superada (automatizado) | — |
 | Retirada consentimiento y borrado | UI | Acciones en Ajustes | Tests aplicación | Superada (automatizado) | Pendiente manual en APK |
+| Secretos en repositorio / APK | Repo | Sin credenciales versionadas | `.env` en `.gitignore`; `pnpm audit` limpio; revisión manual sin hallazgos en archivos versionados | Superada (automatizado + revisión) | APK no escaneado por secretos dedicado |
+| Temporales escaneo e informes PDF | Android / web | Descartar temporales; no borrar fotos del usuario | Comportamiento en código/README; sin evidencia manual de filesystem | Pendiente manual | Comprobar en emulador si hace falta evidencia explícita |
 
 Referencias de código (notificaciones y privacidad):
 
@@ -199,4 +201,4 @@ Tras cada merge relevante o regeneración del APK:
 
 1. Actualizar **commit** y, si cambia, **`versionName`**.
 2. Reejecutar TASK-01 (o equivalente) y refrescar la tabla de evidencia automatizada.
-3. Sustituir **Pendiente manual** por **Superada** o **Fallida** solo con evidencia fechada (captura, nota de prueba, o referencia a issue/comentario del forge).
+3. Sustituir **Pendiente manual** por **Superada** o **Fallida** solo con evidencia fechada (captura, nota de prueba con fecha en esta matriz).
