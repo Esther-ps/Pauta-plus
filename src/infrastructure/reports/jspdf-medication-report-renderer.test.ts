@@ -60,6 +60,7 @@ describe('createJsPdfMedicationReportRenderer', () => {
     const text = new TextDecoder('latin1').decode(bytes);
     expect(text).toContain('Informe');
     expect(text).toContain('Ibuprofeno');
+    expect(text).toContain('pauta');
   });
 
   it('produce al menos dos páginas con historial largo', async () => {

@@ -16,18 +16,46 @@ const INK_RGB: [number, number, number] = [36, 61, 56];
 const MINT_RGB: [number, number, number] = [229, 245, 239];
 const PAGE_MARGIN = 14;
 
-/** Isotipo «p+» en tile redondeado. Devuelve la X donde empieza el wordmark. */
-function drawBrandMark(doc: jsPDF, x: number, y: number, size: number): number {
+const PDF_MARK_MM = 11;
+
+/** Tile + «p» + «+» (mismas proporciones que `public/brand/pauta-mark.svg`). */
+function drawBrandMarkTile(doc: jsPDF, originX: number, originY: number, markMm: number): void {
+  const s = markMm / 108;
+  const tileX = originX + 26 * s;
+  const tileY = originY + 26 * s;
+  const tileW = 56 * s;
+  const tileH = 56 * s;
+  const radius = 10 * s;
+
   doc.setFillColor(...BRAND_RGB);
-  doc.roundedRect(x, y, size, size, 2.1, 2.1, 'F');
+  doc.roundedRect(tileX, tileY, tileW, tileH, radius, radius, 'F');
+
+  doc.setFillColor(255, 255, 255);
+  doc.rect(tileX + 14 * s, tileY + 12 * s, 9 * s, 32 * s, 'F');
+  doc.circle(tileX + 33 * s, tileY + 38 * s, 10 * s, 'F');
+
+  doc.setFillColor(...POSITIVE_RGB);
+  const plusX = tileX + 37 * s;
+  const plusY = tileY + 20 * s;
+  const u = 7 * s;
+  doc.rect(plusX + u, plusY, u, u * 2.4, 'F');
+  doc.rect(plusX, plusY + u, u * 2.4, u, 'F');
+}
+
+/** Lockup horizontal: isotipo + wordmark «pauta+». Devuelve la X tras el wordmark. */
+function drawBrandLockup(doc: jsPDF, x: number, y: number): number {
+  drawBrandMarkTile(doc, x, y, PDF_MARK_MM);
+
+  const wordmarkX = x + PDF_MARK_MM + 3;
+  const wordmarkY = y + PDF_MARK_MM * 0.74;
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(size * 5.4);
-  doc.setTextColor(255, 255, 255);
-  doc.text('p', x + size * 0.2, y + size * 0.72);
-  doc.setFontSize(size * 2.6);
+  doc.setFontSize(16);
+  doc.setTextColor(...BRAND_RGB);
+  doc.text('pauta', wordmarkX, wordmarkY);
+  const plusX = wordmarkX + doc.getTextWidth('pauta') + 0.6;
   doc.setTextColor(...POSITIVE_RGB);
-  doc.text('+', x + size * 0.58, y + size * 0.42);
-  return x + size + 2.5;
+  doc.text('+', plusX, wordmarkY);
+  return plusX + doc.getTextWidth('+');
 }
 
 function formatDateTime(iso: string): string {
@@ -39,24 +67,19 @@ function formatCivilDate(date: string): string {
 }
 
 function drawHeader(doc: jsPDF, report: MedicationReport): void {
-  const wordmarkX = drawBrandMark(doc, PAGE_MARGIN, 9, 9);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(15);
-  doc.setTextColor(...BRAND_RGB);
-  doc.text('pauta', wordmarkX, 16);
-  const plusX = wordmarkX + doc.getTextWidth('pauta') + 0.4;
-  doc.setTextColor(...POSITIVE_RGB);
-  doc.text('+', plusX, 16);
+  drawBrandLockup(doc, PAGE_MARGIN, 10);
+
   doc.setTextColor(...INK_RGB);
+  doc.setFont('helvetica', 'bold');
   doc.setFontSize(13);
-  doc.text('Informe de medicación y suplementación', PAGE_MARGIN, 28);
+  doc.text('Informe de medicación y suplementación', PAGE_MARGIN, 31);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(10);
-  doc.text(`Generado: ${formatDateTime(report.generatedAt)}`, PAGE_MARGIN, 36);
-  doc.text(`Periodo: ${formatCivilDate(report.fromDate)} – ${formatCivilDate(report.throughDate)}`, PAGE_MARGIN, 42);
+  doc.text(`Generado: ${formatDateTime(report.generatedAt)}`, PAGE_MARGIN, 38);
+  doc.text(`Periodo: ${formatCivilDate(report.fromDate)} – ${formatCivilDate(report.throughDate)}`, PAGE_MARGIN, 44);
   doc.setDrawColor(...DEEP_RGB);
   doc.setLineWidth(0.45);
-  doc.line(PAGE_MARGIN, 45, 210 - PAGE_MARGIN, 45);
+  doc.line(PAGE_MARGIN, 48, 210 - PAGE_MARGIN, 48);
 }
 
 function addPageNumbers(doc: jsPDF): void {
@@ -180,7 +203,7 @@ export function createJsPdfMedicationReportRenderer(): MedicationReportRenderer 
     async render(report: MedicationReport): Promise<Uint8Array> {
       const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
       drawHeader(doc, report);
-      let y = 52;
+      let y = 55;
       y = renderSummary(doc, report, y);
       y = renderSchedules(doc, report, y);
       if (y > 250) {
