@@ -5,6 +5,7 @@ import {
   medicationReportIntakeStatusLabel,
   medicationReportVersionRoleLabel,
 } from '../../domain/intakes/medication-report-labels.js';
+import { intakeSummaryPlannedCount } from '../../domain/intakes/intake-summary.js';
 import type { MedicationReport } from '../../domain/intakes/medication-report.js';
 import type { MedicationReportRenderer } from '../../domain/reports/medication-report-renderer.js';
 
@@ -57,7 +58,7 @@ function renderSummary(doc: jsPDF, report: MedicationReport, startY: number): nu
     startY: startY + 4,
     head: [['Concepto', 'Valor']],
     body: [
-      ['Tomas previstas en el periodo', String(summary.evaluable + summary.pending + summary.unrecorded)],
+      ['Tomas previstas en el periodo', String(intakeSummaryPlannedCount(summary))],
       ['Tomas realizadas', String(summary.taken)],
       ['Tomas omitidas', String(summary.skipped)],
       ['Tomas pendientes', String(summary.pending)],

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { intakeSummaryPlannedCount } from '../../domain/intakes/intake-summary.js';
 import { assembleMedicationReport } from '../../domain/intakes/medication-report.js';
 import type { Intake } from '../../domain/intakes/intake.js';
 import { createJsPdfMedicationReportRenderer } from './jspdf-medication-report-renderer.js';
@@ -17,6 +18,20 @@ function emptySummary() {
 }
 
 describe('createJsPdfMedicationReportRenderer', () => {
+  it('cuenta tomas previstas sin duplicar vencidas sin registrar', () => {
+    const summary = {
+      fromDate: '2026-03-01',
+      throughDate: '2026-03-01',
+      taken: 1,
+      skipped: 1,
+      pending: 2,
+      unrecorded: 1,
+      evaluable: 3,
+      completionPercent: 33,
+    };
+    expect(intakeSummaryPlannedCount(summary)).toBe(4);
+  });
+
   it('genera un PDF con secciones clave y caracteres españoles', async () => {
     const renderer = createJsPdfMedicationReportRenderer();
     const report = assembleMedicationReport({

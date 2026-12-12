@@ -95,17 +95,19 @@ export function buildMedicationReportScheduleSections(
     if (productId !== undefined && record.schedule.productId !== productId) continue;
     if (!scheduleVersionOverlapsRange(record, fromDate, throughDate)) continue;
     const product = products.get(record.schedule.productId);
+    const versionRole = scheduleVersionRole(record);
+    const isHistorical = versionRole === 'historical';
     sections.push({
       scheduleId: record.schedule.id,
       productId: record.schedule.productId,
-      productName: product?.name ?? record.snapshot.productName,
+      productName: isHistorical ? record.snapshot.productName : (product?.name ?? record.snapshot.productName),
       productType: product?.productType ?? 'medication',
-      presentation: product?.presentation ?? '',
-      concentration: product?.concentration ?? null,
+      presentation: isHistorical ? '' : (product?.presentation ?? ''),
+      concentration: isHistorical ? null : (product?.concentration ?? null),
       schedule: record.schedule,
       snapshotDoseAmount: record.snapshot.doseAmount,
       snapshotDoseUnit: record.snapshot.doseUnit,
-      versionRole: scheduleVersionRole(record),
+      versionRole,
       knownFrom: record.knownFrom,
       validity: record.validity,
     });

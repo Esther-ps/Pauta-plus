@@ -76,7 +76,32 @@ describe('medication report domain', () => {
     );
     expect(sections).toHaveLength(2);
     expect(sections.map((item) => item.versionRole)).toEqual(['historical', 'current']);
-    expect(sections[0]).toMatchObject({ concentration: '500 mg', presentation: 'comprimido' });
+    expect(sections[0]).toMatchObject({
+      versionRole: 'historical',
+      concentration: null,
+      presentation: '',
+      snapshotDoseAmount: '1',
+    });
+    expect(sections[1]).toMatchObject({
+      versionRole: 'current',
+      concentration: '500 mg',
+      presentation: 'comprimido',
+    });
+
+    const renamed = new Map([
+      [product.id, { ...product, name: 'Nombre actualizado', concentration: '999 mg', presentation: 'cápsula' }],
+    ]);
+    const historicalOnly = buildMedicationReportScheduleSections(
+      [historicalRecord],
+      renamed,
+      '2026-03-01',
+      '2026-03-05',
+    );
+    expect(historicalOnly[0]).toMatchObject({
+      productName: historicalRecord.snapshot.productName,
+      concentration: null,
+      presentation: '',
+    });
 
     const intake = (date: string, time: string): Intake => ({
       scheduleId: baseSchedule.id,

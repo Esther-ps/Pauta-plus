@@ -48,3 +48,8 @@ export function summarizeIntakes(
   const evaluable = taken + skipped + unrecorded;
   return { fromDate, throughDate, taken, skipped, pending, unrecorded, evaluable, completionPercent: evaluable === 0 ? null : Math.round((taken / evaluable) * 100) };
 }
+
+/** Tomas planificadas en el intervalo (realizadas + omitidas + pendientes, sin contar dos veces las vencidas sin registrar). */
+export function intakeSummaryPlannedCount(summary: IntakeSummary): number {
+  return summary.taken + summary.skipped + summary.pending;
+}
