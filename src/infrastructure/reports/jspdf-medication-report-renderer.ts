@@ -16,21 +16,17 @@ const INK_RGB: [number, number, number] = [36, 61, 56];
 const MINT_RGB: [number, number, number] = [229, 245, 239];
 const PAGE_MARGIN = 14;
 
-/** Isotipo simplificado (colores planos) para cabecera PDF. Devuelve la X donde empieza el wordmark. */
+/** Isotipo «p+» en tile redondeado. Devuelve la X donde empieza el wordmark. */
 function drawBrandMark(doc: jsPDF, x: number, y: number, size: number): number {
-  const h = size * 0.92;
   doc.setFillColor(...BRAND_RGB);
-  doc.roundedRect(x, y, size, h, 1.4, 1.4, 'F');
-  doc.setFillColor(...DEEP_RGB);
-  doc.rect(x, y, size, h * 0.3, 'F');
-  const cx = x + size / 2;
-  const cy = y + h * 0.58;
-  doc.setFillColor(...DEEP_RGB);
-  doc.circle(cx, cy, size * 0.17, 'F');
-  doc.setDrawColor(...POSITIVE_RGB);
-  doc.setLineWidth(0.55);
-  doc.line(x + size * 0.3, cy, x + size * 0.4, cy + size * 0.1);
-  doc.line(x + size * 0.4, cy + size * 0.1, x + size * 0.68, cy - size * 0.12);
+  doc.roundedRect(x, y, size, size, 2.1, 2.1, 'F');
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(size * 5.4);
+  doc.setTextColor(255, 255, 255);
+  doc.text('p', x + size * 0.2, y + size * 0.72);
+  doc.setFontSize(size * 2.6);
+  doc.setTextColor(...POSITIVE_RGB);
+  doc.text('+', x + size * 0.58, y + size * 0.42);
   return x + size + 2.5;
 }
 
@@ -46,14 +42,11 @@ function drawHeader(doc: jsPDF, report: MedicationReport): void {
   const wordmarkX = drawBrandMark(doc, PAGE_MARGIN, 9, 9);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(15);
-  doc.setTextColor(...INK_RGB);
+  doc.setTextColor(...BRAND_RGB);
   doc.text('pauta', wordmarkX, 16);
   const plusX = wordmarkX + doc.getTextWidth('pauta') + 0.4;
   doc.setTextColor(...POSITIVE_RGB);
   doc.text('+', plusX, 16);
-  doc.setDrawColor(...MINT_RGB);
-  doc.setLineWidth(0.9);
-  doc.line(wordmarkX, 17.8, wordmarkX + 26, 17.8);
   doc.setTextColor(...INK_RGB);
   doc.setFontSize(13);
   doc.text('Informe de medicación y suplementación', PAGE_MARGIN, 28);

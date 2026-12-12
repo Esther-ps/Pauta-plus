@@ -6,10 +6,10 @@ Arranque del cliente y comprobaciones (`pnpm run dev`, `build`, `test`): [README
 
 ## Marca y logotipo
 
-- Nombre en minúsculas: **pauta+**; el carácter **+** usa verde positivo (`#22C55E`).
-- **Isotipo:** calendario en verde hospital, check en círculo, pastillas en la esquina y arco menta superior. Colores planos, sin degradados ni brillos.
-- **Variantes:** horizontal (isotipo + wordmark + subrayado curvo menta), compacta (solo wordmark) y marca (isotipo).
-- **Implementación:** SVG en `public/brand/`; componente `PautaLogo` en `src/presentation/brand/` con variantes `horizontal`, `compact`, `mark`.
+- Nombre en minúsculas: **pauta+**; **pauta** en verde hospital (`#087F70`) y el carácter **+** en verde positivo (`#22C55E`).
+- **Isotipo:** tile redondeado con **p** y **+** (fondo `#087F70`, **p** blanca, **+** positivo; variante sobre menta `#E5F5EF` con **p** hospital). Sin calendario, pastillas ni subrayados decorativos.
+- **Variantes:** `horizontal` y `compact` (wordmark), `mark` (isotipo), `stacked` (isotipo sobre wordmark, p. ej. splash).
+- **Implementación:** SVG en `public/brand/` (`pauta-mark.svg`, `pauta-wordmark.svg`); componente `PautaLogo` en `src/presentation/brand/`.
 - **Favicon:** `public/favicon.svg`.
 - **Android (nativo):** icono adaptativo con fondo `#087F70` y primer plano vectorial «p+» (`drawable/ic_launcher_foreground.xml`); splash fondo blanco e icono `ic_splash_foreground.xml`. Los `mipmap-*/ic_launcher*.png` son respaldo legado; el adaptive icon en API 26+ usa los vectores.
 

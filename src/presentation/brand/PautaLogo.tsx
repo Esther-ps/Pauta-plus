@@ -2,7 +2,7 @@ import type { HTMLAttributes } from 'react';
 import { PautaMark } from './PautaMark.js';
 import { PautaWordmark } from './PautaWordmark.js';
 
-export type PautaLogoVariant = 'horizontal' | 'compact' | 'mark';
+export type PautaLogoVariant = 'horizontal' | 'compact' | 'mark' | 'stacked';
 
 export type PautaLogoProps = HTMLAttributes<HTMLDivElement> & {
   variant?: PautaLogoVariant;
@@ -21,18 +21,20 @@ export function PautaLogo({ variant = 'horizontal', height = 40, className = '',
     );
   }
 
-  if (variant === 'compact') {
+  if (variant === 'stacked') {
+    const markSize = height * 0.52;
+    const wordmarkHeight = height * 0.32;
     return (
-      <div className={rootClass} style={{ height }} {...props}>
-        <PautaWordmark className="h-full w-auto" style={{ height }} />
+      <div className={`${rootClass} flex-col gap-2`} style={{ height }} {...props}>
+        <PautaMark className="flex-shrink-0" style={{ height: markSize, width: markSize }} aria-hidden />
+        <PautaWordmark className="w-auto flex-shrink-0" style={{ height: wordmarkHeight }} />
       </div>
     );
   }
 
   return (
-    <div className={`${rootClass} gap-2`} style={{ height }} {...props}>
-      <PautaMark className="h-full w-auto flex-shrink-0" style={{ height }} aria-hidden />
-      <PautaWordmark className="h-[0.85em] w-auto self-end pb-0.5" style={{ height: height * 0.55 }} />
+    <div className={rootClass} style={{ height }} {...props}>
+      <PautaWordmark className="h-full w-auto" style={{ height }} />
     </div>
   );
 }

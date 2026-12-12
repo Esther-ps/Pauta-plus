@@ -1,36 +1,32 @@
 import type { SVGProps } from 'react';
 import { PAUTA_BRAND_COLORS } from './brand-colors.js';
 
+export type PautaMarkSurface = 'primary' | 'soft';
+
 type PautaMarkProps = SVGProps<SVGSVGElement> & {
   title?: string;
+  /** `primary`: fondo verde hospital; `soft`: fondo menta (versión sobre claro). */
+  surface?: PautaMarkSurface;
 };
 
-/** Isotipo: calendario, check, pastillas y arco menta (colores planos). */
-export function PautaMark({ title = 'pauta+', ...props }: PautaMarkProps) {
+/** Isotipo app: «p» y «+» en tile redondeado (colores planos). */
+export function PautaMark({ title = 'pauta+', surface = 'primary', ...props }: PautaMarkProps) {
+  const tileFill = surface === 'primary' ? PAUTA_BRAND_COLORS.hospital : PAUTA_BRAND_COLORS.mint;
+  const pFill = surface === 'primary' ? PAUTA_BRAND_COLORS.white : PAUTA_BRAND_COLORS.hospital;
+
   return (
-    <svg viewBox="0 0 96 96" role="img" aria-label={title} {...props}>
+    <svg viewBox="0 0 108 108" role="img" aria-label={title} {...props}>
       {title ? <title>{title}</title> : null}
       <path
-        d="M12 44c8-18 28-28 48-26 6 1 12 3 17 7-8 2-14 6-19 12-11 12-28 18-46 17z"
-        fill={PAUTA_BRAND_COLORS.mint}
+        fill={tileFill}
+        d="M26,26h56a10,10 0 0 1 10 10v36a10,10 0 0 1-10 10H26a10,10 0 0 1-10-10V36a10,10 0 0 1 10-10z"
       />
-      <rect x="20" y="30" width="56" height="52" rx="10" fill={PAUTA_BRAND_COLORS.hospital} />
-      <rect x="20" y="30" width="56" height="14" rx="10" fill={PAUTA_BRAND_COLORS.deep} />
-      <rect x="28" y="26" width="8" height="10" rx="2" fill={PAUTA_BRAND_COLORS.deep} />
-      <rect x="60" y="26" width="8" height="10" rx="2" fill={PAUTA_BRAND_COLORS.deep} />
-      <circle cx="48" cy="52" r="11" fill={PAUTA_BRAND_COLORS.deep} />
+      <path fill={pFill} d="M40,38h9v32h-9z" />
       <path
-        d="M42 52l4.5 4.5L56 43"
-        fill="none"
-        stroke={PAUTA_BRAND_COLORS.positive}
-        strokeWidth="3.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
+        fill={pFill}
+        d="M49,50h11c8,0 13,4 13,10c0,8-6,13-15,13-9,0-14-6-14-12h9c0,3 2,5 6,5 3,0 5-2 5-5 0-4-3-6-7-6h-8z"
       />
-      <ellipse cx="32" cy="72" rx="9" ry="5" fill={PAUTA_BRAND_COLORS.white} />
-      <ellipse cx="32" cy="72" rx="9" ry="5" fill="none" stroke={PAUTA_BRAND_COLORS.hospital} strokeWidth="2" />
-      <rect x="24" y="69" width="16" height="6" rx="3" fill={PAUTA_BRAND_COLORS.positive} opacity="0.35" />
-      <circle cx="42" cy="74" r="5" fill={PAUTA_BRAND_COLORS.white} stroke={PAUTA_BRAND_COLORS.mint} strokeWidth="2" />
+      <path fill={PAUTA_BRAND_COLORS.positive} d="M68,46h8v10h10v8h-10v10h-8v-10H58v-8h10z" />
     </svg>
   );
 }
