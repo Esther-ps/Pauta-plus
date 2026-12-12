@@ -37,19 +37,24 @@ function DrawPautaTileIcon {
     $path.Dispose()
 
     $scale = $Size / 108.0
-    $stem = [System.Drawing.RectangleF]::new(40 * $scale, 38 * $scale, 9 * $scale, 32 * $scale)
     $white = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::White)
-    $Graphics.FillRectangle($white, $stem)
-
     $plusGreen = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(255, 34, 197, 94))
-    $plusX = 68 * $scale
-    $plusY = 46 * $scale
-    $u = 8 * $scale
-    $Graphics.FillRectangle($plusGreen, $plusX + $u, $plusY, $u, $u * 2.75)
-    $Graphics.FillRectangle($plusGreen, $plusX, $plusY + $u, $u * 2.75, $u)
-
-    $bowl = New-Object System.Drawing.RectangleF ((49 * $scale), (50 * $scale), (18 * $scale), (18 * $scale))
-    $Graphics.FillEllipse($white, $bowl)
+    $fontP = New-Object System.Drawing.Font (
+        "Segoe UI",
+        [single](46 * $scale),
+        [System.Drawing.FontStyle]::Bold,
+        [System.Drawing.GraphicsUnit]::Pixel
+    )
+    $fontPlus = New-Object System.Drawing.Font (
+        "Segoe UI",
+        [single](21 * $scale),
+        [System.Drawing.FontStyle]::Bold,
+        [System.Drawing.GraphicsUnit]::Pixel
+    )
+    $Graphics.DrawString("p", $fontP, $white, (39 * $scale), (28 * $scale))
+    $Graphics.DrawString("+", $fontPlus, $plusGreen, (63 * $scale), (28 * $scale))
+    $fontP.Dispose()
+    $fontPlus.Dispose()
     $white.Dispose()
     $plusGreen.Dispose()
 }

@@ -1,6 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" role="img" aria-label="pauta+">
   <path fill="#087F70" d="M26,26h56a10,10 0 0 1 10 10v36a10,10 0 0 1-10 10H26a10,10 0 0 1-10-10V36a10,10 0 0 1 10-10z"/>
-  <path fill="#FFFFFF" d="M40,38h9v32h-9z"/>
-  <path fill="#FFFFFF" d="M49,50h11c8,0 13,4 13,10c0,8-6,13-15,13-9,0-14-6-14-12h9c0,3 2,5 6,5 3,0 5-2 5-5 0-4-3-6-7-6h-8z"/>
-  <path fill="#22C55E" d="M68,46h8v10h10v8h-10v10h-8v-10H58v-8h10z"/>
+  <text x="39" y="73" font-family="Segoe UI, system-ui, Roboto, sans-serif" font-size="46" font-weight="700" fill="#FFFFFF">p</text>
+  <text x="63" y="49" font-family="Segoe UI, system-ui, Roboto, sans-serif" font-size="21" font-weight="700" fill="#22C55E">+</text>
 </svg>

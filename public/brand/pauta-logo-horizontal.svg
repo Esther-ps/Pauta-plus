@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 262 108" role="img" aria-label="pauta+">
+  <g aria-hidden="true">
+    <path fill="#087F70" d="M26,26h56a10,10 0 0 1 10 10v36a10,10 0 0 1-10 10H26a10,10 0 0 1-10-10V36a10,10 0 0 1 10-10z"/>
+    <text x="39" y="73" font-family="Segoe UI, system-ui, Roboto, sans-serif" font-size="46" font-weight="700" fill="#FFFFFF">p</text>
+    <text x="63" y="49" font-family="Segoe UI, system-ui, Roboto, sans-serif" font-size="21" font-weight="700" fill="#22C55E">+</text>
+  </g>
+  <text x="104" y="70" font-family="Segoe UI, system-ui, Roboto, sans-serif" font-size="34" font-weight="700" letter-spacing="-0.03em" fill="#087F70">pauta<tspan fill="#22C55E" dx="2">+</tspan></text>
+</svg>

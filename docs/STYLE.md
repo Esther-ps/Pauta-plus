@@ -9,7 +9,7 @@ Arranque del cliente y comprobaciones (`pnpm run dev`, `build`, `test`): [README
 - Nombre en minúsculas: **pauta+**; **pauta** en verde hospital (`#087F70`) y el carácter **+** en verde positivo (`#22C55E`).
 - **Isotipo:** tile redondeado con **p** y **+** (fondo `#087F70`, **p** blanca, **+** positivo; variante sobre menta `#E5F5EF` con **p** hospital). Sin calendario, pastillas ni subrayados decorativos.
 - **Variantes:** `horizontal` y `compact` (wordmark), `mark` (isotipo), `stacked` (isotipo sobre wordmark, p. ej. splash).
-- **Implementación:** SVG canónicos en `public/brand/` (`pauta-mark.svg`, `pauta-wordmark.svg`); la UI web los sirve tal cual vía `PautaMark` / `PautaWordmark` (sin variantes inventadas). Cabecera: isotipo + wordmark (`compact`); splash / bienvenida: `stacked` o solo `wordmark`.
+- **Implementación:** SVG canónicos en `public/brand/`: `pauta-logo-horizontal.svg` (cabecera), `pauta-logo-stacked.svg` (bienvenida), `pauta-mark.svg`, `pauta-wordmark.svg`. La UI referencia esos ficheros tal cual; el isotipo usa tipografía «p» + «+», no formas genéricas.
 - **Favicon:** `public/favicon.svg`.
 - **Android (nativo):** icono adaptativo con **tile verde** `#087F70`, **p** blanca y **+** `#22C55E` en el primer plano (`ic_launcher_foreground.xml`, igual que `ic_splash_foreground.xml`); fondo adaptativo blanco para que el tile no se funda con la máscara. Splash: fondo blanco + mismo tile en `ic_splash_foreground.xml`. PNG en `mipmap-*` vía `scripts/generate-android-launcher-png.ps1`.
 

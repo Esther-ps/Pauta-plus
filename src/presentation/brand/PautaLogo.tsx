@@ -1,6 +1,10 @@
-import type { HTMLAttributes, CSSProperties } from 'react';
+import type { HTMLAttributes } from 'react';
 import { PautaMark } from './PautaMark.js';
 import { PautaWordmark } from './PautaWordmark.js';
+import {
+  PAUTA_LOGO_HORIZONTAL_SRC,
+  PAUTA_LOGO_STACKED_SRC,
+} from './pauta-brand-assets.js';
 
 export type PautaLogoVariant = 'horizontal' | 'compact' | 'mark' | 'stacked' | 'wordmark';
 
@@ -30,25 +34,28 @@ export function PautaLogo({ variant = 'horizontal', height = 40, className = '',
   }
 
   if (variant === 'stacked') {
-    const markSize = height * 0.56;
-    const wordmarkHeight = height * 0.28;
+    const width = height * (180 / 200);
     return (
-      <div className={`${rootClass} flex-col gap-2`} style={{ height }} {...props}>
-        <PautaMark className="object-contain" style={{ height: markSize, width: markSize }} aria-hidden />
-        <PautaWordmark className="object-contain" style={{ height: wordmarkHeight }} />
+      <div className={rootClass} style={{ height, width }} {...props}>
+        <img
+          src={PAUTA_LOGO_STACKED_SRC}
+          alt="pauta+"
+          className="h-full w-full object-contain"
+          decoding="async"
+        />
       </div>
     );
   }
 
-  const markRatio = variant === 'compact' ? 1 : 0.95;
-  const markSize = height * markRatio;
-  const wordmarkHeight = height * 0.5;
-  const rowStyle: CSSProperties = { height, gap: variant === 'compact' ? 8 : 10 };
-
+  const width = height * (262 / 108);
   return (
-    <div className={`${rootClass} gap-2`} style={rowStyle} {...props}>
-      <PautaMark className="flex-shrink-0 object-contain" style={{ height: markSize, width: markSize }} aria-hidden />
-      <PautaWordmark className="flex-shrink-0 object-contain" style={{ height: wordmarkHeight }} />
+    <div className={rootClass} style={{ height, width }} {...props}>
+      <img
+        src={PAUTA_LOGO_HORIZONTAL_SRC}
+        alt="pauta+"
+        className="h-full w-full object-contain"
+        decoding="async"
+      />
     </div>
   );
 }
