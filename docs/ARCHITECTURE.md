@@ -2,7 +2,7 @@
 
 Mapa técnico de capas, integraciones y decisiones de implementación. Las **normas** del stack, la arquitectura, persistencia, recordatorios, límites sanitarios y metodología están en [CONSTITUTION.md](CONSTITUTION.md). Objetivo y alcance funcional del producto: [README.md](../README.md).
 
-Estas rutas son la referencia válida para ubicar archivos. El stack del cliente está **aprobado** en la constitución: Capacitor, React, TypeScript, Vite, Tailwind CSS, daisyUI, Zustand, SQLite y Vitest. Comandos de instalación, build, pruebas y sync Android: [README.md](../README.md#comandos).
+Estas rutas son la referencia válida para ubicar archivos. El stack del cliente está **aprobado** en la constitución: Capacitor, React, TypeScript, Vite, Tailwind CSS, daisyUI, Zustand, SQLite y Vitest. Comandos de instalación, build, pruebas y sync Android: [COMMANDS.md](COMMANDS.md); arranque rápido: [README.md](../README.md#arranque).
 
 ## Alcance implementado vs pendiente (entrega intermedia)
 
@@ -12,7 +12,7 @@ Estas rutas son la referencia válida para ubicar archivos. El stack del cliente
 | **Pendiente** | Pulido visual; cliente iOS; certificación en dispositivo físico. |
 | **Descartado en esta fase** | Backend/sincronización; diario de síntomas y registro de efectos secundarios. |
 
-Carta funcional para usuarios y tabla resumida: [README.md](../README.md#estado-en-esta-entrega-revisión-intermedia).
+Carta funcional para usuarios y tabla resumida: [USAGE.md](USAGE.md#estado-del-mvp-v100).
 
 ## Stack tecnológico aprobado
 

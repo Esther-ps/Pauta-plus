@@ -6,7 +6,9 @@ Normas del proyecto, stack aprobado, límites sanitarios y datos personales: [do
 
 ## Documentos
 
-- [README.md](README.md): presentación del producto, MVP, estado implementado/pendiente, stack y arranque.
+- [README.md](README.md): presentación breve, alcance, requisitos y arranque.
+- [docs/USAGE.md](docs/USAGE.md): flujos de uso y pruebas manuales.
+- [docs/COMMANDS.md](docs/COMMANDS.md): scripts del cliente, Capacitor y comprobación local.
 - [docs/CONSTITUTION.md](docs/CONSTITUTION.md): constitución normativa, stack, restricciones y datos personales (RGPD).
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): mapa de capas, rutas bajo `src/` y decisiones técnicas estables.
 - [docs/STYLE.md](docs/STYLE.md): tema daisyUI, paleta e identidad visual.
@@ -14,7 +16,7 @@ Normas del proyecto, stack aprobado, límites sanitarios y datos personales: [do
 
 ## Comandos
 
-Tabla completa del cliente en [README.md — Comandos](README.md#comandos).
+Tabla completa del cliente en [docs/COMMANDS.md](docs/COMMANDS.md).
 
 - **APM:** `apm install`, `apm update` (skills delivery-workflow desde `apm.yml`).
 - **Cliente (pnpm):** `pnpm install --frozen-lockfile`, `pnpm run dev`, `pnpm run build`, `pnpm test`, `pnpm run check:boundaries`, `pnpm audit`, `pnpm run cap:sync`. Android Studio para ejecutar `android/`. No añadir dependencias del stack sin validar compatibilidad.

@@ -1,0 +1,73 @@
+# Comandos del cliente
+
+Gestor oficial: **pnpm** (no uses `npm install`, `npm ci` ni `npx cap` en el cliente). Versión en `packageManager` de `package.json` (`pnpm@12.15.0`). Instalaciones reproducibles con `pnpm-lock.yaml` y `.npmrc` (`package-manager-strict=true`).
+
+Ejecuta estos comandos en la **raíz del repositorio** (carpeta con `package.json`), no dentro de `android/` ni `src/`.
+
+## Scripts de `package.json`
+
+| Comando | Descripción |
+| --- | --- |
+| `pnpm install --frozen-lockfile` | Instala dependencias (CI y clon limpio) |
+| `pnpm install` | Instala dependencias en desarrollo |
+| `pnpm run dev` | Servidor Vite en el navegador |
+| `pnpm run build` | `tsc -b` + bundle de producción en `dist/` |
+| `pnpm test` | Vitest (unitarios y de capas en `src/`) |
+| `pnpm run check:boundaries` | dependency-cruiser (reglas en `.dependency-cruiser.cjs`) |
+| `pnpm audit` | Auditoría de vulnerabilidades conocidas |
+| `pnpm run cap:sync` | Copia `dist/` a `android/` y actualiza plugins Capacitor |
+| `pnpm run android:prepare` | `build` + `cap:sync` (antes de Run en Android Studio) |
+
+### TypeScript
+
+`pnpm run build` usa referencias de proyecto (`tsconfig.app.json`, `tsconfig.node.json`, `tsconfig.vitest.json`). Solo comprobación de tipos, sin bundle: `pnpm exec tsc -b`. Los tests que importan `node:fs` requieren `@types/node` (en `devDependencies`).
+
+### Plugins nativos
+
+Tras `pnpm add <paquete>`: `pnpm run build` y `pnpm run cap:sync`. Override de seguridad `tar@8.0.2` en `pnpm-workspace.yaml` (CLI de Capacitor).
+
+## Capacitor (CLI vía pnpm)
+
+No hay script `pnpm open android`. Usa el ejecutable del proyecto:
+
+| Comando | Descripción |
+| --- | --- |
+| `pnpm exec cap open android` | Abre `android/` en Android Studio |
+| `pnpm exec cap run android` | `sync` + build + despliegue en emulador o dispositivo |
+
+`pnpm run cap:sync` equivale a `pnpm exec cap sync android` y **requiere** un `pnpm run build` previo con `dist/` actualizado.
+
+## Build Android desde consola
+
+Con JDK y SDK configurados:
+
+```powershell
+cd android
+.\gradlew.bat assembleDebug
+```
+
+## Comprobación local completa
+
+Un comando por línea (PowerShell o Bash). En PowerShell antiguo no encadenes con `&&`; usa `;` o líneas separadas.
+
+```powershell
+pnpm install --frozen-lockfile
+pnpm audit
+pnpm test
+pnpm run check:boundaries
+pnpm run build
+pnpm run cap:sync
+```
+
+Flujo delivery-workflow y APM: [CONTRIBUTING.md](CONTRIBUTING.md) (`apm install`, forge, variables en `.env`).
+
+## APM y agentes
+
+Desde la raíz del repositorio:
+
+| Comando | Descripción |
+| --- | --- |
+| `apm install` | Skills del paquete (incluye delivery-workflow) |
+| `apm update` | Actualiza skills según `apm.yml` |
+
+Comprobación de entorno (rama, modo simple, token, Node 24+): skill `check-status`.
