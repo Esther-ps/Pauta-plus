@@ -1,0 +1,95 @@
+# Uso de pauta+
+
+Guía de uso de la aplicación: flujos en el cliente, plataformas y pruebas manuales. Arranque del proyecto: [README.md](../README.md). Detalle técnico: [ARCHITECTURE.md](ARCHITECTURE.md). Límites sanitarios y datos personales: [CONSTITUTION.md](CONSTITUTION.md).
+
+## Navegación
+
+Tras aceptar el consentimiento (`privacy-v2`), la app muestra la barra inferior fija:
+
+| Pestaña | Uso |
+| --- | --- |
+| **Hoy** | Panel diario: tomas del día, progreso, posponer aviso (Android). |
+| **Medicación** | Catálogo de medicamentos y suplementos; acceso a **Pautas**; escaneo de envase (Android). |
+| **Vademécum** | Búsqueda y ficha **CIMA-AEMPS** (requiere red en esta pantalla). |
+| **Historial** | Historial filtrado, resumen visual e **informe PDF** local. |
+| **Ajustes** | Privacidad, recordatorios, borrado de datos; **Herramientas técnicas (prueba de notificación)** en Android. |
+
+Algunas pantallas secundarias (p. ej. editor de pautas) muestran **volver** hacia Medicación u otra pestaña; no hay una pantalla «Inicio» separada.
+
+## Plataformas
+
+- **Mobile first:** diseño orientado al móvil; cliente empaquetado con Capacitor.
+- **Entrega bootcamp:** cliente **Android** y navegador para desarrollo.
+- **iOS:** **fuera del alcance** de esta entrega (sin build ni pruebas en esta fase).
+- **Validación pendiente:** comprobación sistemática en **dispositivo Android físico** (recordatorios en background, OCR, modo avión, etc.).
+- **Escritorio:** fuera de alcance como producto.
+
+## Estado del MVP (v1.0.0)
+
+| Estado | Funcionalidad |
+| --- | --- |
+| **Implementado** | Desarrollo funcional del MVP y acabado visual; catálogo y pautas; **Hoy**, historial y resumen; informe PDF local; consentimiento y borrado; vademécum CIMA-AEMPS; recordatorios Android con aplazamiento; OCR de envase con ML Kit en Android. |
+| **Pendiente** | Validación exhaustiva en dispositivo físico Android. |
+| **Fuera de alcance** | Cliente iOS; backend, nube y auth; diario de síntomas; escritorio. |
+
+Validación bootcamp (matriz, evidencia automatizada, APK debug): [validation-bootcamp.md](validation-bootcamp.md).
+
+## Privacidad y datos locales
+
+Tras el consentimiento, la app abre **Hoy**. Los registros viven en SQLite en el dispositivo (IndexedDB/SQL.js en el navegador de desarrollo). Desde **Ajustes** puedes consultar la finalidad, retirar el consentimiento o borrar todos los datos. **Desinstalar** la aplicación en Android puede **eliminar** esos datos locales; no dependas de la app como única copia de tu historial.
+
+La consulta a **CIMA-AEMPS** envía términos de búsqueda públicos; el servicio puede registrar también la **dirección IP** de la conexión (véase [THIRD_PARTY.md](THIRD_PARTY.md)).
+
+El OCR con **ML Kit** procesa la imagen en el dispositivo; pauta+ aplica medidas para limitar telemetría del SDK, pero **no** se garantiza ausencia total de tráfico de red hacia Google sin auditoría de red (véase [ARCHITECTURE.md](ARCHITECTURE.md)).
+
+Usa datos ficticios en desarrollo.
+
+> **Aviso:** pauta+ organiza información personal; no diagnostica ni recomienda tratamientos. Ver [CONSTITUTION.md](CONSTITUTION.md).
+
+## Consultar y registrar tomas
+
+1. En **Hoy**, consulta las tomas por hora. La barra de progreso cuenta realizadas sobre todas las previstas del día (incluidas futuras). Al volver al primer plano se actualizan tomas y resúmenes; si pasó la medianoche mientras veías hoy, muestra el nuevo día.
+2. **Marcar realizada** o **Marcar omitida**. En **Rectificar registro** puedes cambiar estado u hora real (no futuras). La hora prevista de la pauta no cambia.
+3. En **Historial**, filtra por fechas y producto. Los cambios en pautas o productos conservan tomas ya vencidas o marcadas y ajustan las pendientes futuras.
+4. Con el intervalo filtrado, **Exportar informe PDF** (máximo **366 días civiles**): generación solo en dispositivo, aviso de datos sanitarios; descarga en navegador o guardar/compartir en Android.
+5. En **Resumen visual** (misma pestaña Historial), consulta día, semana y mes según las reglas del panel.
+
+## Registrar medicamentos y pautas
+
+1. **Medicación** → alta en catálogo o **Vademécum** → búsqueda CIMA (con red). En Android, escaneo de envase desde catálogo o vademécum.
+2. **Medicación** → **Pautas** → **Añadir pauta**: producto activo, dosis, unidad y horarios (la app no recomienda dosis).
+3. Pauta puntual: fecha de la toma. Recurrente: fecha de inicio y fin opcional.
+
+Desde **Pautas**: editar, pausar, reanudar y eliminar. Desactivar un producto deja sus pautas; eliminar el producto elimina sus pautas.
+
+## Escanear el envase en Android
+
+Desde **Medicación** o **Vademécum**, lectura **local** con **Google ML Kit** 16.0.1 (cámara o galería). Revisas el borrador, puedes buscar en CIMA (con red) y confirmas. La imagen temporal se descarta al terminar o cancelar. No disponible en navegador. La pauta se crea después en **Pautas**.
+
+## Consultar CIMA-AEMPS
+
+1. Pestaña **Vademécum**.
+2. Búsqueda (conexión solo aquí; catálogo y panel siguen sin red).
+3. Ficha documental oficial; **Añadir al catálogo personal** tras revisar campos.
+
+## Recordatorios en Android
+
+**Ajustes → Recordatorios**: permisos y, si Android lo ofrece, alarmas exactas.
+
+La app programa horarios de pautas activas sin conexión. Aviso genérico «Recordatorio de pauta+»; al tocarlo, abre la toma correspondiente si el consentimiento sigue activo.
+
+**Posponer** (5, 10, 15 o 30 min) desde la notificación o en **Hoy** con **Posponer aviso**: no cambia la hora prevista de la pauta. En navegador no hay avisos nativos.
+
+## Probar recordatorios en el emulador
+
+1. Consentimiento y permisos en **Ajustes → Recordatorios**.
+2. Modo avión en el emulador; pauta puntual unos minutos después.
+3. App en segundo plano; comprobar aviso y apertura de la toma.
+
+## Notificación de prueba
+
+En **Ajustes**, despliega **Herramientas técnicas (prueba de notificación)** → «Programar notificación de prueba» (unos segundos después) o «Cancelar notificación de prueba». Sirve para permisos; no sustituye recordatorios de pauta.
+
+## Stack (resumen)
+
+Capacitor, React, TypeScript, Vite, Tailwind + daisyUI (tema `pauta`), Zustand, SQLite nativo / SQL.js, ML Kit OCR local, API CIMA-AEMPS, Vitest. Detalle: [ARCHITECTURE.md](ARCHITECTURE.md) y [STYLE.md](STYLE.md).

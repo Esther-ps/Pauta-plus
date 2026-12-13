@@ -11,7 +11,7 @@ El proyecto sigue **Spec-Driven Development (SDD)**:
 
 Las decisiones relevantes quedan en la documentación versionada (`CONSTITUTION.md`, `ARCHITECTURE.md`, `STYLE.md`), no solo en el chat.
 
-Comandos del cliente (pnpm, build, tests, Android): tabla en [README.md — Comandos](../README.md#comandos).
+Comandos del cliente (pnpm, build, tests, Android): [COMMANDS.md](COMMANDS.md).
 
 ## Delivery-workflow
 
@@ -34,8 +34,8 @@ En `.delivery-workflow.yml` el modo es **simple**: una persona, **una tarea a la
 
 ### Requisitos locales
 
-- Git, Node **24+**, **[pnpm](https://pnpm.io/installation)** (versión en `packageManager` de `package.json`), [GitHub CLI](https://cli.github.com) (`gh`). Cliente solo con pnpm; lista de comandos en [README.md — Comandos](../README.md#comandos).
-- App móvil: desarrollo en navegador (`pnpm run dev`); Android con `pnpm run build`, `pnpm run cap:sync` y Android Studio. Recordatorios de pauta y reconocimiento de envase solo en Android; validación en emulador; físico e iOS pendientes ([ARCHITECTURE.md](ARCHITECTURE.md)).
+- Git, Node **24+**, **[pnpm](https://pnpm.io/installation)** (versión en `packageManager` de `package.json`), [GitHub CLI](https://cli.github.com) (`gh`). Cliente solo con pnpm; lista de comandos en [COMMANDS.md](COMMANDS.md).
+- App móvil: desarrollo en navegador (`pnpm run dev`); Android con `pnpm run build`, `pnpm run cap:sync` y Android Studio. Recordatorios y OCR solo en Android; emulador en esta fase; **iOS fuera de alcance**; dispositivo físico pendiente ([ARCHITECTURE.md](ARCHITECTURE.md)).
 - [APM](https://github.com/microsoft/apm): tras clonar, en la raíz del proyecto:
 
   ```bash
@@ -63,10 +63,13 @@ Para guardar un trozo: «guarda el trozo» (commit con ficheros nombrados). Para
 
 | Fichero | Rol |
 | --- | --- |
-| [README.md](../README.md) | Presentación, MVP, **comandos pnpm**, arranque |
+| [README.md](../README.md) | Presentación, alcance, requisitos y arranque |
+| [USAGE.md](USAGE.md) | Flujos de uso y estado del MVP |
+| [COMMANDS.md](COMMANDS.md) | Scripts pnpm, Capacitor y comprobación local |
 | [CONSTITUTION.md](CONSTITUTION.md) | Constitución normativa, stack, límites sanitarios, RGPD |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Capas y decisiones técnicas |
 | [STYLE.md](STYLE.md) | Tema `pauta`, paleta e identidad visual |
+| [THIRD_PARTY.md](THIRD_PARTY.md) | CIMA-AEMPS, ML Kit y licencia Apache del código |
 | [AGENTS.md](../AGENTS.md) | Normas para agentes de IA |
 
 ## Código y capas

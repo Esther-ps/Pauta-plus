@@ -2,17 +2,17 @@
 
 Mapa técnico de capas, integraciones y decisiones de implementación. Las **normas** del stack, la arquitectura, persistencia, recordatorios, límites sanitarios y metodología están en [CONSTITUTION.md](CONSTITUTION.md). Objetivo y alcance funcional del producto: [README.md](../README.md).
 
-Estas rutas son la referencia válida para ubicar archivos. El stack del cliente está **aprobado** en la constitución: Capacitor, React, TypeScript, Vite, Tailwind CSS, daisyUI, Zustand, SQLite y Vitest. Comandos de instalación, build, pruebas y sync Android: [README.md](../README.md#comandos).
+Estas rutas son la referencia válida para ubicar archivos. El stack del cliente está **aprobado** en la constitución: Capacitor, React, TypeScript, Vite, Tailwind CSS, daisyUI, Zustand, SQLite y Vitest. Comandos de instalación, build, pruebas y sync Android: [COMMANDS.md](COMMANDS.md); arranque rápido: [README.md](../README.md#arranque).
 
-## Alcance implementado vs pendiente (entrega intermedia)
+## Alcance implementado vs pendiente (entrega bootcamp)
 
 | Estado | Ámbito |
 | --- | --- |
-| **Implementado** | Capas bajo `src/`; SQLite/SQL.js; CIMA REST; ML Kit en Android; recordatorios de pauta con aplazamiento por ocurrencia (SQLite `reminder_postponements`, reconciliación, acciones nativas 5/10/15/30 min); consentimiento `privacy-v2`; reconocimiento de envase con revisión humana y enlace opcional a CIMA; **exportación local de informe PDF** del historial (jsPDF en cliente, entrega web/Android con Capacitor). |
-| **Pendiente** | Pulido visual; cliente iOS; certificación en dispositivo físico. |
-| **Descartado en esta fase** | Backend/sincronización; diario de síntomas y registro de efectos secundarios. |
+| **Implementado** | Desarrollo **funcional** del MVP acordado y **acabado visual** (tema `pauta`, barra inferior Hoy / Medicación / Vademécum / Historial / Ajustes); capas bajo `src/`; SQLite/SQL.js; CIMA REST; ML Kit en Android; recordatorios con aplazamiento; consentimiento `privacy-v2`; OCR con revisión humana; **informe PDF** local. |
+| **Pendiente** | Validación sistemática en **dispositivo Android físico** (recordatorios en background, OCR, modo avión, etc.). |
+| **Fuera de alcance** | Cliente **iOS** en esta entrega; backend/sincronización; diario de síntomas. |
 
-Carta funcional para usuarios y tabla resumida: [README.md](../README.md#estado-en-esta-entrega-revisión-intermedia).
+Carta funcional para usuarios y tabla resumida: [USAGE.md](USAGE.md#estado-del-mvp-v100).
 
 ## Stack tecnológico aprobado
 
@@ -45,7 +45,8 @@ Carta funcional para usuarios y tabla resumida: [README.md](../README.md#estado-
 - **Mobile first** en diseño y layouts (Tailwind responsive / contenedor móvil en navegador).
 - **Navegador:** desarrollo y pruebas funcionales de UI y flujos sin APIs nativas (o con mocks). El reconocimiento del envase no está disponible.
 - **Emulador Android:** pruebas Capacitor, SQLite nativo, notificaciones y lectura del envase en la medida que el emulador lo permita.
-- **Dispositivo Android físico e iOS:** validación **pendiente** hasta disponer de medios; no bloquea la documentación ni el scaffold, pero no se documentan comportamientos nativos como garantizados hasta esa validación.
+- **Dispositivo Android físico:** validación sistemática **pendiente**; el emulador cubre parte de la evidencia (véase [validation-bootcamp.md](validation-bootcamp.md)).
+- **iOS:** **fuera del alcance** de esta entrega; sin build ni pruebas en esta fase.
 
 ## Contexto de arquitectura
 
@@ -60,6 +61,7 @@ Carta funcional para usuarios y tabla resumida: [README.md](../README.md#estado-
 - **Historial:** SQLite guarda el nombre del producto, la dosis y la unidad de cada toma con su fecha y hora previstas y, para las realizadas, la hora real. Las versiones locales delimitan la vigencia por instante. Cuando cambia una pauta o producto, una transacción conserva las ocurrencias vencidas o resueltas y retira las pendientes futuras afectadas junto con sus referencias de aviso. La generación posterior usa la configuración vigente. La clave formada por pauta, fecha civil y hora civil evita duplicados. El borrado global elimina las tomas, las versiones y las referencias de avisos en la misma transacción que el catálogo y el consentimiento.
 - **Deduplicación:** repositorios y casos de uso deben evitar registros duplicados en flujos de alta y sincronización de schedules.
 - **Desarrollo en navegador:** SQL.js usa `sql-wasm.wasm` en `public/assets/` y guarda la base exportada en IndexedDB; Android mantiene SQLite nativo mediante `@capacitor-community/sqlite`. Los repositorios en `src/infrastructure/**` implementan los mismos puertos de dominio en ambas plataformas.
+- **Android — copias de seguridad del sistema:** `android:allowBackup="false"` en `AndroidManifest.xml` para que los datos de la app (SQLite y preferencias de la aplicación) no entren en el backup automático de Android/Google. No sustituye el riesgo de pérdida por **desinstalación** ni por borrado manual de datos de la app.
 
 ## Mapa de capas
 
@@ -83,7 +85,7 @@ Organización solo por capa. La gestión de pautas reúne el modelo y el puerto 
 
 ## Integración CIMA-AEMPS
 
-Consulta documental de medicamentos autorizados en España. **CIMA-AEMPS** es una fuente pública de información farmacológica; en esta integración no recibe datos personales del dispositivo y no actúa como encargado del tratamiento. El catálogo local, las pautas y el panel diario siguen operativos sin red. La consulta del vademécum y la búsqueda CIMA que parte del envase, también cuando se abre desde el catálogo, necesitan internet mientras dura la consulta. El registro manual del catálogo no la necesita.
+Consulta documental de medicamentos autorizados en España. **CIMA-AEMPS** es una fuente pública; el catálogo local, las pautas y el panel siguen operativos sin red. El vademécum y la búsqueda CIMA desde el envase requieren internet durante la consulta. El registro manual del catálogo no la necesita. Las peticiones HTTP llevan parámetros públicos de búsqueda; el operador del servicio puede registrar esos términos y la **dirección IP** (y otros metadatos de conexión) según sus condiciones. No se envían pautas ni historial. Licencias y condiciones frente al código Apache del repo: [THIRD_PARTY.md](THIRD_PARTY.md).
 
 ### Capas
 
@@ -100,7 +102,7 @@ Consulta documental de medicamentos autorizados en España. **CIMA-AEMPS** es un
 
 ### Privacidad en peticiones salientes
 
-- Las llamadas a CIMA solo incluyen parámetros públicos de búsqueda o identificadores de medicamento (`nombre`, `practiv1`, `cn`, `nregistro`, `pagina`). No se envían pautas, historial de tomas, identificadores locales de producto, tokens de aviso ni estado de consentimiento. La búsqueda que sale del texto del envase usa esos mismos parámetros.
+- Las llamadas a CIMA solo incluyen parámetros públicos de búsqueda o identificadores de medicamento (`nombre`, `practiv1`, `cn`, `nregistro`, `pagina`). No se envían pautas, historial de tomas, identificadores locales de producto, tokens de aviso ni estado de consentimiento. La búsqueda que sale del texto del envase usa esos mismos parámetros. Pueden registrarse en servidor los términos buscados y la **IP** de origen de la conexión.
 
 ## Reconocimiento de envase
 
@@ -113,7 +115,14 @@ En Android, el catálogo y el vademécum leen el texto de la caja en el disposit
 - **Presentación** (`src/presentation/scan/`): `MedicineBoxScanSession.tsx` orquesta el flujo desde `ProductsScreen` y `VademecumScreen`; revisión y UI. Recibe callbacks desde `src/app-bootstrap.ts` y no importa dominio, infraestructura ni platform.
 - **Nativo:** `MedicineBoxRecognizerPlugin` en `android/app/src/main/java/plus/pauta/app/`, registrado en `MainActivity`. La dependencia es `com.google.mlkit:text-recognition` 16.0.1, modelo latino empaquetado en el APK, sin descarga de Play Services.
 
-La imagen sirve para el reconocimiento y se borra al reconocer, al repetir, al cancelar o al salir. No queda en SQLite ni sale hacia CIMA. Las fronteras entre capas se comprueban con `pnpm run check:boundaries`.
+La imagen sirve para el reconocimiento y se borra al reconocer, al repetir, al cancelar o al salir. No queda en SQLite ni sale hacia CIMA como imagen. Las fronteras entre capas se comprueban con `pnpm run check:boundaries`.
+
+### ML Kit — medidas de privacidad y limitaciones
+
+- El reconocimiento es **local**; no se envía la imagen a un servicio de OCR en la nube de pauta+.
+- Los [términos de ML Kit](https://developers.google.com/ml-kit/terms) permiten a Google recibir métricas o metadatos del SDK; la versión **16.0.1** no documenta un opt-out total.
+- **Medida implementada:** en `AndroidManifest.xml` se eliminan (`tools:node="remove"`) servicios/receptores fusionados de **DataTransport** asociados a la subida de métricas (comentario en `android/app/build.gradle`).
+- **Limitación:** el proyecto **no** garantiza ausencia de todo tráfico de red hacia Google durante el uso de ML Kit sin una captura o auditoría de red específica. No afirmar «cero telemetría» en documentación de producto sin esa evidencia.
 
 ## Exportación de informe PDF
 
@@ -152,8 +161,8 @@ Puerto en dominio; adaptador en infraestructura; orquestación en aplicación; r
 
 1. Las reglas de calendario y reconciliación se comprueban con Vitest; el navegador no entrega notificaciones nativas.
 2. En **emulador Android** se contrastan, según el plan de cada tarea, programación y cancelación de avisos de pauta, privacidad del texto del aviso, entrega sin conexión y recuperación tras reinicio. La apertura de la toma desde la notificación en el emulador puede seguir pendiente de evidencia explícita.
-3. La notificación de **prueba** desde Inicio (`schedule-probe-notification`) es auxiliar para permisos; no sustituye la validación de los recordatorios ligados a pautas.
-4. La validación en **dispositivo físico** e **iOS** sigue pendiente; no se garantiza comportamiento en esas plataformas hasta probarlas.
+3. La notificación de **prueba** en **Ajustes → Herramientas técnicas (prueba de notificación)** (`schedule-probe-notification`) es auxiliar para permisos; no sustituye la validación de los recordatorios ligados a pautas.
+4. **iOS** queda fuera del alcance de esta entrega. La validación en **dispositivo Android físico** sigue pendiente; no se garantiza comportamiento en hardware real hasta probarlo.
 5. No documentar como garantizado un comportamiento nativo no contrastado en la plataforma usada.
 
 ### Restricciones conocidas (Android)
@@ -164,7 +173,7 @@ Puerto en dominio; adaptador en infraestructura; orquestación en aplicación; r
 
 ### Restricciones conocidas (iOS)
 
-- Validación **pendiente** en esta fase del proyecto.
+- Cliente **iOS fuera del alcance** de esta entrega bootcamp; sin build ni pruebas documentadas aquí.
 
 ## Intensidad y organización
 

@@ -8,13 +8,13 @@ Objetivo, visión, alcance funcional del MVP y presentación del producto: [READ
 
 1.1. pauta+ es una aplicación **móvil**, **mobile first**, de organización y seguimiento de medicación y suplementación personal. Finalidad exclusivamente organizativa y documental.
 
-1.2. El ciclo de valor principal del producto abarca registro de productos, configuración de pautas, recordatorios, confirmación u omisión de tomas e historial. En el cliente vigente de esta entrega intermedia están implementados el catálogo, las pautas, el seguimiento de tomas, los recordatorios locales en Android **con aplazamiento de avisos por toma**, el vademécum CIMA-AEMPS, el reconocimiento del envase en Android y la **exportación local en PDF** del historial en un intervalo elegido; el **acabado visual** sigue **pendiente**. El detalle funcional del MVP está en [README.md](../README.md).
+1.2. El ciclo de valor principal del producto abarca registro de productos, configuración de pautas, recordatorios, confirmación u omisión de tomas e historial. En el cliente de esta entrega del bootcamp están **terminados** el desarrollo funcional del MVP acordado y el **acabado visual** (identidad `pauta+`, tema daisyUI `pauta`, navegación inferior y pantallas del flujo principal). Incluye catálogo, pautas, seguimiento de tomas, recordatorios locales en Android **con aplazamiento por toma**, vademécum CIMA-AEMPS, reconocimiento del envase en Android y **exportación local en PDF** del historial. El detalle funcional está en [README.md](../README.md) y [USAGE.md](USAGE.md).
 
 1.2.1. Quedan **excluidos** de esta fase, salvo issue y aprobación explícitas: diario de síntomas, registro de efectos secundarios y cualquier interpretación clínica de síntomas o tomas.
 
 1.3. Existe un único rol funcional: **usuario particular autónomo**.
 
-1.4. La primera entrega del cliente está orientada a **Android**. **iOS** es plataforma de evolución. No se desarrolla aplicación de escritorio en esta fase.
+1.4. La entrega del cliente está orientada a **Android** (navegador para desarrollo y pruebas funcionales). **iOS** queda **fuera del alcance** de esta entrega (sin build ni pruebas en esta fase). No se desarrolla aplicación de escritorio.
 
 1.5. El MVP no incluye servidor propio, autenticación externa ni sincronización en la nube.
 
@@ -93,7 +93,7 @@ Objetivo, visión, alcance funcional del MVP y presentación del producto: [READ
 
 5.7. La aplicación no debe interpretar una toma no registrada como confirmación de incumplimiento del tratamiento.
 
-5.8. El cliente incluye recordatorios locales de pauta en Android y, como herramienta auxiliar de desarrollo, una notificación de prueba desde Inicio. La validación en emulador y las limitaciones por plataforma están en [ARCHITECTURE.md](ARCHITECTURE.md); no se garantiza comportamiento no contrastado.
+5.8. El cliente incluye recordatorios locales de pauta en Android y, como herramienta auxiliar, una **notificación de prueba** en **Ajustes → Herramientas técnicas (prueba de notificación)**. La validación en emulador, en dispositivo físico pendiente y las limitaciones por plataforma están en [ARCHITECTURE.md](ARCHITECTURE.md) y [validation-bootcamp.md](validation-bootcamp.md); no se garantiza comportamiento no contrastado.
 
 ## 6. Información farmacológica
 
@@ -138,7 +138,7 @@ La privacidad y la seguridad se contemplan desde el diseño.
 - **Base jurídica prevista en dispositivo:** consentimiento explícito de la persona adulta (RGPD 6.1.a) con excepción 9.2.a para los datos de medicación y suplementación que registra. El consentimiento en la app no sustituye asesoramiento legal ni garantiza por sí solo el cumplimiento normativo.
 - **Interesados previstos:** usuarios adultos que gestionan su propia medicación o suplementación.
 - **Categorías especiales de datos:** medicamentos, suplementos, pautas y registros de tomas, con dosis, horarios previstos, estado y hora real de las tomas confirmadas.
-- **Persistencia:** almacenamiento local en el dispositivo durante el MVP.
+- **Persistencia:** almacenamiento local en el dispositivo durante el MVP. En Android, `android:allowBackup="false"` para no incluir los datos de la app en las copias de seguridad automáticas del sistema. **Desinstalar** la aplicación puede **borrar** los datos locales; ver [README.md](../README.md).
 - **Minimización:** únicamente se recopilan los datos necesarios para las funcionalidades previstas.
 - **Datos de desarrollo:** datos ficticios en desarrollo, pruebas automatizadas y demostraciones; el uso personal con datos reales es objetivo del producto, no del entorno de desarrollo.
 - **Derechos en el MVP:** consulta, edición, eliminación de productos y borrado global local desde la app; retirada del consentimiento en Ajustes; **informe PDF local** del historial para uso organizativo (implementado en el cliente vigente; **no** sustituye el derecho de **portabilidad** del art. 20 del RGPD ni un volcado estructurado reutilizable con ese fin); sin sistema de tickets ARSOPL en esta fase.
@@ -146,8 +146,8 @@ La privacidad y la seguridad se contemplan desde el diseño.
 - **Registros técnicos:** no deben contener información sanitaria innecesaria.
 - **Notificaciones:** deben evitar la exposición innecesaria de información sensible.
 - **Estado de la DPIA:** pendiente de evaluar su necesidad antes de un despliegue con usuarios reales.
-- **Consulta CIMA-AEMPS (vademécum):** el cliente consulta la API pública oficial de CIMA-AEMPS como fuente documental de medicamentos. Las peticiones solo incluyen parámetros públicos de búsqueda o identificadores de medicamento (`nombre`, principio activo, código nacional, `nregistro`, paginación); no se envían pautas, historial de tomas, identificadores locales de producto, tokens de aviso ni estado de consentimiento. La búsqueda que parte del texto del envase usa esos mismos parámetros. CIMA-AEMPS no recibe la imagen ni el texto reconocido, no recibe datos personales del dispositivo en este flujo y **no actúa como encargado del tratamiento** en esta integración.
-- **Reconocimiento del envase:** la imagen se procesa en el dispositivo con `com.google.mlkit:text-recognition` 16.0.1 y se descarta al terminar. La imagen y el texto locales no convierten a Google en encargado de ese tratamiento; este documento no le asigna el rol. Google documenta que ML Kit puede contactar con Google para correcciones, metadatos de modelo o acelerador y métricas de rendimiento y de uso. Ese envío puede incluir identificadores de dispositivo o de instalación y es dato personal cuando identifica a quien usa la app. La versión 16.0.1 no trae un interruptor del SDK para apagar esas métricas. El manifiesto Android retira el canal DataTransport de subida, así que esas métricas identificables no salen del dispositivo. Un envío de datos personales a un servicio externo exige finalidad definida y decisión documentada. Los textos del flujo de escaneo y de la pantalla de privacidad en la app informan al usuario; no autorizan envíos no descritos aquí.
+- **Consulta CIMA-AEMPS (vademécum):** el cliente consulta la API pública oficial de CIMA-AEMPS como fuente documental de medicamentos. Las peticiones incluyen parámetros públicos de búsqueda o identificadores de medicamento (`nombre`, principio activo, código nacional, `nregistro`, paginación); no se envían pautas, historial de tomas, identificadores locales de producto, tokens de aviso ni estado de consentimiento. AEMPS/CIMA, como operador del servicio HTTP, puede registrar los **términos de búsqueda** y datos de conexión habituales, incluida la **dirección IP** del origen, según sus condiciones y políticas públicas. CIMA-AEMPS no recibe la imagen del envase ni el SQLite local; en esta integración **no actúa como encargado del tratamiento** de los datos de salud guardados en pauta+. Condiciones de uso frente a Apache-2.0: [THIRD_PARTY.md](THIRD_PARTY.md).
+- **Reconocimiento del envase:** la imagen se procesa en el dispositivo con `com.google.mlkit:text-recognition` 16.0.1 y se descarta al terminar. Google documenta en los términos de ML Kit posible contacto con Google (métricas, metadatos, correcciones) que puede incluir identificadores de dispositivo o instalación. La versión 16.0.1 **no** documenta un desactivador completo de esas métricas. El manifiesto retira componentes fusionados de **DataTransport** para bloquear la vía de subida conocida; **no** se afirma ausencia total de telemetría de red sin pruebas de tráfico que lo demuestren en este proyecto. Medidas y limitaciones: [ARCHITECTURE.md](ARCHITECTURE.md) y [THIRD_PARTY.md](THIRD_PARTY.md).
 
 No se enviarán datos personales a servicios externos sin una finalidad definida y una decisión documentada.
 
@@ -171,7 +171,7 @@ No se enviarán datos personales a servicios externos sin una finalidad definida
 
 10.2. El **navegador** (Vite) sirve para desarrollar y comprobar interfaz y flujos funcionales. **Android Studio** y el emulador Android validan funcionalidades nativas. Los adaptadores o mocks del navegador deben diferenciarse de comportamiento nativo real.
 
-10.3. Pruebas en dispositivos físicos Android e iOS quedan pendientes hasta disponer de medios; no se documentan como garantizados comportamientos no contrastados en la plataforma usada.
+10.3. **iOS** no forma parte de esta entrega. La **validación sistemática en dispositivo Android físico** sigue **pendiente** hasta disponer de medios; no se documentan como garantizados comportamientos nativos no contrastados en hardware real.
 
 10.4. **Vitest** cubre pruebas automatizadas de dominio y casos de uso. Las reglas de negocio deben poder probarse sin dispositivo móvil, base de datos de producción ni API externa real.
 
@@ -221,4 +221,5 @@ No se enviarán datos personales a servicios externos sin una finalidad definida
 | [README.md](../README.md) | Presentación, visión, MVP, stack resumido |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Capas, rutas, recordatorios técnicos, decisiones |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | SDD, delivery-workflow, simple mode, entorno |
+| [THIRD_PARTY.md](THIRD_PARTY.md) | CIMA-AEMPS, ML Kit y licencia Apache del código propio |
 | [AGENTS.md](../AGENTS.md) | Instrucciones para agentes de IA |
