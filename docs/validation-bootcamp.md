@@ -4,7 +4,7 @@ Documento de evidencia y procedimientos para la entrega del proyecto final del b
 
 **Versión de app referenciada:** `1.0.0` (`package.json`, `android/app/build.gradle` tras TASK-02).
 
-**Commit de referencia para regenerar el APK:** `b5403ed` (`test: add bootcamp validation report and align android version`, incluye `versionName` `1.0.0` e informe). Tras commits posteriores al binario, **regenerar el APK** y actualizar esta línea con el nuevo hash (el informe puede avanzar en commits distintos).
+**Commit de referencia del APK debug entregable:** se actualiza al final de cada regeneración documentada en «Trazabilidad del APK». El binario **no** se versiona en git; anotar `versionName`, commit y fecha junto a la copia local del `app-debug.apk`.
 
 ---
 
@@ -14,6 +14,7 @@ Documento de evidencia y procedimientos para la entrega del proyecto final del b
 | --- | --- | --- |
 | Inicial | `aedc5e6`, TASK-01 (ronda 0) | install, test, boundaries, audit, build, cap:sync, Gradle |
 | Cierre | `73ef38c` (documentación), TASK-06 | `pnpm test`, `check:boundaries`, `build` re-ejecutados 2026-12-12 |
+| Auditoría documental | _commit en fila APK § Trazabilidad_ | `pnpm test` (62/244), `check:boundaries`, `build`, `cap:sync`, `assembleDebug`; `allowBackup=false` 2026-12-13 |
 
 Las filas de la tabla siguiente reflejan la evidencia acumulada; los recuentos de test/fronteras/build coinciden en ambas sesiones.
 
@@ -70,19 +71,32 @@ adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 
 ---
 
-## Pruebas manuales ejecutadas (2026-12-12)
+## Pruebas manuales durante el desarrollo (navegador)
 
-Sesión en **Chrome** (`pnpm run dev`, `http://127.0.0.1:5173/`) y **emulador Android** (`emulator-5554`). Datos ficticios. No sustituyen el checklist completo del encargo; lo no probado aquí sigue en **Pendiente manual** en la matriz.
+Sesiones con **`pnpm run dev`** en **Chrome** (SQL.js/IndexedDB, sin APIs nativas). Datos ficticios. **No** son la campaña formal sobre el APK final; documentan lo contrastado iterando en UI antes del informe de entrega.
+
+| Comprobación | Resultado documentado |
+| --- | --- |
+| Registro y rectificación de tomas; rechazo de horas futuras | Superada en sesiones manuales de desarrollo |
+| Cambio de día en panel; apertura de toma de ayer desde panel de hoy | Superada en sesiones manuales de desarrollo |
+| Alta/edición de pautas: doble clic en Guardar no duplicó pauta activa; pausa/reanudación; persistencia al recargar | Superada en la misma sesión de desarrollo (Chrome) |
+| Persistencia del historial tras cerrar y volver a abrir el navegador | **No contrastada** de forma explícita en matriz (sigue pendiente) |
+
+---
+
+## Pruebas manuales sobre APK / emulador (campaña 2026-12-12)
+
+Sesión formal documentada en **Chrome** (`http://127.0.0.1:5173/`) y **emulador Android** (`emulator-5554`) contra APK generado en el commit **`b5403ed`** (`versionName` 1.0.0). Datos ficticios. Lo no listado aquí permanece **Pendiente manual** en la matriz.
 
 | Comprobación | Plataforma | Resultado |
 | --- | --- | --- |
-| Pantalla de consentimiento y botón «Acepto y quiero continuar» | Navegador | Superada: tras aceptar, entra en panel **Hoy** |
+| Pantalla de consentimiento y botón «Acepto y quiero continuar» | Navegador | Superada: tras aceptar, entra en **Hoy** |
 | Barra inferior fija (Hoy, Medicación, Vademécum, Historial, Ajustes) | Navegador | Superada: navegación entre secciones sin errores visibles |
 | Identidad visual (logotipo «pauta+», paleta teal) | Navegador | Superada en cabecera y Medicación |
 | Texto CIMA requiere conexión en Vademécum | Navegador | Superada: mensaje visible en pantalla |
-| Instalación APK debug | Emulador Android | Superada vía `adb install -r` |
-| Arranque de la app tras instalar | Emulador Android | Superada: `am start -n plus.pauta.app/.MainActivity` sin error de instalación |
-| Versión de producto en dispositivo | Emulador Android | Superada: `versionName=1.0.0`, `applicationId` `plus.pauta.app` |
+| Instalación APK debug (`b5403ed`) | Emulador Android | Superada vía `adb install -r` |
+| Arranque tras instalar | Emulador Android | Superada: `am start -n plus.pauta.app/.MainActivity` |
+| Versión en dispositivo | Emulador Android | Superada: `versionName=1.0.0`, `applicationId` `plus.pauta.app` |
 
 ---
 
@@ -149,7 +163,8 @@ Leyenda de **estado:**
 | Derechos consulta/edición/eliminación | UI | Explicación en modo info | `PRIVACY_RIGHTS`; assert en test | Superada | — |
 | Notificaciones genéricas en pantalla de bloqueo | UI + producto | El usuario informado antes de consentir | `PRIVACY_REMINDERS` en `privacy-content.ts` (líneas 14–15); render en `PrivacyConsentScreen.tsx` | Superada (copy en código) | Test Vitest no asserta `PRIVACY_REMINDERS` literal; comportamiento real del aviso en lock screen: **pendiente manual** Android |
 | Aviso lock screen sin nombre/dosis visibles | Android | Título genérico («Recordatorio de pauta+» según README) | Documentado en README y ARCHITECTURE; scheduler en infraestructura | Pendiente manual | Comprobar en emulador con pantalla bloqueada |
-| CIMA: solo términos búsqueda públicos | Red | Sin pautas/historial en peticiones | Tests cliente CIMA | Superada (automatizado) | — |
+| CIMA: solo términos búsqueda públicos en payload de la app | Red | Sin pautas/historial en peticiones del cliente | Tests cliente CIMA | Superada (automatizado) | AEMPS puede registrar términos e IP en servidor |
+| `allowBackup=false` (datos sanitarios locales) | Android manifiesto | Sin backup automático de datos de la app | `AndroidManifest.xml` tras auditoría 2026-12-13 | Superada (código) | Regenerar APK; no implica auditoría de tráfico ML Kit |
 | PDF local con aviso sanitario | Navegador / Android | Generación en dispositivo | Tests informe | Superada (automatizado) | — |
 | Retirada consentimiento y borrado | UI | Acciones en Ajustes | Tests aplicación | Superada (automatizado) | Pendiente manual en APK |
 | Secretos en repositorio / APK | Repo | Sin credenciales versionadas | `.env` en `.gitignore`; `pnpm audit` limpio; revisión manual sin hallazgos en archivos versionados | Superada (automatizado + revisión) | APK no escaneado por secretos dedicado |
@@ -166,8 +181,8 @@ Referencias de código (notificaciones y privacidad):
 
 | Funcionalidad | Plataforma | Esperado | Obtenido | Estado | Incidencias |
 | --- | --- | --- | --- | --- | --- |
-| Cliente iOS | iOS físico/simulador | Fuera alcance MVP bootcamp | No build ni pruebas | Pendiente manual / fuera alcance | Constitución y README |
-| Dispositivo Android físico | Hardware | Validación sistemática | No ejecutada en TASK-01 | Pendiente manual | Medios bootcamp |
+| Cliente iOS | iOS físico/simulador | Fuera de alcance de esta entrega | No build ni pruebas | Fuera de alcance | Constitución y README |
+| Dispositivo Android físico | Hardware | Validación sistemática recordatorios/OCR/modo avión | No ejecutada | Pendiente manual | Medios bootcamp |
 | Navegador Chrome (flujos E2E) | Escritorio | Checklist usuario bootcamp | Consentimiento, shell, navegación 5 pestañas (2026-12-12) | Parcial | CRUD, PDF, CIMA en red: pendiente |
 | Emulador Android (flujos E2E) | Emulador | Recordatorios, OCR, PDF share | Install + launch + versión 1.0.0 (2026-12-12) | Parcial | Recordatorios, OCR, PDF, modo avión: pendiente |
 
@@ -187,11 +202,24 @@ Referencias de código (notificaciones y privacidad):
 
 1. **Pruebas manuales exhaustivas** del encargo (CRUD completo, recordatorios en background, OCR, PDF en Android, modo avión) siguen **pendientes o parciales**; la sesión 2026-12-12 cubre shell, navegación, instalación y versión (ver matriz).
 2. **Dispositivo Android físico:** validación sistemática pendiente de medios (README).
-3. **iOS:** fuera del alcance de esta entrega intermedia.
+3. **iOS:** fuera del alcance de esta entrega (no pendiente de validar en esta fase).
 4. **`adb install`:** verificado en emulador el 2026-12-12; dispositivo físico sin contrastar.
 5. **Recordatorios nativos:** Vitest no sustituye comprobación en emulador (ARCHITECTURE § Metodología de validación).
-6. **Notificación de prueba** desde Inicio: auxiliar para permisos; no sustituye avisos ligados a pautas.
-7. **Build warnings** por tamaño de chunk **sql.js** en build web: conocidos; no impidieron `assembleDebug`.
+6. **Notificación de prueba** en Ajustes → Herramientas técnicas: auxiliar para permisos; no sustituye avisos ligados a pautas.
+7. **ML Kit:** medidas DataTransport en manifiesto; sin auditoría de red que certifique cero telemetría.
+8. **CIMA:** términos de búsqueda e IP pueden quedar en registros del servicio público.
+9. **Build warnings** por tamaño de chunk **sql.js** en build web: conocidos; no impidieron `assembleDebug`.
+
+---
+
+## Trazabilidad del APK (regeneración)
+
+Completar esta tabla cada vez que se genere un `app-debug.apk` de referencia para entrega:
+
+| Fecha | Commit git | `versionName` | Comandos | Tamaño APK (bytes) | Notas |
+| --- | --- | --- | --- | --- | --- |
+| 2026-12-12 | `b5403ed` | 1.0.0 | install, test, build, cap:sync, `assembleDebug` | 70 992 480 | Campaña manual § 2026-12-12 |
+| 2026-12-13 | _ver commit en `staging` tras merge de PR #33_ | 1.0.0 | test, boundaries, build, cap:sync, `assembleDebug` | 70 996 010 | `allowBackup=false`; manifest fusionado verificado |
 
 ---
 

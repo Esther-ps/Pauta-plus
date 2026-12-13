@@ -2,81 +2,94 @@
 
 Guía de uso de la aplicación: flujos en el cliente, plataformas y pruebas manuales. Arranque del proyecto: [README.md](../README.md). Detalle técnico: [ARCHITECTURE.md](ARCHITECTURE.md). Límites sanitarios y datos personales: [CONSTITUTION.md](CONSTITUTION.md).
 
+## Navegación
+
+Tras aceptar el consentimiento (`privacy-v2`), la app muestra la barra inferior fija:
+
+| Pestaña | Uso |
+| --- | --- |
+| **Hoy** | Panel diario: tomas del día, progreso, posponer aviso (Android). |
+| **Medicación** | Catálogo de medicamentos y suplementos; acceso a **Pautas**; escaneo de envase (Android). |
+| **Vademécum** | Búsqueda y ficha **CIMA-AEMPS** (requiere red en esta pantalla). |
+| **Historial** | Historial filtrado, resumen visual e **informe PDF** local. |
+| **Ajustes** | Privacidad, recordatorios, borrado de datos; **Herramientas técnicas (prueba de notificación)** en Android. |
+
+Algunas pantallas secundarias (p. ej. editor de pautas) muestran **volver** hacia Medicación u otra pestaña; no hay una pantalla «Inicio» separada.
+
 ## Plataformas
 
 - **Mobile first:** diseño orientado al móvil; cliente empaquetado con Capacitor.
-- **Primera entrega:** Android; iOS como evolución.
-- Entornos de prueba habituales: navegador y emulador Android. Dispositivo físico e iOS pendientes de medios.
-- **Escritorio:** fuera de alcance.
+- **Entrega bootcamp:** cliente **Android** y navegador para desarrollo.
+- **iOS:** **fuera del alcance** de esta entrega (sin build ni pruebas en esta fase).
+- **Validación pendiente:** comprobación sistemática en **dispositivo Android físico** (recordatorios en background, OCR, modo avión, etc.).
+- **Escritorio:** fuera de alcance como producto.
 
 ## Estado del MVP (v1.0.0)
 
 | Estado | Funcionalidad |
 | --- | --- |
-| **Implementado** | Catálogo y pautas; panel diario, historial y resumen; informe PDF del historial (local, vista previa, descarga en navegador, guardar o compartir en Android); consentimiento y borrado local; vademécum CIMA-AEMPS; recordatorios en Android con aplazamiento (5, 10, 15 y 30 min) desde aviso y panel; OCR del envase con Google ML Kit en Android (sin IA en la nube en ese paso). |
-| **Pendiente** | Validación exhaustiva en dispositivo físico Android; cliente iOS. |
-| **Descartado en esta fase** | Backend propio, nube y auth externa; diario de síntomas; app de escritorio. |
+| **Implementado** | Desarrollo funcional del MVP y acabado visual; catálogo y pautas; **Hoy**, historial y resumen; informe PDF local; consentimiento y borrado; vademécum CIMA-AEMPS; recordatorios Android con aplazamiento; OCR de envase con ML Kit en Android. |
+| **Pendiente** | Validación exhaustiva en dispositivo físico Android. |
+| **Fuera de alcance** | Cliente iOS; backend, nube y auth; diario de síntomas; escritorio. |
 
 Validación bootcamp (matriz, evidencia automatizada, APK debug): [validation-bootcamp.md](validation-bootcamp.md).
 
 ## Privacidad y datos locales
 
-Tras el consentimiento (`privacy-v2`), la app abre el **Panel diario**. Los registros viven en SQLite en el dispositivo. Desde **Ajustes** puedes consultar la finalidad, retirar el consentimiento o borrar todos los datos (productos, pautas, historial, avisos y constancia de consentimiento). Usa datos ficticios en desarrollo.
+Tras el consentimiento, la app abre **Hoy**. Los registros viven en SQLite en el dispositivo (IndexedDB/SQL.js en el navegador de desarrollo). Desde **Ajustes** puedes consultar la finalidad, retirar el consentimiento o borrar todos los datos. **Desinstalar** la aplicación en Android puede **eliminar** esos datos locales; no dependas de la app como única copia de tu historial.
 
-Si aceptaste una versión anterior del consentimiento, se conservan productos y pautas y se pide renovar antes de activar el seguimiento.
+La consulta a **CIMA-AEMPS** envía términos de búsqueda públicos; el servicio puede registrar también la **dirección IP** de la conexión (véase [THIRD_PARTY.md](THIRD_PARTY.md)).
+
+El OCR con **ML Kit** procesa la imagen en el dispositivo; pauta+ aplica medidas para limitar telemetría del SDK, pero **no** se garantiza ausencia total de tráfico de red hacia Google sin auditoría de red (véase [ARCHITECTURE.md](ARCHITECTURE.md)).
+
+Usa datos ficticios en desarrollo.
 
 > **Aviso:** pauta+ organiza información personal; no diagnostica ni recomienda tratamientos. Ver [CONSTITUTION.md](CONSTITUTION.md).
 
 ## Consultar y registrar tomas
 
-1. En **Panel diario**, consulta las tomas de hoy por hora. Cada tarjeta muestra producto, dosis, unidad y hora prevista. La barra de progreso cuenta realizadas sobre todas las previstas del día (incluidas futuras). Al volver al primer plano se actualizan tomas y resúmenes; si pasó la medianoche mientras veías hoy, muestra el nuevo día. Cambia la fecha o pulsa **Inicio** para productos, pautas y ajustes.
-2. **Marcar realizada** o **Marcar omitida**. Al confirmar una realizada, se guarda la hora real junto a la prevista. En **Rectificar registro** puedes cambiar estado, quitar una marca incorrecta o guardar otra fecha y hora reales (no futuras). La hora prevista no cambia.
-3. En **Historial**, elige intervalo de fechas, filtra por producto si quieres y pulsa **Filtrar historial**. Pausar, editar o eliminar una pauta conserva tomas ya vencidas o marcadas; las pendientes posteriores al cambio se ajustan a la pauta vigente (igual al cambiar o desactivar el producto).
-4. Con el intervalo filtrado, **Exportar informe PDF** (máximo **366 días civiles**): vista previa, generación solo en dispositivo, aviso de datos sanitarios y descarga en navegador o guardar/compartir en Android. No sustituye la portabilidad RGPD ni envía datos a profesionales.
-5. En **Resumen visual**, consulta día, semana (lunes–domingo) y mes. El porcentaje usa realizadas, omitidas y las que llegaron a su hora sin registro; las futuras pendientes no entran. El total de pendientes incluye días anteriores sin registrar.
+1. En **Hoy**, consulta las tomas por hora. La barra de progreso cuenta realizadas sobre todas las previstas del día (incluidas futuras). Al volver al primer plano se actualizan tomas y resúmenes; si pasó la medianoche mientras veías hoy, muestra el nuevo día.
+2. **Marcar realizada** o **Marcar omitida**. En **Rectificar registro** puedes cambiar estado u hora real (no futuras). La hora prevista de la pauta no cambia.
+3. En **Historial**, filtra por fechas y producto. Los cambios en pautas o productos conservan tomas ya vencidas o marcadas y ajustan las pendientes futuras.
+4. Con el intervalo filtrado, **Exportar informe PDF** (máximo **366 días civiles**): generación solo en dispositivo, aviso de datos sanitarios; descarga en navegador o guardar/compartir en Android.
+5. En **Resumen visual** (misma pestaña Historial), consulta día, semana y mes según las reglas del panel.
 
-En **Chrome** (SQL.js/IndexedDB, sin APIs nativas) se comprobaron en desarrollo registro, rectificación, rechazo de horas futuras y cambio de día. Persistencia del historial tras cerrar el navegador: pendiente de contrastar en el plan de pruebas.
+## Registrar medicamentos y pautas
 
-## Registrar y gestionar una pauta
+1. **Medicación** → alta en catálogo o **Vademécum** → búsqueda CIMA (con red). En Android, escaneo de envase desde catálogo o vademécum.
+2. **Medicación** → **Pautas** → **Añadir pauta**: producto activo, dosis, unidad y horarios (la app no recomienda dosis).
+3. Pauta puntual: fecha de la toma. Recurrente: fecha de inicio y fin opcional.
 
-1. En Inicio, **Medicamentos y suplementos** o **Vademécum CIMA-AEMPS** (búsqueda por nombre, principio activo o código nacional; ficha oficial antes de confirmar). En Android, catálogo y vademécum pueden leer la caja. El vademécum requiere red; el alta manual no depende de CIMA.
-2. **Pautas → Añadir pauta**: producto activo, dosis, unidad y horarios (la app no recomienda dosis).
-3. Pauta puntual: fecha de la toma. Diaria o por días de semana: fecha de inicio; fin opcional.
-
-Desde **Pautas**: consultar, editar, pausar, reanudar y eliminar. Desactivar un producto deja sus pautas; eliminar el producto elimina sus pautas. Eliminar una pauta conserva el producto.
+Desde **Pautas**: editar, pausar, reanudar y eliminar. Desactivar un producto deja sus pautas; eliminar el producto elimina sus pautas.
 
 ## Escanear el envase en Android
 
-En catálogo y vademécum, la app Android lee texto de la caja **en el dispositivo** con **Google ML Kit** (`text-recognition` 16.0.1): cámara o galería. Revisas el borrador, puedes buscar en CIMA (con red) y confirmas. Sin red, el registro manual conserva campos revisados. La imagen temporal se descarta al terminar o cancelar. No disponible en navegador ni iOS. La pauta se crea después en **Pautas**.
+Desde **Medicación** o **Vademécum**, lectura **local** con **Google ML Kit** 16.0.1 (cámara o galería). Revisas el borrador, puedes buscar en CIMA (con red) y confirmas. La imagen temporal se descarta al terminar o cancelar. No disponible en navegador. La pauta se crea después en **Pautas**.
 
 ## Consultar CIMA-AEMPS
 
-1. Inicio → **Vademécum CIMA-AEMPS**.
-2. Modo de búsqueda, término y buscar (conexión solo en esta pantalla; catálogo, pautas y SQLite local funcionan sin red).
-3. Ficha documental (presentaciones, prescripción, prospecto y ficha técnica). Solo información documental atribuida a CIMA-AEMPS.
-4. **Añadir al catálogo personal**: revisar campos, elegir presentación, confirmar (sin duplicados ni pautas automáticas).
-
-La consulta en red envía solo términos o identificadores públicos del medicamento, no pautas ni historial.
+1. Pestaña **Vademécum**.
+2. Búsqueda (conexión solo aquí; catálogo y panel siguen sin red).
+3. Ficha documental oficial; **Añadir al catálogo personal** tras revisar campos.
 
 ## Recordatorios en Android
 
-En **Ajustes → Recordatorios**, **Permitir notificaciones** y, si Android lo ofrece, alarmas exactas para horarios fiables.
+**Ajustes → Recordatorios**: permisos y, si Android lo ofrece, alarmas exactas.
 
-La app programa horarios de pautas activas sin conexión. La notificación muestra «Recordatorio de pauta+». Al tocarla con consentimiento activo, abre la toma de la fecha y hora del aviso (o panel con aviso genérico si no puede identificarla).
+La app programa horarios de pautas activas sin conexión. Aviso genérico «Recordatorio de pauta+»; al tocarlo, abre la toma correspondiente si el consentimiento sigue activo.
 
-Editar, pausar o eliminar pautas o productos, o retirar consentimiento o borrar datos, cancela avisos correspondientes. Reanudar una pauta vigente reprograma horarios. Revisión al abrir y al volver al primer plano; tras reinicio, Android puede restaurar avisos cuando el sistema lo permita.
-
-**Posponer** (5, 10, 15 o 30 min) desde la notificación o **Posponer aviso** en el panel: no cambia la hora prevista de la pauta ni el estado de la toma. Un nuevo aplazamiento sustituye al anterior. Se cancela al marcar realizada/omitida o si la pauta, producto o consentimiento dejan de ser válidos. Sin red. En navegador no hay avisos nativos.
+**Posponer** (5, 10, 15 o 30 min) desde la notificación o en **Hoy** con **Posponer aviso**: no cambia la hora prevista de la pauta. En navegador no hay avisos nativos.
 
 ## Probar recordatorios en el emulador
 
-1. Consentimiento en la app y permiso en **Ajustes → Recordatorios**; alarmas exactas si las ofrece Android.
-2. Sin Wi‑Fi ni datos en el emulador: producto ficticio y pauta puntual para hoy, unos minutos después.
-3. App en segundo plano y pantalla bloqueada; a la hora prevista, un aviso genérico; al tocarlo, comprueba nombre, dosis y unidad.
-4. Repite editando hora, pausando antes de un horario futuro y reanudando tras reiniciar el emulador.
+1. Consentimiento y permisos en **Ajustes → Recordatorios**.
+2. Modo avión en el emulador; pauta puntual unos minutos después.
+3. App en segundo plano; comprobar aviso y apertura de la toma.
 
-**Notificación de prueba:** en Inicio, «Programar notificación de prueba» (aviso técnico unos segundos después) y «Cancelar notificación de prueba».
+## Notificación de prueba
+
+En **Ajustes**, despliega **Herramientas técnicas (prueba de notificación)** → «Programar notificación de prueba» (unos segundos después) o «Cancelar notificación de prueba». Sirve para permisos; no sustituye recordatorios de pauta.
 
 ## Stack (resumen)
 
-Capacitor, React, TypeScript, Vite, Tailwind + daisyUI (tema `pauta`), Zustand, SQLite nativo / SQL.js, notificaciones y cámara en Android, ML Kit OCR local, API CIMA-AEMPS, Vitest y dependency-cruiser. Versiones y capas: [ARCHITECTURE.md](ARCHITECTURE.md) y [STYLE.md](STYLE.md).
+Capacitor, React, TypeScript, Vite, Tailwind + daisyUI (tema `pauta`), Zustand, SQLite nativo / SQL.js, ML Kit OCR local, API CIMA-AEMPS, Vitest. Detalle: [ARCHITECTURE.md](ARCHITECTURE.md) y [STYLE.md](STYLE.md).

@@ -7,7 +7,7 @@ Aplicación **mobile first** para organizar, registrar y hacer seguimiento de to
 | | |
 | --- | --- |
 | **Versión** | 1.0.0 |
-| **Estado** | Cliente ejecutable (navegador y Android) |
+| **Estado** | MVP funcional y acabado visual terminados; cliente ejecutable (navegador y Android) |
 | **Repositorio** | [pauta-plus](https://github.com/Esther-ps/Pauta-plus) |
 
 Herramienta de **organización personal e información documental**: no diagnostica ni recomienda tratamientos. Normas y datos personales: [docs/CONSTITUTION.md](docs/CONSTITUTION.md).
@@ -17,8 +17,10 @@ Herramienta de **organización personal e información documental**: no diagnost
 | | |
 | --- | --- |
 | **Incluye** | Catálogo, pautas, panel diario, historial, resumen, PDF local del historial, consentimiento y borrado, vademécum CIMA-AEMPS, recordatorios Android con aplazamiento, OCR de envase (ML Kit) en Android. |
-| **Pendiente** | Validación exhaustiva en dispositivo físico; cliente iOS. |
-| **Fuera de fase** | Backend, nube, auth; diario de síntomas; escritorio. |
+| **Pendiente** | Validación sistemática en dispositivo Android físico. |
+| **Fuera de alcance** | Cliente iOS en esta entrega; backend, nube, auth; diario de síntomas; escritorio. |
+
+> **Aviso:** los datos de medicación se guardan **solo en este dispositivo**. **Desinstalar** la aplicación puede **borrar** esa información. Haz copias de seguridad personales si las necesitas (p. ej. informe PDF desde Historial).
 
 Uso paso a paso, plataformas y pruebas manuales: [docs/USAGE.md](docs/USAGE.md). Arquitectura y stack: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
@@ -103,7 +105,8 @@ Más comandos (`test`, `audit`, comprobación completa): [docs/COMMANDS.md](docs
 | [docs/STYLE.md](docs/STYLE.md) | Tema daisyUI `pauta` |
 | [docs/validation-bootcamp.md](docs/validation-bootcamp.md) | Matriz de validación bootcamp |
 | [AGENTS.md](AGENTS.md) | Instrucciones para agentes |
-| [LICENSE](LICENSE) / [NOTICE](NOTICE) | Apache 2.0 y copyright |
+| [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md) | CIMA-AEMPS, ML Kit y licencia del código |
+| [LICENSE](LICENSE) / [NOTICE](NOTICE) | Apache-2.0 del código propio |
 
 ## Desarrollo con agentes
 
