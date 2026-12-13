@@ -14,7 +14,7 @@ Documento de evidencia y procedimientos para la entrega del proyecto final del b
 | --- | --- | --- |
 | Inicial | `aedc5e6`, TASK-01 (ronda 0) | install, test, boundaries, audit, build, cap:sync, Gradle |
 | Cierre | `73ef38c` (documentación), TASK-06 | `pnpm test`, `check:boundaries`, `build` re-ejecutados 2026-12-12 |
-| Auditoría documental | _commit en fila APK § Trazabilidad_ | `pnpm test` (62/244), `check:boundaries`, `build`, `cap:sync`, `assembleDebug`; `allowBackup=false` 2026-12-13 |
+| Auditoría documental | `ab47625` | `pnpm test` (62/244), `check:boundaries`, `build`, `cap:sync`, `assembleDebug`; `allowBackup=false` 2026-12-13 |
 
 Las filas de la tabla siguiente reflejan la evidencia acumulada; los recuentos de test/fronteras/build coinciden en ambas sesiones.
 
@@ -219,7 +219,7 @@ Completar esta tabla cada vez que se genere un `app-debug.apk` de referencia par
 | Fecha | Commit git | `versionName` | Comandos | Tamaño APK (bytes) | Notas |
 | --- | --- | --- | --- | --- | --- |
 | 2026-12-12 | `b5403ed` | 1.0.0 | install, test, build, cap:sync, `assembleDebug` | 70 992 480 | Campaña manual § 2026-12-12 |
-| 2026-12-13 | _ver commit en `staging` tras merge de PR #33_ | 1.0.0 | test, boundaries, build, cap:sync, `assembleDebug` | 70 996 010 | `allowBackup=false`; manifest fusionado verificado |
+| 2026-12-13 | `ab47625` | 1.0.0 | test, boundaries, build, cap:sync, `assembleDebug` | 70 996 010 | `allowBackup=false`; manifest fusionado verificado |
 
 ---
 
