@@ -10,17 +10,43 @@ export type RecognizeMedicineBoxCommand = {
   handle: MedicineBoxImageHandle;
 };
 
+export type RecognizeMedicineBoxDeps = MedicineBoxScanDeps & {
+  clock: () => Date;
+};
+
+export type RecognizeMedicineBoxSuccess = Readonly<{
+  label: MedicineBoxLabel;
+  ocrDurationMs: number;
+}>;
+
 function isDomainError(value: unknown): value is DomainError {
   return typeof value === 'object' && value !== null && 'kind' in value && 'code' in value;
 }
 
+function ocrDurationMilliseconds(startedAt: number, finishedAt: number): number {
+  if (!Number.isFinite(startedAt) || !Number.isFinite(finishedAt)) {
+    return 0;
+  }
+  const elapsed = finishedAt - startedAt;
+  if (elapsed <= 0) {
+    return 0;
+  }
+  const whole = Math.trunc(elapsed);
+  if (whole > Number.MAX_SAFE_INTEGER) {
+    return Number.MAX_SAFE_INTEGER;
+  }
+  return whole;
+}
+
 export async function recognizeMedicineBox(
-  deps: MedicineBoxScanDeps,
+  deps: RecognizeMedicineBoxDeps,
   command: RecognizeMedicineBoxCommand,
-): Promise<Result<MedicineBoxLabel>> {
+): Promise<Result<RecognizeMedicineBoxSuccess>> {
   return withMedicineBoxConsent(deps, async () => {
     try {
+      const startedAt = deps.clock().getTime();
       const result = await deps.medicineBoxImage.recognize(command.handle);
+      const ocrDurationMs = ocrDurationMilliseconds(startedAt, deps.clock().getTime());
       if (result.outcome === 'failed') {
         return { ok: false, kind: result.error.kind, code: result.error.code };
       }
@@ -29,7 +55,7 @@ export async function recognizeMedicineBox(
       if (isDomainError(label)) {
         return { ok: false, kind: label.kind, code: label.code };
       }
-      return { ok: true, value: label };
+      return { ok: true, value: { label, ocrDurationMs } };
     } catch {
       return technicalUnexpected();
     } finally {

@@ -3,10 +3,15 @@ import type { Result } from '../../application/result.js';
 import type { ConsentStatusView } from '../../application/consent/consent-view.js';
 import type { ReminderStatus } from '../../application/notifications/reconcile-schedule-reminders.js';
 import type { ProbeAction } from '../home/HomeScreen.js';
+import type { ScanTelemetryConsentView } from '../../application/consent/scan-telemetry-consent-view.js';
+import { ScanTelemetryToggle } from '../privacy/ScanTelemetryToggle.js';
 import { NotificationProbePanel } from './NotificationProbePanel.js';
 import {
   BACK_HOME_LABEL,
   OPEN_PRIVACY_INFO_LABEL,
+  SETTINGS_SCAN_TELEMETRY_HELP,
+  SETTINGS_SCAN_TELEMETRY_TITLE,
+  SETTINGS_SCAN_TELEMETRY_TOGGLE,
   SETTINGS_TITLE,
   WIPE_CONFIRM_MESSAGE,
   WIPE_DATA_HELP,
@@ -31,6 +36,11 @@ export type SettingsScreenProps = {
     onScheduleProbe: ProbeAction;
     onCancelProbe: ProbeAction;
   };
+  scanTelemetry: {
+    granted: boolean;
+    onGrant: () => Promise<Result<ScanTelemetryConsentView>>;
+    onWithdraw: () => Promise<Result<ScanTelemetryConsentView>>;
+  };
 };
 
 export function SettingsScreen({
@@ -43,6 +53,7 @@ export function SettingsScreen({
   onDataWiped,
   reminders,
   notificationProbe,
+  scanTelemetry,
 }: SettingsScreenProps) {
   const [requestingPermission, setRequestingPermission] = useState(false);
   const reminderStatus = reminders?.status?.ok ? reminders.status.value : null;
@@ -108,6 +119,15 @@ export function SettingsScreen({
               )}
             </section>
           )}
+
+          <ScanTelemetryToggle
+            title={SETTINGS_SCAN_TELEMETRY_TITLE}
+            body={SETTINGS_SCAN_TELEMETRY_HELP}
+            toggleLabel={SETTINGS_SCAN_TELEMETRY_TOGGLE}
+            granted={scanTelemetry.granted}
+            onGrant={scanTelemetry.onGrant}
+            onWithdraw={scanTelemetry.onWithdraw}
+          />
 
           <section className="space-y-2">
             <p className="text-sm text-base-content/80">{WITHDRAW_CONSENT_HELP}</p>

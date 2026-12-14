@@ -16,3 +16,10 @@ export const WIPE_CONFIRM_MESSAGE =
   '¿Borrar todos los datos de pauta+ en este dispositivo? Se eliminarán los productos, las pautas y la constancia del consentimiento.';
 
 export const BACK_HOME_LABEL = 'Volver al inicio';
+
+export const SETTINGS_SCAN_TELEMETRY_TITLE = 'Métricas técnicas del escaneo';
+
+export const SETTINGS_SCAN_TELEMETRY_HELP =
+  'Opcional e independiente del consentimiento de privacidad. Si está activo, Android puede enviar a PostHog (Unión Europea) el inicio del escaneo, el resultado técnico de cada intento y el cierre de la sesión: duración del reconocimiento, campos del borrador con texto sobre cinco, cámara o galería, número de intento y códigos técnicos de fallo. No forman parte de ese envío el texto leído, los nombres, las imágenes, las pautas ni los datos del catálogo. Retirarlo aquí no limita el catálogo, las pautas, el panel, CIMA, el reconocimiento ni los recordatorios.';
+
+export const SETTINGS_SCAN_TELEMETRY_TOGGLE = 'Enviar métricas técnicas del escaneo';

@@ -1,6 +1,8 @@
 import type { Result } from '../../application/result.js';
 import type { ConsentStatusView } from '../../application/consent/consent-view.js';
+import type { ScanTelemetryConsentView } from '../../application/consent/scan-telemetry-consent-view.js';
 import { PautaLogo } from '../brand/PautaLogo.js';
+import { ScanTelemetryToggle } from './ScanTelemetryToggle.js';
 import {
   PRIVACY_BACK_TO_SETTINGS_LABEL,
   PRIVACY_CONSENT_LABEL,
@@ -10,8 +12,18 @@ import {
   PRIVACY_OPEN_SETTINGS_LABEL,
   PRIVACY_REMINDERS,
   PRIVACY_RIGHTS,
+  PRIVACY_SCAN_TELEMETRY_BODY,
+  PRIVACY_SCAN_TELEMETRY_PROPERTIES,
+  PRIVACY_SCAN_TELEMETRY_TITLE,
+  PRIVACY_SCAN_TELEMETRY_TOGGLE,
   PRIVACY_TITLE,
 } from './privacy-content.js';
+
+type ScanTelemetryControls = {
+  granted: boolean;
+  onGrant: () => Promise<Result<ScanTelemetryConsentView>>;
+  onWithdraw: () => Promise<Result<ScanTelemetryConsentView>>;
+};
 
 export type PrivacyConsentScreenProps =
   | {
@@ -19,10 +31,12 @@ export type PrivacyConsentScreenProps =
       onGrantConsent: () => Promise<Result<ConsentStatusView>>;
       onConsentGranted: () => void;
       onOpenSettings?: () => void;
+      scanTelemetry: ScanTelemetryControls;
     }
   | {
       mode: 'info';
       onBack: () => void;
+      scanTelemetry: ScanTelemetryControls;
     };
 
 export function PrivacyConsentScreen(props: PrivacyConsentScreenProps) {
@@ -39,6 +53,15 @@ export function PrivacyConsentScreen(props: PrivacyConsentScreenProps) {
           <p className="text-base text-base-content">{PRIVACY_RIGHTS}</p>
           <p className="text-base text-base-content">{PRIVACY_REMINDERS}</p>
           <p className="text-sm text-base-content/80">{PRIVACY_NOTE}</p>
+          <ScanTelemetryToggle
+            title={PRIVACY_SCAN_TELEMETRY_TITLE}
+            body={PRIVACY_SCAN_TELEMETRY_BODY}
+            properties={PRIVACY_SCAN_TELEMETRY_PROPERTIES}
+            toggleLabel={PRIVACY_SCAN_TELEMETRY_TOGGLE}
+            granted={props.scanTelemetry.granted}
+            onGrant={props.scanTelemetry.onGrant}
+            onWithdraw={props.scanTelemetry.onWithdraw}
+          />
           {props.mode === 'info' ? (
             <button type="button" className="btn btn-ghost w-full" onClick={props.onBack}>
               {PRIVACY_BACK_TO_SETTINGS_LABEL}

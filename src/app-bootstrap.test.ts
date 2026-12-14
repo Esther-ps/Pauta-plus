@@ -12,6 +12,7 @@ import type { ScheduleReminder, ScheduleReminderScheduler } from './domain/notif
 import type { Product } from './domain/products/product.js';
 import type { Schedule, ScheduleFieldInput } from './domain/schedules/schedule.js';
 import type { ScheduleRepository } from './domain/schedules/schedule-repository.js';
+import type { OptionalConsentRepository } from './domain/consent/optional-consent-repository.js';
 import type { IntakeRepository, IntakeScheduleSource } from './domain/intakes/intake-repository.js';
 
 let nativeScheduler: ScheduleReminderScheduler;
@@ -37,6 +38,10 @@ function setup() {
     async deleteById(id) { rows.delete(id); },
   };
   const consent = createFakeConsentRepository(grantedConsent(PRIVACY_PURPOSE_VERSION));
+  const optionalConsent: OptionalConsentRepository = {
+    async save() {},
+    async findByPurpose() { return null; },
+  };
   const products = createFakeProductRepository([product]);
   const intakes: IntakeRepository = {
     async findByKey() { return null; }, async findByDate() { return []; }, async findHistory() { return []; },
@@ -75,7 +80,7 @@ function setup() {
   nativeScheduler = notifications;
   const postponements = createFakePostponementRepository();
   const app = createAppRootProps({
-    products, schedules, consent, intakes, intakeSchedules, postponements, wiper, close: async () => undefined,
+    products, schedules, consent, optionalConsent, intakes, intakeSchedules, postponements, wiper, close: async () => undefined,
   });
 
   async function register() {
