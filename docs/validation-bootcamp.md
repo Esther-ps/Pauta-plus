@@ -15,8 +15,9 @@ Documento de evidencia y procedimientos para la entrega del proyecto final del b
 | Inicial | `aedc5e6`, TASK-01 (ronda 0) | install, test, boundaries, audit, build, cap:sync, Gradle |
 | Cierre | `73ef38c` (documentación), TASK-06 | `pnpm test`, `check:boundaries`, `build` re-ejecutados 2026-12-12 |
 | Auditoría documental | `ab47625` | `pnpm test` (62/244), `check:boundaries`, `build`, `cap:sync`, `assembleDebug`; `allowBackup=false` 2026-12-13 |
+| Corrección docs compliance (#34) | `da4775b` | 2026-12-14: `pnpm test` (62/244), `check:boundaries`, `build`, `node .agents/skills/setup-compliance/scripts/setup-compliance.mjs detect` (sin `cap:sync` ni Gradle en esta sesión) |
 
-Las filas de la tabla siguiente reflejan la evidencia acumulada; los recuentos de test/fronteras/build coinciden en ambas sesiones.
+Las filas de la tabla siguiente reflejan la evidencia acumulada; los recuentos de test/fronteras/build de la sesión 2026-12-14 coinciden con la auditoría documental salvo que se indique otra cosa en la fila.
 
 | Comprobación | Comando / artefacto | Resultado |
 | --- | --- | --- |
@@ -29,6 +30,23 @@ Las filas de la tabla siguiente reflejan la evidencia acumulada; los recuentos d
 | APK debug | `android/app/build/outputs/apk/debug/app-debug.apk` | Generado; tamaño **~70 992 480** bytes (~67,7 MiB) |
 
 **Identificación del binario:** el APK debug **no** se versiona en git. Conservar copia local o adjuntar a la entrega fuera del repositorio. Al regenerar, anotar commit + `versionName` + fecha.
+
+---
+
+## Documentación de compliance (bootcamp)
+
+Base orientativa generada con la skill `setup-compliance` del paquete delivery-workflow. **No certifica** cumplimiento normativo.
+
+| Documento | Comprobación |
+| --- | --- |
+| [ai-act.md](ai-act.md) | Categoría propuesta y recorrido con líneas `Fuente:` |
+| [dpia.md](dpia.md) | Coherencia con `CONSTITUTION.md` (§8); riesgos `DP-NN` donde aplica |
+| [security.md](security.md) | Amenazas locales y nota de no aplicabilidad de prompt injection LLM al OCR |
+| [system-card.md](system-card.md) | Capacitor 9 (`package.json`), ML Kit tercero, **sin Docker**; Langfuse no monitoriza OCR |
+
+Comando de estado: `node .agents/skills/setup-compliance/scripts/setup-compliance.mjs detect` (cuatro docs en `generado` o `editado` tras correcciones manuales).
+
+**model-card / data-card:** no aplican (sin modelo ni datos de entrenamiento propios; ver `system-card.md` y `THIRD_PARTY.md`).
 
 ---
 
