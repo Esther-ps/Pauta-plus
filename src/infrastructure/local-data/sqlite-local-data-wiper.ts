@@ -13,6 +13,7 @@ export function createSqliteLocalDataWiper(executor: SqliteExecutor): LocalDataW
         // The product deletion trigger removes its schedules in the same statement.
         await executor.execute('DELETE FROM products;');
         await executor.execute('DELETE FROM consent_state;');
+        await executor.execute('DELETE FROM optional_consent;');
       });
     },
   };

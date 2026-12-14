@@ -9,7 +9,7 @@ Normas del proyecto, stack aprobado, límites sanitarios y datos personales: [do
 - [README.md](README.md): presentación breve, alcance, requisitos y arranque.
 - [docs/USAGE.md](docs/USAGE.md): flujos de uso y pruebas manuales.
 - [docs/COMMANDS.md](docs/COMMANDS.md): scripts del cliente, Capacitor y comprobación local.
-- [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md): CIMA-AEMPS, ML Kit y licencia Apache del código.
+- [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md): CIMA-AEMPS, ML Kit, PostHog y licencia Apache del código.
 - [docs/CONSTITUTION.md](docs/CONSTITUTION.md): constitución normativa, stack, restricciones y datos personales (RGPD).
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): mapa de capas, rutas bajo `src/` y decisiones técnicas estables.
 - [docs/STYLE.md](docs/STYLE.md): tema daisyUI, paleta e identidad visual.

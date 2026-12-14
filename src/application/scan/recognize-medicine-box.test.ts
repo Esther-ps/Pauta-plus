@@ -1,0 +1,86 @@
+import { describe, expect, it } from 'vitest';
+import { PRIVACY_PURPOSE_VERSION } from '../consent/privacy-purpose.js';
+import { scanTextMissing } from '../../domain/errors/catalog.js';
+import type {
+  MedicineBoxImageHandle,
+  MedicineBoxImagePort,
+} from '../../domain/scan/medicine-box-image-port.js';
+import { createFakeConsentRepository, grantedConsent } from '../products/test-fakes.js';
+import { recognizeMedicineBox } from './recognize-medicine-box.js';
+
+const handle: MedicineBoxImageHandle = { id: 'capture-1' };
+const rawText = 'ASPIRINA C\n400 mg\n30 comprimidos';
+
+function createPort(
+  recognize: MedicineBoxImagePort['recognize'],
+): MedicineBoxImagePort & { discardCalls: MedicineBoxImageHandle[] } {
+  const discardCalls: MedicineBoxImageHandle[] = [];
+  return {
+    discardCalls,
+    recognitionAvailable: () => true,
+    async capture() {
+      return { outcome: 'captured', value: { handle, previewUri: 'file://preview' } };
+    },
+    recognize,
+    async discard(discardHandle) {
+      discardCalls.push(discardHandle);
+    },
+  };
+}
+
+describe('recognizeMedicineBox', () => {
+  it('measures only the recognition call', async () => {
+    let now = 1_000;
+    const port = createPort(async () => {
+      now += 42;
+      return { outcome: 'recognized', rawText };
+    });
+
+    const result = await recognizeMedicineBox(
+      {
+        consent: createFakeConsentRepository(grantedConsent(PRIVACY_PURPOSE_VERSION)),
+        medicineBoxImage: port,
+        clock: () => new Date(now),
+      },
+      { handle },
+    );
+
+    expect(result).toMatchObject({ ok: true, value: { ocrDurationMs: 42 } });
+    expect(port.discardCalls).toEqual([handle]);
+  });
+
+  it('reports zero milliseconds when the clock moves backwards', async () => {
+    let now = 5_000;
+    const port = createPort(async () => {
+      now -= 80;
+      return { outcome: 'recognized', rawText };
+    });
+
+    const result = await recognizeMedicineBox(
+      {
+        consent: createFakeConsentRepository(grantedConsent(PRIVACY_PURPOSE_VERSION)),
+        medicineBoxImage: port,
+        clock: () => new Date(now),
+      },
+      { handle },
+    );
+
+    expect(result).toMatchObject({ ok: true, value: { ocrDurationMs: 0 } });
+  });
+
+  it('omits duration when recognition fails', async () => {
+    const port = createPort(async () => ({ outcome: 'failed', error: scanTextMissing() }));
+
+    const result = await recognizeMedicineBox(
+      {
+        consent: createFakeConsentRepository(grantedConsent(PRIVACY_PURPOSE_VERSION)),
+        medicineBoxImage: port,
+        clock: () => new Date(1_000),
+      },
+      { handle },
+    );
+
+    expect(result).toEqual({ ok: false, kind: 'VALIDATION', code: 'scan.text_missing' });
+    expect(port.discardCalls).toEqual([handle]);
+  });
+});

@@ -16,7 +16,7 @@ Herramienta de **organización personal e información documental**: no diagnost
 
 | | |
 | --- | --- |
-| **Incluye** | Catálogo, pautas, panel diario, historial, resumen, PDF local del historial, consentimiento y borrado, vademécum CIMA-AEMPS, recordatorios Android con aplazamiento, OCR de envase (ML Kit) en Android. |
+| **Incluye** | Catálogo, pautas, panel diario, historial, resumen, PDF local del historial, consentimiento y borrado, vademécum CIMA-AEMPS, recordatorios Android con aplazamiento, OCR de envase (ML Kit) en Android, métricas técnicas opcionales de ese escaneo (PostHog en la UE, consentimiento aparte). |
 | **Pendiente** | Validación sistemática en dispositivo Android físico. |
 | **Fuera de alcance** | Cliente iOS en esta entrega; backend, nube, auth; diario de síntomas; escritorio. |
 
@@ -54,6 +54,8 @@ copy .env.example .env
 ```
 
 `FORGE_TOKEN` en `.env` si usas delivery-workflow. No subas `.env`.
+
+`VITE_POSTHOG_KEY` y `VITE_POSTHOG_HOST` van comentadas en `.env.example`. Sirven para las métricas técnicas del escaneo en Android: consentimiento aparte y host de la región EU (por ejemplo `https://eu.i.posthog.com`). Si quedan vacías, la app no envía esas métricas y el escaneo sigue igual. En el bootcamp los datos de prueba son ficticios.
 
 ### 3. Navegador
 
@@ -101,7 +103,7 @@ Más comandos (`test`, `audit`, comprobación completa): [docs/COMMANDS.md](docs
 | [docs/COMMANDS.md](docs/COMMANDS.md) | Scripts pnpm, Capacitor, Android y comprobación local |
 | [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) | SDD, delivery-workflow y simple mode |
 | [docs/CONSTITUTION.md](docs/CONSTITUTION.md) | Stack aprobado, límites sanitarios, RGPD |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Capas, SQLite, CIMA, ML Kit, recordatorios |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Capas, SQLite, CIMA, ML Kit, telemetría opcional del escaneo, recordatorios |
 | [docs/STYLE.md](docs/STYLE.md) | Tema daisyUI `pauta` |
 | [docs/validation-bootcamp.md](docs/validation-bootcamp.md) | Matriz de validación bootcamp |
 | [docs/ai-act.md](docs/ai-act.md) | Clasificación orientativa AI Act (bootcamp) |
@@ -109,7 +111,7 @@ Más comandos (`test`, `audit`, comprobación completa): [docs/COMMANDS.md](docs
 | [docs/security.md](docs/security.md) | Modelo de amenazas y mitigaciones |
 | [docs/system-card.md](docs/system-card.md) | Ficha del sistema, despliegue y límites |
 | [AGENTS.md](AGENTS.md) | Instrucciones para agentes |
-| [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md) | CIMA-AEMPS, ML Kit y licencia del código |
+| [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md) | CIMA-AEMPS, ML Kit, PostHog y licencia del código |
 | [LICENSE](LICENSE) / [NOTICE](NOTICE) | Apache-2.0 del código propio |
 
 ## Desarrollo con agentes

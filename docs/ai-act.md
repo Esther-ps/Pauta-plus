@@ -5,7 +5,7 @@ Reglamento (UE) 2024/1689, CELEX 32024R1689. Fecha: 2026-12-14.
 
 ## Sistema evaluado
 
-- **Descripción:** pauta+ es una aplicación móvil (Capacitor) para organizar medicación y suplementación. En Android, el alta asistida de productos puede usar **reconocimiento de texto on-device** con Google ML Kit (`com.google.mlkit:text-recognition` 16.0.1). La persona usuaria revisa el texto antes de confirmar. No hay modelos generativos ni chat integrado en el producto.
+- **Descripción:** pauta+ es una aplicación móvil (Capacitor) para organizar medicación y suplementación. En Android, el alta asistida de productos puede usar **reconocimiento de texto on-device** con Google ML Kit (`com.google.mlkit:text-recognition` 16.0.1). La persona usuaria revisa el texto antes de confirmar. No hay modelos generativos ni chat integrado en el producto. `posthog-js` puede enviar métricas técnicas de ese escaneo, con consentimiento aparte y sin perfiles de persona; no es un modelo de IA ni toma la decisión de alta. Langfuse no monitoriza el OCR.
 - **Rol de la persona responsable:** proveedor del producto en fase MVP local; la persona usuaria trata sus propios datos en el dispositivo (sin responsable externo del tratamiento en el producto según la constitución del proyecto).
 
 Fuente: docs/CONSTITUTION.md (apartados 7.4–7.5 y §8); docs/ARCHITECTURE.md; android/app/build.gradle
@@ -38,7 +38,7 @@ Fuente: Reglamento (UE) 2024/1689, arts. 6 y 50
 
 ## Siguiente revisión
 
-Reclasificar si se añade IA generativa en la app, decisión automatizada sin revisión humana sobre medicación, o cambio de finalidad hacia evaluación de personas.
+Reclasificar si se añade IA generativa en la app, decisión automatizada sin revisión humana sobre medicación, perfilado de personas en la telemetría, o cambio de finalidad hacia evaluación de personas.
 
 Fuente: docs/CONSTITUTION.md (restricciones sanitarias y §8)
 

@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type { Result } from '../../application/result.js';
 import type { ConsentStatusView } from '../../application/consent/consent-view.js';
+import type { ScanTelemetryConsentView } from '../../application/consent/scan-telemetry-consent-view.js';
 import type { ProductView } from '../../application/products/product-view.js';
 import type { FindCimaMedicineCommand } from '../../application/cima/find-cima-medicine.js';
 import type { FindCimaMedicinesCommand } from '../../application/cima/find-cima-medicines.js';
@@ -34,6 +35,8 @@ import type { CaptureMedicineBoxImageResult } from '../../application/scan/captu
 import type { MedicineBoxCaptureSource } from '../../application/scan/medicine-box-capture-source.js';
 import type { MedicineBoxImageHandle } from '../../application/scan/medicine-box-handle-view.js';
 import type { MedicineBoxLabel } from '../../application/scan/medicine-box-label-view.js';
+import type { RecognizeMedicineBoxSuccess } from '../../application/scan/recognize-medicine-box.js';
+import type { MedicineBoxScanObservation } from '../../application/scan/record-medicine-box-scan-telemetry.js';
 import type { CimaMedicineSummaryPage } from '../../application/cima/preview-cima-product-draft.js';
 
 export type AppRootProps = ScheduleActions & {
@@ -41,6 +44,9 @@ export type AppRootProps = ScheduleActions & {
   onGrantConsent: () => Promise<Result<ConsentStatusView>>;
   onWithdrawConsent: () => Promise<Result<ConsentStatusView>>;
   onWipeLocalData: () => Promise<Result<null>>;
+  onFindScanTelemetryConsent: () => Promise<Result<ScanTelemetryConsentView>>;
+  onGrantScanTelemetryConsent: () => Promise<Result<ScanTelemetryConsentView>>;
+  onWithdrawScanTelemetryConsent: () => Promise<Result<ScanTelemetryConsentView>>;
   onFindProducts: () => Promise<Result<ProductView[]>>;
   onFindDailyIntakes?: (date?: string) => Promise<Result<DailyIntakeRow[]>>;
   onPostponeReminderOccurrence?: (
@@ -78,7 +84,8 @@ export type AppRootProps = ScheduleActions & {
   ) => Promise<CaptureMedicineBoxImageResult>;
   onRecognizeMedicineBox: (
     handle: MedicineBoxImageHandle,
-  ) => Promise<Result<MedicineBoxLabel>>;
+  ) => Promise<Result<RecognizeMedicineBoxSuccess>>;
+  onRecordScanTelemetry: (observation: MedicineBoxScanObservation) => Promise<Result<void>>;
   onDiscardMedicineBoxImage: (handle: MedicineBoxImageHandle) => Promise<Result<void>>;
   onFindCimaMedicinesForLabel: (
     label: MedicineBoxLabel,
@@ -103,6 +110,7 @@ export function AppRoot(props: AppRootProps) {
   const openProductsWithDraft = useAppScreenStore((state) => state.openProductsWithDraft);
   const [bootstrapped, setBootstrapped] = useState(false);
   const [hasCurrentConsent, setHasCurrentConsent] = useState(false);
+  const [scanTelemetryGranted, setScanTelemetryGranted] = useState(false);
   const [reminderStatus, setReminderStatus] = useState<Result<ReminderStatus> | null>(null);
   const [reminderDetail, setReminderDetail] = useState<ScheduleReminderDetail | null>(null);
   const [intakeReminder, setIntakeReminder] = useState<IntakeReminderView | null>(null);
@@ -111,8 +119,14 @@ export function AppRoot(props: AppRootProps) {
   useEffect(() => {
     let active = true;
     void (async () => {
-      const status = await props.onFindConsentStatus();
+      const [status, telemetryStatus] = await Promise.all([
+        props.onFindConsentStatus(),
+        props.onFindScanTelemetryConsent(),
+      ]);
       if (!active) return;
+      if (telemetryStatus.ok) {
+        setScanTelemetryGranted(telemetryStatus.value.granted);
+      }
       if (status.ok && status.value.granted) {
         setHasCurrentConsent(true);
         openToday();
@@ -123,7 +137,7 @@ export function AppRoot(props: AppRootProps) {
       setBootstrapped(true);
     })();
     return () => { active = false; };
-  }, [props.onFindConsentStatus, openToday, openPrivacy]);
+  }, [props.onFindConsentStatus, props.onFindScanTelemetryConsent, openToday, openPrivacy]);
 
   useEffect(() => {
     if (!bootstrapped) return;
@@ -198,6 +212,25 @@ export function AppRoot(props: AppRootProps) {
     openPrivacy();
   }
 
+  const scanTelemetry = {
+    granted: scanTelemetryGranted,
+    onGrant: async () => {
+      const result = await props.onGrantScanTelemetryConsent();
+      if (result.ok) setScanTelemetryGranted(result.value.granted);
+      return result;
+    },
+    onWithdraw: async () => {
+      const result = await props.onWithdrawScanTelemetryConsent();
+      if (result.ok) setScanTelemetryGranted(result.value.granted);
+      return result;
+    },
+  };
+
+  function finishLocalWipe() {
+    setScanTelemetryGranted(false);
+    returnToConsent();
+  }
+
   if (!bootstrapped) {
     return (
       <main className="min-h-dvh bg-base-200 flex items-center justify-center p-6">
@@ -269,12 +302,15 @@ export function AppRoot(props: AppRootProps) {
           openToday();
         }}
         onOpenSettings={openSettings}
+        scanTelemetry={scanTelemetry}
       />
     );
   }
 
   if (screen === 'privacy-info') {
-    return withReminderStatus(<PrivacyConsentScreen mode="info" onBack={openSettings} />);
+    return withReminderStatus(
+      <PrivacyConsentScreen mode="info" onBack={openSettings} scanTelemetry={scanTelemetry} />,
+    );
   }
 
   const scanSessionProps = {
@@ -282,6 +318,7 @@ export function AppRoot(props: AppRootProps) {
     onOpenPrivacyInfo: openPrivacyInfo,
     onCaptureMedicineBoxImage: props.onCaptureMedicineBoxImage,
     onRecognizeMedicineBox: props.onRecognizeMedicineBox,
+    onRecordScanTelemetry: props.onRecordScanTelemetry,
     onDiscardMedicineBoxImage: props.onDiscardMedicineBoxImage,
     onFindCimaMedicinesForLabel: props.onFindCimaMedicinesForLabel,
     onTryRestoreMedicineBoxPreview: props.onTryRestoreMedicineBoxPreview,
@@ -337,7 +374,8 @@ export function AppRoot(props: AppRootProps) {
             onWithdrawConsent={props.onWithdrawConsent}
             onWipeLocalData={props.onWipeLocalData}
             onConsentWithdrawn={returnToConsent}
-            onDataWiped={returnToConsent}
+            onDataWiped={finishLocalWipe}
+            scanTelemetry={scanTelemetry}
             reminders={{ status: reminderStatus, onRequest: props.onRequestReminderPermission }}
             notificationProbe={{
               onScheduleProbe: props.onScheduleProbe,
@@ -353,7 +391,8 @@ export function AppRoot(props: AppRootProps) {
             onBack={openPrivacy}
             backToPrivacy
             onConsentWithdrawn={returnToConsent}
-            onDataWiped={returnToConsent}
+            onDataWiped={finishLocalWipe}
+            scanTelemetry={scanTelemetry}
           />,
         );
   }

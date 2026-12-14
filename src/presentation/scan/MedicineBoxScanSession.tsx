@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Result } from '../../application/result.js';
 import type { CimaMedicineSummaryPage } from '../../application/cima/preview-cima-product-draft.js';
 import type { MedicineBoxCaptureSource } from '../../application/scan/medicine-box-capture-source.js';
@@ -12,6 +12,16 @@ import {
   productDraftFromMedicineBoxLabel,
 } from '../../application/scan/medicine-box-label-view.js';
 import type { CaptureMedicineBoxImageResult } from '../../application/scan/capture-medicine-box-image.js';
+import type { RecognizeMedicineBoxSuccess } from '../../application/scan/recognize-medicine-box.js';
+import {
+  MEDICINE_BOX_DRAFT_FIELD_COUNT,
+  buildMedicineBoxScanSessionOutcome,
+  countRecognizedMedicineBoxFields,
+  fieldFillRate,
+  toMedicineBoxScanAttemptErrorCode,
+  type MedicineBoxScanAttemptErrorCode,
+} from '../../application/scan/medicine-box-scan-session-telemetry.js';
+import type { MedicineBoxScanObservation } from '../../application/scan/record-medicine-box-scan-telemetry.js';
 import {
   MedicineBoxScanFlow,
   type MedicineBoxReviewFields,
@@ -29,7 +39,8 @@ export type MedicineBoxScanSessionProps = Readonly<{
   ) => Promise<CaptureMedicineBoxImageResult>;
   onRecognizeMedicineBox: (
     handle: MedicineBoxImageHandle,
-  ) => Promise<Result<MedicineBoxLabel>>;
+  ) => Promise<Result<RecognizeMedicineBoxSuccess>>;
+  onRecordScanTelemetry: (observation: MedicineBoxScanObservation) => Promise<Result<void>>;
   onDiscardMedicineBoxImage: (handle: MedicineBoxImageHandle) => Promise<Result<void>>;
   onFindCimaMedicinesForLabel: (
     label: MedicineBoxLabel,
@@ -52,6 +63,40 @@ function initialPhase(recognitionAvailable: boolean): MedicineBoxScanPhase {
   return recognitionAvailable ? 'intro' : 'unavailable';
 }
 
+type ScanSessionStats = {
+  started: boolean;
+  sessionStartedAtMs: number;
+  outcomeSent: boolean;
+  outcomePending: boolean;
+  generation: number;
+  attemptCount: number;
+  succeededAttemptCount: number;
+  nextAttemptIndex: number;
+  lastErrorCode?: MedicineBoxScanAttemptErrorCode;
+  captureSource: MedicineBoxCaptureSource | null;
+};
+
+function emptyScanSessionStats(): ScanSessionStats {
+  return {
+    started: false,
+    sessionStartedAtMs: 0,
+    outcomeSent: false,
+    outcomePending: false,
+    generation: 0,
+    attemptCount: 0,
+    succeededAttemptCount: 0,
+    nextAttemptIndex: 1,
+    captureSource: null,
+  };
+}
+
+function flowDurationSinceSessionStart(sessionStartedAtMs: number): number {
+  if (sessionStartedAtMs <= 0) {
+    return 0;
+  }
+  return Math.max(0, Math.round(performance.now() - sessionStartedAtMs));
+}
+
 export function MedicineBoxScanSession({
   recognitionAvailable,
   onClose,
@@ -60,6 +105,7 @@ export function MedicineBoxScanSession({
   onSelectCimaNregistro,
   onCaptureMedicineBoxImage,
   onRecognizeMedicineBox,
+  onRecordScanTelemetry,
   onDiscardMedicineBoxImage,
   onFindCimaMedicinesForLabel,
   onTryRestorePreview,
@@ -75,6 +121,106 @@ export function MedicineBoxScanSession({
   const [cimaResults, setCimaResults] = useState<CimaMedicineSummaryPage['items']>([]);
   const [cimaPage, setCimaPage] = useState(1);
   const [cimaTotalRows, setCimaTotalRows] = useState(0);
+  const statsRef = useRef<ScanSessionStats>(emptyScanSessionStats());
+  const busyRef = useRef(false);
+  const recordRef = useRef(onRecordScanTelemetry);
+  recordRef.current = onRecordScanTelemetry;
+
+  function recordObservation(observation: MedicineBoxScanObservation): void {
+    if (!recognitionAvailable) {
+      return;
+    }
+    void recordRef.current(observation).catch(() => undefined);
+  }
+
+  function publishSessionOutcome(): void {
+    const stats = statsRef.current;
+    if (!stats.started || stats.outcomeSent) {
+      return;
+    }
+    stats.outcomeSent = true;
+    stats.outcomePending = false;
+    recordObservation(buildMedicineBoxScanSessionOutcome(stats));
+  }
+
+  function releaseBusy(): void {
+    busyRef.current = false;
+    if (statsRef.current.outcomePending) {
+      publishSessionOutcome();
+    }
+  }
+
+  function noteAttemptFailed(code: string): void {
+    const errorCode = toMedicineBoxScanAttemptErrorCode(code);
+    if (!errorCode) {
+      return;
+    }
+    const stats = statsRef.current;
+    const attemptIndex = stats.nextAttemptIndex;
+    stats.nextAttemptIndex += 1;
+    stats.attemptCount += 1;
+    stats.lastErrorCode = errorCode;
+    stats.captureSource = null;
+    recordObservation({
+      event: 'attempt_failed',
+      recognitionAvailable: true,
+      attemptIndex,
+      errorCode,
+    });
+  }
+
+  function noteAttemptSucceeded(
+    recognized: MedicineBoxLabel,
+    ocrDurationMs: number,
+    captureSource: MedicineBoxCaptureSource,
+  ): void {
+    const stats = statsRef.current;
+    const attemptIndex = stats.nextAttemptIndex;
+    stats.nextAttemptIndex += 1;
+    stats.attemptCount += 1;
+    stats.succeededAttemptCount += 1;
+    stats.lastErrorCode = undefined;
+    stats.captureSource = null;
+    const recognizedFieldCount = countRecognizedMedicineBoxFields(recognized);
+    const flowDurationMs = flowDurationSinceSessionStart(stats.sessionStartedAtMs);
+    recordObservation({
+      event: 'attempt_succeeded',
+      recognitionAvailable: true,
+      attemptIndex,
+      ocrDurationMs,
+      flowDurationMs,
+      recognizedFieldCount,
+      expectedFieldCount: MEDICINE_BOX_DRAFT_FIELD_COUNT,
+      fieldFillRate: fieldFillRate(recognizedFieldCount),
+      captureSource,
+    });
+  }
+
+  useEffect(() => {
+    if (!recognitionAvailable) {
+      return;
+    }
+    const stats = statsRef.current;
+    if (!stats.started) {
+      stats.started = true;
+      stats.sessionStartedAtMs = performance.now();
+      recordObservation({ event: 'session_started', recognitionAvailable: true });
+    }
+    const generation = stats.generation + 1;
+    stats.generation = generation;
+    return () => {
+      queueMicrotask(() => {
+        if (stats.generation !== generation || stats.outcomeSent) {
+          return;
+        }
+        if (busyRef.current) {
+          stats.outcomePending = true;
+          return;
+        }
+        publishSessionOutcome();
+      });
+    };
+  }, [recognitionAvailable]);
 
   useEffect(() => {
     if (!onTryRestorePreview || !recognitionAvailable) {
@@ -92,6 +238,7 @@ export function MedicineBoxScanSession({
       }
       setActiveHandle(restored.value.handle);
       setPreviewUri(restored.value.previewUri);
+      statsRef.current.captureSource = 'camera';
       setPhase('preview');
       setErrorCode(null);
     })();
@@ -119,36 +266,48 @@ export function MedicineBoxScanSession({
 
   async function capture(source: MedicineBoxCaptureSource): Promise<void> {
     setBusy(true);
+    busyRef.current = true;
     setErrorCode(null);
-    await discardActiveHandle();
-    const result = await onCaptureMedicineBoxImage(source);
-    setBusy(false);
-
-    if ('cancelled' in result) {
-      return;
-    }
-    if (!('ok' in result) || !result.ok) {
-      if ('ok' in result) {
-        setErrorCode(result.code);
-        if (result.code === 'consent.required') {
-          setPhase('intro');
-        }
+    try {
+      await discardActiveHandle();
+      const result = await onCaptureMedicineBoxImage(source);
+      if ('cancelled' in result) {
+        return;
       }
-      return;
-    }
+      if (!('ok' in result) || !result.ok) {
+        if ('ok' in result) {
+          noteAttemptFailed(result.code);
+          setErrorCode(result.code);
+          if (result.code === 'consent.required') {
+            setPhase('intro');
+          }
+        }
+        return;
+      }
 
-    setActiveHandle(result.value.handle);
-    setPreviewUri(result.value.previewUri);
-    setPhase('preview');
+      statsRef.current.captureSource = source;
+      setActiveHandle(result.value.handle);
+      setPreviewUri(result.value.previewUri);
+      setPhase('preview');
+    } finally {
+      setBusy(false);
+      releaseBusy();
+    }
   }
 
   async function retakeOrCancel(toPhase: MedicineBoxScanPhase): Promise<void> {
     setBusy(true);
-    await discardActiveHandle();
-    setPreviewUri(null);
-    setBusy(false);
-    setErrorCode(null);
-    setPhase(toPhase);
+    busyRef.current = true;
+    statsRef.current.captureSource = null;
+    try {
+      await discardActiveHandle();
+      setPreviewUri(null);
+      setErrorCode(null);
+      setPhase(toPhase);
+    } finally {
+      setBusy(false);
+      releaseBusy();
+    }
   }
 
   async function confirmPreview(): Promise<void> {
@@ -156,24 +315,32 @@ export function MedicineBoxScanSession({
       return;
     }
     setBusy(true);
+    busyRef.current = true;
     setErrorCode(null);
     setPhase('processing');
     const handle = activeHandle;
-    const result = await onRecognizeMedicineBox(handle);
-    setActiveHandle(null);
-    setBusy(false);
+    const captureSource = statsRef.current.captureSource ?? 'camera';
+    try {
+      const result = await onRecognizeMedicineBox(handle);
+      setActiveHandle(null);
 
-    if (!result.ok) {
+      if (!result.ok) {
+        noteAttemptFailed(result.code);
+        setPreviewUri(null);
+        setPhase('intro');
+        setErrorCode(result.code);
+        return;
+      }
+
+      noteAttemptSucceeded(result.value.label, result.value.ocrDurationMs, captureSource);
+      setLabel(result.value.label);
+      setReviewFields(reviewFieldsFromLabel(result.value.label));
       setPreviewUri(null);
-      setPhase('intro');
-      setErrorCode(result.code);
-      return;
+      setPhase('review');
+    } finally {
+      setBusy(false);
+      releaseBusy();
     }
-
-    setLabel(result.value);
-    setReviewFields(reviewFieldsFromLabel(result.value));
-    setPreviewUri(null);
-    setPhase('review');
   }
 
   function currentLabel(): MedicineBoxLabel {

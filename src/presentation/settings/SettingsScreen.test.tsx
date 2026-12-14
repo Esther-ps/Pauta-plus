@@ -2,9 +2,18 @@ import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { ComponentProps } from 'react';
 import { SettingsScreen } from './SettingsScreen.js';
-import { OPEN_PRIVACY_INFO_LABEL, WIPE_CONFIRM_MESSAGE } from './settings-content.js';
+import {
+  OPEN_PRIVACY_INFO_LABEL,
+  SETTINGS_SCAN_TELEMETRY_HELP,
+  SETTINGS_SCAN_TELEMETRY_TOGGLE,
+  WIPE_CONFIRM_MESSAGE,
+  WITHDRAW_CONSENT_LABEL,
+} from './settings-content.js';
 
-function renderSettings(reminders?: ComponentProps<typeof SettingsScreen>['reminders']) {
+function renderSettings(
+  reminders?: ComponentProps<typeof SettingsScreen>['reminders'],
+  scanTelemetryGranted = false,
+) {
   return renderToStaticMarkup(
     <SettingsScreen
       onOpenPrivacyInfo={() => undefined}
@@ -21,6 +30,27 @@ function renderSettings(reminders?: ComponentProps<typeof SettingsScreen>['remin
       onBack={() => undefined}
       onConsentWithdrawn={() => undefined}
       onDataWiped={() => undefined}
+      scanTelemetry={{
+        granted: scanTelemetryGranted,
+        onGrant: async () => ({
+          ok: true,
+          value: {
+            granted: true,
+            grantedAt: '2026-01-01T00:00:00.000Z',
+            purposeKey: 'scan-telemetry-v1',
+            withdrawnAt: null,
+          },
+        }),
+        onWithdraw: async () => ({
+          ok: true,
+          value: {
+            granted: false,
+            grantedAt: '2026-01-01T00:00:00.000Z',
+            purposeKey: 'scan-telemetry-v1',
+            withdrawnAt: '2026-01-02T00:00:00.000Z',
+          },
+        }),
+      }}
       reminders={reminders}
     />,
   );
@@ -64,5 +94,17 @@ describe('SettingsScreen', () => {
       expect(html).toMatch(/notificaciones permitidas/i);
       expect(html.includes('Android puede retrasar')).toBe(!exact);
     }
+  });
+
+  it('permite retirar la telemetría sin retirar el consentimiento local', () => {
+    const off = renderSettings();
+    expect(off).toContain(SETTINGS_SCAN_TELEMETRY_TOGGLE);
+    expect(off).toContain(SETTINGS_SCAN_TELEMETRY_HELP);
+    expect(off).toContain(WITHDRAW_CONSENT_LABEL);
+    expect(off).not.toMatch(/<input[^>]*checked/);
+
+    const on = renderSettings(undefined, true);
+    expect(on).toContain(WITHDRAW_CONSENT_LABEL);
+    expect(on).toMatch(/<input[^>]*checked/);
   });
 });

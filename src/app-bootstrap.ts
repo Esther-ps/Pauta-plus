@@ -36,12 +36,18 @@ import { findSchedules } from './application/schedules/find-schedules.js';
 import { pauseSchedule } from './application/schedules/pause-schedule.js';
 import { registerSchedule } from './application/schedules/register-schedule.js';
 import { resumeSchedule } from './application/schedules/resume-schedule.js';
+import { findScanTelemetryConsent } from './application/consent/find-scan-telemetry-consent.js';
+import { grantScanTelemetryConsent } from './application/consent/grant-scan-telemetry-consent.js';
+import { withdrawScanTelemetryConsent } from './application/consent/withdraw-scan-telemetry-consent.js';
+import { recordMedicineBoxScanTelemetry } from './application/scan/record-medicine-box-scan-telemetry.js';
 import type { ConsentRepository } from './domain/consent/consent-repository.js';
+import type { OptionalConsentRepository } from './domain/consent/optional-consent-repository.js';
 import type { LocalDataWiper } from './domain/local-data/local-data-wiper.js';
 import type { ProductRepository } from './domain/products/product-repository.js';
 import type { ScheduleRepository } from './domain/schedules/schedule-repository.js';
 import type { IntakeRepository, IntakeScheduleSource } from './domain/intakes/intake-repository.js';
 import { createSqliteConsentRepository } from './infrastructure/consent/sqlite-consent-repository.js';
+import { createSqliteOptionalConsentRepository } from './infrastructure/consent/sqlite-optional-consent-repository.js';
 import { createSqliteLocalDataWiper } from './infrastructure/local-data/sqlite-local-data-wiper.js';
 import { createSqliteProductRepository } from './infrastructure/products/sqlite-product-repository.js';
 import { createSqliteScheduleRepository } from './infrastructure/schedules/sqlite-schedule-repository.js';
@@ -62,6 +68,10 @@ import { captureMedicineBoxImage } from './application/scan/capture-medicine-box
 import { discardMedicineBoxImage } from './application/scan/discard-medicine-box-image.js';
 import { findCimaMedicinesForLabel } from './application/scan/find-cima-medicines-for-label.js';
 import { recognizeMedicineBox } from './application/scan/recognize-medicine-box.js';
+import {
+  createMedicineBoxScanTelemetry,
+  type ScanTelemetryEnv,
+} from './infrastructure/scan/create-medicine-box-scan-telemetry.js';
 import {
   adoptMedicineBoxRestoredCapture,
   createMedicineBoxImageAdapter,
@@ -96,6 +106,7 @@ export type AppPersistence = {
   intakeSchedules: IntakeScheduleSource;
   postponements: ReturnType<typeof createSqliteReminderPostponementRepository>;
   consent: ConsentRepository;
+  optionalConsent: OptionalConsentRepository;
   wiper: LocalDataWiper;
   close: () => Promise<void>;
 };
@@ -156,6 +167,7 @@ async function openAppPersistenceInternal(): Promise<AppPersistence> {
     intakeSchedules: createSqliteIntakeScheduleSource(handle.executor),
     postponements: createSqliteReminderPostponementRepository(handle.executor),
     consent: createSqliteConsentRepository(handle.executor),
+    optionalConsent: createSqliteOptionalConsentRepository(handle.executor),
     wiper: createSqliteLocalDataWiper(handle.executor),
     close: handle.close,
   };
@@ -179,6 +191,13 @@ export function createAppRootProps(persistence: AppPersistence): AppRootProps {
     medicineBoxImage,
     consent: persistence.consent,
   };
+  const medicineBoxScanTelemetry = createMedicineBoxScanTelemetry({
+    env: scanTelemetryEnvFromVite(),
+    isScanTelemetryConsentGranted: async () => {
+      const status = await findScanTelemetryConsent({ consent: persistence.optionalConsent });
+      return status.ok && status.value.granted;
+    },
+  });
   const consentDeps = { consent: persistence.consent, clock };
   const intakeDeps = {
     consent: persistence.consent,
@@ -238,7 +257,28 @@ export function createAppRootProps(persistence: AppPersistence): AppRootProps {
     onGrantConsent: () =>
       reconcileAfter(() => grantConsent(consentDeps, { purposeVersion: PRIVACY_PURPOSE_VERSION })),
     onWithdrawConsent: () => reconcileAfter(() => withdrawConsent(consentDeps)),
-    onWipeLocalData: () => reconcileAfter(() => wipeLocalData({ wiper: persistence.wiper })),
+    onWipeLocalData: () =>
+      reconcileAfter(async () => {
+        const wiped = await wipeLocalData({ wiper: persistence.wiper });
+        if (wiped.ok) {
+          await medicineBoxScanTelemetry.optOut();
+        }
+        return wiped;
+      }),
+    onFindScanTelemetryConsent: () =>
+      findScanTelemetryConsent({ consent: persistence.optionalConsent }),
+    onGrantScanTelemetryConsent: () =>
+      grantScanTelemetryConsent({
+        consent: persistence.optionalConsent,
+        clock,
+        optInScanTelemetry: () => medicineBoxScanTelemetry.optIn(),
+      }),
+    onWithdrawScanTelemetryConsent: () =>
+      withdrawScanTelemetryConsent({
+        consent: persistence.optionalConsent,
+        clock,
+        optOutScanTelemetry: () => medicineBoxScanTelemetry.optOut(),
+      }),
     onFindProducts: () => findProducts(productDeps),
     onFindDailyIntakes: (date?: string) => runLocalWork(() => findDailyIntakes(intakeDeps, date)),
     onFindReminderIntakeByToken: (token: string) => runLocalWork(() => findReminderIntakeByToken(intakeDeps, token)),
@@ -319,7 +359,10 @@ export function createAppRootProps(persistence: AppPersistence): AppRootProps {
     onCancelProbe: () => cancelProbeNotification({ notifications }),
     medicineBoxRecognitionAvailable: medicineBoxImage.recognitionAvailable(),
     onCaptureMedicineBoxImage: (source) => captureMedicineBoxImage(medicineBoxScanDeps, { source }),
-    onRecognizeMedicineBox: (handle) => recognizeMedicineBox(medicineBoxScanDeps, { handle }),
+    onRecognizeMedicineBox: (handle) =>
+      recognizeMedicineBox({ ...medicineBoxScanDeps, clock }, { handle }),
+    onRecordScanTelemetry: (observation) =>
+      recordMedicineBoxScanTelemetry({ telemetry: medicineBoxScanTelemetry }, observation),
     onDiscardMedicineBoxImage: (handle) => discardMedicineBoxImage(medicineBoxScanDeps, { handle }),
     onFindCimaMedicinesForLabel: (label, page) =>
       findCimaMedicinesForLabel({ ...medicineBoxScanDeps, ...cimaDeps }, { label, page }),
@@ -340,6 +383,16 @@ export function createAppRootProps(persistence: AppPersistence): AppRootProps {
         },
       };
     },
+  };
+}
+
+function scanTelemetryEnvFromVite(): ScanTelemetryEnv {
+  const env = (import.meta as ImportMeta & { env?: Record<string, unknown> }).env;
+  const key = env?.VITE_POSTHOG_KEY;
+  const host = env?.VITE_POSTHOG_HOST;
+  return {
+    VITE_POSTHOG_KEY: typeof key === 'string' ? key : undefined,
+    VITE_POSTHOG_HOST: typeof host === 'string' ? host : undefined,
   };
 }
 

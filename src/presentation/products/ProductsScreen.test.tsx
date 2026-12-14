@@ -10,6 +10,7 @@ const scanAndroidProps = {
   onOpenPrivacyInfo: () => undefined,
   onCaptureMedicineBoxImage: vi.fn(async () => ({ cancelled: true as const })),
   onRecognizeMedicineBox: vi.fn(),
+  onRecordScanTelemetry: vi.fn(),
   onDiscardMedicineBoxImage: vi.fn(async () => ({ ok: true as const, value: undefined })),
   onFindCimaMedicinesForLabel: vi.fn(),
   onTryRestoreMedicineBoxPreview: vi.fn(async () => null),

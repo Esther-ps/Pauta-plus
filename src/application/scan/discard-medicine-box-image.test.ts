@@ -45,6 +45,7 @@ describe('discardMedicineBoxImage', () => {
       {
         consent: createFakeConsentRepository(grantedConsent(PRIVACY_PURPOSE_VERSION)),
         medicineBoxImage: port,
+        clock: () => new Date(1_000),
       },
       { handle: { id: 'capture-2' } },
     );

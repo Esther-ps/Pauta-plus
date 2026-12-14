@@ -4,6 +4,8 @@ import type { CaptureMedicineBoxImageResult } from '../../application/scan/captu
 import type { MedicineBoxCaptureSource } from '../../application/scan/medicine-box-capture-source.js';
 import type { MedicineBoxImageHandle } from '../../application/scan/medicine-box-handle-view.js';
 import type { MedicineBoxLabel } from '../../application/scan/medicine-box-label-view.js';
+import type { RecognizeMedicineBoxSuccess } from '../../application/scan/recognize-medicine-box.js';
+import type { MedicineBoxScanObservation } from '../../application/scan/record-medicine-box-scan-telemetry.js';
 
 export type MedicineBoxScanScreenCallbacks = Readonly<{
   recognitionAvailable: boolean;
@@ -13,7 +15,8 @@ export type MedicineBoxScanScreenCallbacks = Readonly<{
   ) => Promise<CaptureMedicineBoxImageResult>;
   onRecognizeMedicineBox: (
     handle: MedicineBoxImageHandle,
-  ) => Promise<Result<MedicineBoxLabel>>;
+  ) => Promise<Result<RecognizeMedicineBoxSuccess>>;
+  onRecordScanTelemetry: (observation: MedicineBoxScanObservation) => Promise<Result<void>>;
   onDiscardMedicineBoxImage: (handle: MedicineBoxImageHandle) => Promise<Result<void>>;
   onFindCimaMedicinesForLabel: (
     label: MedicineBoxLabel,

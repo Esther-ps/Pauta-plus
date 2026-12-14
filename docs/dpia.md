@@ -16,11 +16,15 @@ Fuente: docs/CONSTITUTION.md, sección «Datos personales»
 
 Organización y seguimiento de tomas: catálogo de productos, pautas, panel diario, historial, recordatorios locales (Android), consulta documental CIMA-AEMPS, OCR opcional del envase en dispositivo. Datos en SQLite local; imagen de envase procesada y descartada tras OCR.
 
+Tratamiento opcional y separado: con el consentimiento `scan-telemetry-v1`, Android puede enviar a PostHog (alojamiento EU) métricas técnicas del escaneo. El payload queda acotado a inicio y cierre de sesión, códigos técnicos de fallo, duración del reconocimiento, duración del flujo desde el inicio de sesión, campos del borrador con texto sobre cinco y origen cámara o galería. Cada evento aceptado lleva `$geoip_disable: true` además de «Discard client IP data» en el proyecto. Quedan fuera el texto leído, los nombres, las imágenes y las pautas. Permanece desactivado hasta que la persona lo concede. La evaluación del bootcamp usa datos ficticios y los eventos del proyecto de prueba se suprimen al cerrarla. Borrar los datos locales no borra copias ya recibidas en PostHog.
+
 Fuente: README.md; docs/ARCHITECTURE.md; docs/CONSTITUTION.md (§8)
 
 ## 2. Necesidad y proporcionalidad
 
 Base jurídica prevista: consentimiento explícito (RGPD 6.1.a) con excepción 9.2.a para categorías de salud registradas por la persona. Minimización y almacenamiento local en MVP; `allowBackup=false` en Android.
+
+El envío a PostHog se apoya en un consentimiento independiente del de los datos locales (RGPD 6.1.a y 7; LOPDGDD 6). Orientación preventiva (CL-01): las métricas no incluyen directamente información sanitaria, pero el contexto de la app y los metadatos posibles del SDK impiden descartar de antemano el art. 9 y declarar un cumplimiento jurídico definitivo. El diseño minimiza el payload y aplica medidas del art. 25 (RGPD 4, 5, 6, 7, 9 y 25).
 
 Fuente: docs/CONSTITUTION.md (§8)
 
@@ -34,6 +38,7 @@ Fuente: docs/CONSTITUTION.md (§8)
 | Envío involuntario de términos de búsqueda a CIMA-AEMPS (IP, query) | Media | Baja | DP-01; RGPD 5 |
 | Telemetría ML Kit / Google no completamente verificada | Media | Media | DP-11; docs/CONSTITUTION.md (reconocimiento del envase) |
 | Alta incorrecta por OCR (medicamento, dosis o producto equivocado) | Media | Alta | DP-05; docs/CONSTITUTION.md (7.5) |
+| Envío de métricas de escaneo a PostHog (metadatos de SDK o de conexión) | Media | Media | CL-01; DP-07, DP-09, DP-11; RGPD 5, 9, 25, 32 |
 
 Fuente: docs/CONSTITUTION.md; docs/THIRD_PARTY.md; docs/security.md; `.agents/skills/data-protection-guideline/assets/checklist.md`
 
@@ -47,6 +52,7 @@ Fuente: docs/CONSTITUTION.md; docs/THIRD_PARTY.md; docs/security.md; `.agents/sk
 | CIMA | Solo parámetros públicos de búsqueda; sin pautas ni historial | Documentado en constitución |
 | ML Kit | OCR on-device; imagen descartada; bloqueo DataTransport en manifiesto | Implementado con límites documentados |
 | OCR erróneo | Pantalla de revisión editable; elección explícita en CIMA; registro manual; avisos de limitaciones en UI | Parcial; la persona puede confirmar datos incorrectos (ver docs/security.md T-OCR) |
+| PostHog | Consentimiento `scan-telemetry-v1` opcional; propiedades acotadas; `person_profiles: never`; cola en memoria; host EU; «Discard client IP data» en el proyecto | Cliente implementado; acuerdo art. 28 y supresión de copias ya recibidas, pendientes antes de usuarios reales |
 
 Fuente: docs/CONSTITUTION.md; android/app/src/main/AndroidManifest.xml; src/presentation/scan/
 
@@ -54,9 +60,9 @@ Fuente: docs/CONSTITUTION.md; android/app/src/main/AndroidManifest.xml; src/pres
 
 ## Registro local de trazas
 
-- **Langfuse (opcional):** comentado en `.env.example` para trazas del entorno de desarrollo con agentes (`LANGFUSE_HOST` local). `setup-compliance detect` puede marcar `traceMonitoring.declared` sin que esté activo. **No monitoriza ML Kit, OCR ni datos de medicación en la app.**
-- **App (MVP):** sin backend analítico propio; sin envío de pautas ni historial a servicios de evaluación de producto.
-- **PostHog / analítica de uso:** pendiente de issue aparte según feedback del bootcamp; **no instalado** en este alcance.
+- **Langfuse (opcional):** comentado en `.env.example` para trazas del entorno de desarrollo con agentes (`LANGFUSE_HOST` local). `setup-compliance detect` puede marcar `traceMonitoring.declared` sin que esté activo. No monitoriza ML Kit, el OCR ni los datos de medicación de la app, y no recibe las observaciones de PostHog.
+- **App (MVP):** sin backend analítico propio. Las pautas y el historial permanecen en el dispositivo. El único envío de producto hacia un servicio de métricas es el de PostHog descrito arriba, acotado y opcional.
+- **PostHog:** `posthog-js` en el cliente, desactivado por defecto. Exige consentimiento `scan-telemetry-v1`, `VITE_POSTHOG_KEY` y `VITE_POSTHOG_HOST` de la región EU. El proyecto de prueba del bootcamp usa datos ficticios; los eventos se suprimen al cerrar la evaluación. «Discard client IP data» es un ajuste de ese proyecto. El acuerdo de encargado y el canal de derechos sobre copias ya recibidas siguen pendientes antes de usuarios reales.
 
 Fuente: .env.example; `setup-compliance detect` (traceMonitoring.declared, active: false)
 

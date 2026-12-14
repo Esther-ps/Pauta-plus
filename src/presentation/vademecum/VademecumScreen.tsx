@@ -483,6 +483,7 @@ export function VademecumScreen({
           onOpenPrivacyInfo={scan.onOpenPrivacyInfo}
           onCaptureMedicineBoxImage={scan.onCaptureMedicineBoxImage}
           onRecognizeMedicineBox={scan.onRecognizeMedicineBox}
+          onRecordScanTelemetry={scan.onRecordScanTelemetry}
           onDiscardMedicineBoxImage={scan.onDiscardMedicineBoxImage}
           onFindCimaMedicinesForLabel={scan.onFindCimaMedicinesForLabel}
           onTryRestorePreview={scan.onTryRestoreMedicineBoxPreview}

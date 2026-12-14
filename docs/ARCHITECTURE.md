@@ -2,13 +2,13 @@
 
 Mapa técnico de capas, integraciones y decisiones de implementación. Las **normas** del stack, la arquitectura, persistencia, recordatorios, límites sanitarios y metodología están en [CONSTITUTION.md](CONSTITUTION.md). Objetivo y alcance funcional del producto: [README.md](../README.md).
 
-Estas rutas son la referencia válida para ubicar archivos. El stack del cliente está **aprobado** en la constitución: Capacitor, React, TypeScript, Vite, Tailwind CSS, daisyUI, Zustand, SQLite y Vitest. Comandos de instalación, build, pruebas y sync Android: [COMMANDS.md](COMMANDS.md); arranque rápido: [README.md](../README.md#arranque).
+Estas rutas son la referencia válida para ubicar archivos. El stack del cliente está **aprobado** en la constitución: Capacitor, React, TypeScript, Vite, Tailwind CSS, daisyUI, Zustand, SQLite, Vitest y, de forma opcional, `posthog-js` para métricas técnicas del escaneo. Comandos de instalación, build, pruebas y sync Android: [COMMANDS.md](COMMANDS.md); arranque rápido: [README.md](../README.md#arranque).
 
 ## Alcance implementado vs pendiente (entrega bootcamp)
 
 | Estado | Ámbito |
 | --- | --- |
-| **Implementado** | Desarrollo **funcional** del MVP acordado y **acabado visual** (tema `pauta`, barra inferior Hoy / Medicación / Vademécum / Historial / Ajustes); capas bajo `src/`; SQLite/SQL.js; CIMA REST; ML Kit en Android; recordatorios con aplazamiento; consentimiento `privacy-v2`; OCR con revisión humana; **informe PDF** local. |
+| **Implementado** | Desarrollo **funcional** del MVP acordado y **acabado visual** (tema `pauta`, barra inferior Hoy / Medicación / Vademécum / Historial / Ajustes); capas bajo `src/`; SQLite/SQL.js; CIMA REST; ML Kit en Android; recordatorios con aplazamiento; consentimiento `privacy-v2`; OCR con revisión humana; **informe PDF** local; telemetría técnica opcional del escaneo (PostHog, consentimiento `scan-telemetry-v1`). |
 | **Pendiente** | Validación sistemática en **dispositivo Android físico** (recordatorios en background, OCR, modo avión, etc.). |
 | **Fuera de alcance** | Cliente **iOS** en esta entrega; backend/sincronización; diario de síntomas. |
 
@@ -32,6 +32,7 @@ Carta funcional para usuarios y tabla resumida: [USAGE.md](USAGE.md#estado-del-m
 | Tests | Vitest | Unitarios y de aplicación/dominio; UI en navegador en desarrollo |
 | Información farmacológica | API CIMA-AEMPS | Vademécum y búsqueda desde el envase; red solo durante esa consulta |
 | Informes PDF | `jspdf` + `jspdf-autotable` | Generación A4 en cliente; sin servidor ni telemetría del contenido |
+| Telemetría del escaneo | `posthog-js` | Opcional y desactivada por defecto; solo Android; consentimiento `scan-telemetry-v1`; `VITE_POSTHOG_HOST` en la región EU; sin clave o sin host el adaptador no envía |
 | Ficheros y compartir (Android) | `@capacitor/filesystem`, `@capacitor/share` | Escribir el PDF en caché y abrir el selector del sistema; navegador: descarga con `Blob` |
 
 **Sustituciones respecto a planes anteriores:** Electron (descartado) → Capacitor; Ionic React → **Tailwind CSS + daisyUI** (stack de diseño del bootcamp, menor curva de aprendizaje).
@@ -58,7 +59,7 @@ Carta funcional para usuarios y tabla resumida: [USAGE.md](USAGE.md#estado-del-m
 ## Persistencia (implementación)
 
 - Plugin de comunidad SQLite en móvil; ver tabla de stack arriba.
-- **Historial:** SQLite guarda el nombre del producto, la dosis y la unidad de cada toma con su fecha y hora previstas y, para las realizadas, la hora real. Las versiones locales delimitan la vigencia por instante. Cuando cambia una pauta o producto, una transacción conserva las ocurrencias vencidas o resueltas y retira las pendientes futuras afectadas junto con sus referencias de aviso. La generación posterior usa la configuración vigente. La clave formada por pauta, fecha civil y hora civil evita duplicados. El borrado global elimina las tomas, las versiones y las referencias de avisos en la misma transacción que el catálogo y el consentimiento.
+- **Historial:** SQLite guarda el nombre del producto, la dosis y la unidad de cada toma con su fecha y hora previstas y, para las realizadas, la hora real. Las versiones locales delimitan la vigencia por instante. Cuando cambia una pauta o producto, una transacción conserva las ocurrencias vencidas o resueltas y retira las pendientes futuras afectadas junto con sus referencias de aviso. La generación posterior usa la configuración vigente. La clave formada por pauta, fecha civil y hora civil evita duplicados. El borrado global elimina las tomas, las versiones y las referencias de avisos en la misma transacción que el catálogo, el consentimiento de privacidad y la fila de `optional_consent`. Ese borrado local no alcanza eventos ya recibidos por PostHog.
 - **Deduplicación:** repositorios y casos de uso deben evitar registros duplicados en flujos de alta y sincronización de schedules.
 - **Desarrollo en navegador:** SQL.js usa `sql-wasm.wasm` en `public/assets/` y guarda la base exportada en IndexedDB; Android mantiene SQLite nativo mediante `@capacitor-community/sqlite`. Los repositorios en `src/infrastructure/**` implementan los mismos puertos de dominio en ambas plataformas.
 - **Android — copias de seguridad del sistema:** `android:allowBackup="false"` en `AndroidManifest.xml` para que los datos de la app (SQLite y preferencias de la aplicación) no entren en el backup automático de Android/Google. No sustituye el riesgo de pérdida por **desinstalación** ni por borrado manual de datos de la app.
@@ -70,7 +71,7 @@ Carta funcional para usuarios y tabla resumida: [USAGE.md](USAGE.md#estado-del-m
 | Presentación | `src/presentation/**` | Páginas React, rutas, formularios, componentes daisyUI, stores Zustand de UI |
 | Aplicación | `src/application/**` | Casos de uso |
 | Dominio | `src/domain/**` | Entidades, reglas, puertos |
-| Infraestructura | `src/infrastructure/**` | SQLite, CIMA, adaptador de avisos locales, adaptador de imagen del envase y renderer PDF (`src/infrastructure/reports/`) |
+| Infraestructura | `src/infrastructure/**` | SQLite, CIMA, adaptador de avisos locales, adaptador de imagen del envase, adaptador PostHog del escaneo y renderer PDF (`src/infrastructure/reports/`) |
 | Shared | `src/shared/**` | Utilidades sin negocio |
 | Platform | `src/platform/**` | Envoltorios finos sobre APIs Capacitor |
 | Raíz de composición | `src/main.tsx` | Montaje React, proveedores, import de estilos globales Tailwind |
@@ -81,7 +82,7 @@ Carta funcional para usuarios y tabla resumida: [USAGE.md](USAGE.md#estado-del-m
 
 ## Módulos
 
-Organización solo por capa. La gestión de pautas reúne el modelo y el puerto de repositorio en `src/domain/schedules/`, los casos de uso en `src/application/schedules/`, el repositorio SQLite en `src/infrastructure/schedules/` y las pantallas en `src/presentation/schedules/`. La lectura del envase sigue el mismo corte: `src/domain/scan/`, `src/application/scan/`, `src/infrastructure/scan/`, `src/platform/scan/` y `src/presentation/scan/`. El informe PDF del historial usa `src/domain/intakes/` y `src/domain/reports/` (modelo y puertos de render y entrega), `src/application/intakes/` (`buildMedicationReport`, `renderMedicationReportPdf`), `src/infrastructure/reports/` (renderer jsPDF), `src/platform/reports/` (descarga web y guardar o compartir en Android) y `src/presentation/intakes/` (`IntakesScreen`). `src/app-bootstrap.ts` conecta los casos de uso con los repositorios de consentimiento, productos y pautas, el cliente CIMA, el adaptador de imagen del envase, el renderer y la entrega del informe, y el vademécum en presentación.
+Organización solo por capa. La gestión de pautas reúne el modelo y el puerto de repositorio en `src/domain/schedules/`, los casos de uso en `src/application/schedules/`, el repositorio SQLite en `src/infrastructure/schedules/` y las pantallas en `src/presentation/schedules/`. La lectura del envase sigue el mismo corte: `src/domain/scan/`, `src/application/scan/`, `src/infrastructure/scan/`, `src/platform/scan/` y `src/presentation/scan/`. El informe PDF del historial usa `src/domain/intakes/` y `src/domain/reports/` (modelo y puertos de render y entrega), `src/application/intakes/` (`buildMedicationReport`, `renderMedicationReportPdf`), `src/infrastructure/reports/` (renderer jsPDF), `src/platform/reports/` (descarga web y guardar o compartir en Android) y `src/presentation/intakes/` (`IntakesScreen`). `src/app-bootstrap.ts` conecta los casos de uso con los repositorios de consentimiento, productos y pautas, el cliente CIMA, el adaptador de imagen del envase, el adaptador opcional de telemetría del escaneo, el renderer y la entrega del informe, y el vademécum en presentación. El consentimiento `scan-telemetry-v1` vive en `src/domain/consent/scan-telemetry-purpose.ts`, los casos de uso en `src/application/consent/` y el repositorio en `src/infrastructure/consent/sqlite-optional-consent-repository.ts` (tabla `optional_consent`, aparte de `consent_state`).
 
 ## Integración CIMA-AEMPS
 
@@ -123,6 +124,18 @@ La imagen sirve para el reconocimiento y se borra al reconocer, al repetir, al c
 - Los [términos de ML Kit](https://developers.google.com/ml-kit/terms) permiten a Google recibir métricas o metadatos del SDK; la versión **16.0.1** no documenta un opt-out total.
 - **Medida implementada:** en `AndroidManifest.xml` se eliminan (`tools:node="remove"`) servicios/receptores fusionados de **DataTransport** asociados a la subida de métricas (comentario en `android/app/build.gradle`).
 - **Limitación:** el proyecto **no** garantiza ausencia de todo tráfico de red hacia Google durante el uso de ML Kit sin una captura o auditoría de red específica. No afirmar «cero telemetría» en documentación de producto sin esa evidencia.
+
+### Telemetría técnica del escaneo
+
+En Android, con reconocimiento disponible, la sesión puede registrar observaciones de dominio: `session_started`, `attempt_failed`, `attempt_succeeded`, `session_cancelled`, `session_failed` y `session_completed`. Web e iOS no generan esas observaciones. El envío exige consentimiento `scan-telemetry-v1` concedido y las dos variables `VITE_POSTHOG_KEY` y `VITE_POSTHOG_HOST`.
+
+- **Dominio** (`src/domain/scan/medicine-box-scan-telemetry.ts`, `medicine-box-scan-telemetry-port.ts`, `count-recognized-medicine-box-fields.ts`): tipos, validación de claves y `fieldFillRate` (campos con texto sobre cinco). Un fallo de CIMA no entra en este canal.
+- **Aplicación** (`src/application/scan/record-medicine-box-scan-telemetry.ts` y los casos de uso de consentimiento): valida la observación de dominio y delega en el puerto; grant/withdraw/find de `scan-telemetry-v1` en SQLite.
+- **Infraestructura** (`src/infrastructure/scan/create-medicine-box-scan-telemetry.ts`): comprueba consentimiento activo y variables antes de enviar. `posthog-js` con el host configurado, autocaptura y grabación de sesión desactivadas, pageviews desactivados, `capture_exceptions: false`, `person_profiles: 'never'`, `persistence: 'memory'` y sin `identify`. `before_send` conserva las propiedades de la observación, `token` y `distinct_id` para ingestión, una lista cerrada de metadatos del SDK y fija `$geoip_disable: true`; el resto de claves `$*` se descartan. Si `capture()` devuelve `undefined`, no se vacía la cola y `record` responde con error técnico. La cola de reintento es memoria de la carga del WebView; al retirar el consentimiento se vacía y se llama a `opt_out_capturing`. Un fallo o una demora del cliente deja igual la fase del escaneo y el código visible.
+- **Presentación:** `MedicineBoxScanSession` emite las observaciones en los puntos de inicio, intento y cierre. Privacidad y Ajustes conceden y retiran el mismo consentimiento.
+- **Composición:** `src/app-bootstrap.ts` crea el adaptador con el entorno Vite y la lectura del consentimiento.
+
+La lista cerrada de propiedades, «Discard client IP data» en el proyecto PostHog y los límites de borrado están en [CONSTITUTION.md](CONSTITUTION.md) y [THIRD_PARTY.md](THIRD_PARTY.md). Langfuse no recibe estas observaciones.
 
 ## Exportación de informe PDF
 
@@ -215,3 +228,4 @@ Funciones async. Reciben sus dependencias en un argumento y devuelven `Promise<R
 | 2026-12-09 | — | pnpm + override `tar` 8.0.2 | Instalaciones reproducibles; auditoría sin hallazgos en `tar` |
 | 2026-12-09 | — | Tema daisyUI `pauta` | Identidad sanitaria; modo claro fijo; ver [STYLE.md](STYLE.md) |
 | 2026-12-11 | — | Texto del envase en el dispositivo | ML Kit 16.0.1 empaquetado; la imagen se descarta; web e iOS sin reconocimiento |
+| 2026-12-14 | — | Telemetría PostHog del escaneo, opcional | Consentimiento `scan-telemetry-v1` distinto de `privacy-v2`; envío solo con clave y host EU; cola en memoria; payload acotado en dominio y en `before_send` |
