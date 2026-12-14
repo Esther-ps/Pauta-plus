@@ -124,6 +124,10 @@ export function scanTextMissing(): DomainError {
   return { kind: 'VALIDATION', code: `${SCAN_LABEL}.text_missing` };
 }
 
+export function scanTelemetryInvalid(): DomainError {
+  return { kind: 'VALIDATION', code: `${SCAN_LABEL}.telemetry_invalid` };
+}
+
 const CONSENT_LABEL = 'consent';
 
 export function consentRequired(): DomainError {
