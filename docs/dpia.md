@@ -33,8 +33,9 @@ Fuente: docs/CONSTITUTION.md (§8)
 | Tratamiento de categorías especiales sin salvaguarda documentada | Media | Alta | DP-05; RGPD 9 |
 | Envío involuntario de términos de búsqueda a CIMA-AEMPS (IP, query) | Media | Baja | DP-01; RGPD 5 |
 | Telemetría ML Kit / Google no completamente verificada | Media | Media | DP-11; docs/CONSTITUTION.md (reconocimiento del envase) |
+| Alta incorrecta por OCR (medicamento, dosis o producto equivocado) | Media | Alta | DP-05; docs/CONSTITUTION.md (7.5) |
 
-Fuente: docs/CONSTITUTION.md; docs/THIRD_PARTY.md; `.agents/skills/data-protection-guideline/assets/checklist.md`
+Fuente: docs/CONSTITUTION.md; docs/THIRD_PARTY.md; docs/security.md; `.agents/skills/data-protection-guideline/assets/checklist.md`
 
 ## 4. Medidas previstas
 
@@ -45,21 +46,21 @@ Fuente: docs/CONSTITUTION.md; docs/THIRD_PARTY.md; `.agents/skills/data-protecti
 | Categorías especiales | Consentimiento y borrado en app; sin backend en MVP | Implementado |
 | CIMA | Solo parámetros públicos de búsqueda; sin pautas ni historial | Documentado en constitución |
 | ML Kit | OCR on-device; imagen descartada; bloqueo DataTransport en manifiesto | Implementado con límites documentados |
+| OCR erróneo | Pantalla de revisión editable; elección explícita en CIMA; registro manual; avisos de limitaciones en UI | Parcial; la persona puede confirmar datos incorrectos (ver docs/security.md T-OCR) |
 
-Fuente: docs/CONSTITUTION.md; android/app/src/main/AndroidManifest.xml; src/
+Fuente: docs/CONSTITUTION.md; android/app/src/main/AndroidManifest.xml; src/presentation/scan/
 
 > **Hueco:** prueba de tráfico de red que demuestre ausencia de telemetría ML Kit en este proyecto.
 
 ## Registro local de trazas
 
-- **Monitoreo local de trazas:** variables de ejemplo para Langfuse en `.env.example`; no obligatorio en producción del MVP.
-- **Dónde se guardan:** instalación local opcional (skill `setup-langfuse` del paquete de agentes).
-- **Retención documentada:** 30 días según skill setup-compliance cuando se activa.
-- **Ámbito y acceso:** entorno de desarrollo; no incluir datos de salud reales en trazas.
+- **Langfuse (opcional):** comentado en `.env.example` para trazas del entorno de desarrollo con agentes (`LANGFUSE_HOST` local). `setup-compliance detect` puede marcar `traceMonitoring.declared` sin que esté activo. **No monitoriza ML Kit, OCR ni datos de medicación en la app.**
+- **App (MVP):** sin backend analítico propio; sin envío de pautas ni historial a servicios de evaluación de producto.
+- **PostHog / analítica de uso:** pendiente de issue aparte según feedback del bootcamp; **no instalado** en este alcance.
 
 Fuente: .env.example; `setup-compliance detect` (traceMonitoring.declared, active: false)
 
-> **Hueco:** política operativa firmada si se activa Langfuse con datos reales.
+> **Hueco:** política operativa si se activa Langfuse en desarrollo con datos sensibles en prompts de agentes.
 
 ## Revisión
 

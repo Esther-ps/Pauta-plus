@@ -5,7 +5,7 @@ Fecha: 2026-12-14.
 
 ## Descripción del sistema
 
-pauta+ es una aplicación **mobile first** (Vite + React + TypeScript, Capacitor 8, SQLite local) para catálogo, pautas, panel diario, historial, recordatorios Android, consulta CIMA-AEMPS y OCR de envase en Android vía plugin nativo y **ML Kit Text Recognition** 16.0.1. Despliegue: build web, sincronización Capacitor y APK Android; **sin contenedores Docker** ni backend en el MVP.
+pauta+ es una aplicación **mobile first** (Vite + React + TypeScript, **Capacitor 9** — `@capacitor/core` ^9.1.1 en `package.json`, SQLite local) para catálogo, pautas, panel diario, historial, recordatorios Android, consulta CIMA-AEMPS y OCR de envase en Android vía plugin nativo y **ML Kit Text Recognition** 16.0.1. Despliegue: build web, sincronización Capacitor y APK Android; **sin contenedores Docker** ni backend en el MVP.
 
 Fuente: package.json; docs/ARCHITECTURE.md; docs/CONSTITUTION.md (stack)
 
@@ -26,9 +26,13 @@ Fuente: docs/THIRD_PARTY.md; `setup-compliance detect` (aiSignals vacío en npm;
 
 ## Evaluación
 
-Pruebas automatizadas Vitest, fronteras de capas (`check:boundaries`), build web y Gradle `assembleDebug` documentados en `docs/validation-bootcamp.md`. Supervisión humana en OCR y decisiones de medicación. Monitoreo local de trazas (Langfuse) solo opcional en desarrollo (`.env.example`).
+Pruebas automatizadas Vitest, fronteras de capas (`check:boundaries`), build web y Gradle `assembleDebug` documentados en `docs/validation-bootcamp.md`. Supervisión humana en OCR y decisiones de medicación (docs/CONSTITUTION.md 7.5).
 
-Fuente: docs/validation-bootcamp.md; .env.example
+**Langfuse:** variables opcionales en `.env.example` para telemetría local del flujo de agentes de desarrollo (`setup-langfuse`). **No** se usa para monitorizar ML Kit ni el comportamiento del OCR en la app.
+
+**PostHog (u otra analítica de producto):** queda fuera de esta entrega; el feedback del bootcamp apunta a abordar la evaluación en una **issue independiente**. Sin PostHog ni SDK equivalente instalado en el cliente.
+
+Fuente: docs/validation-bootcamp.md; .env.example; README.md (alcance)
 
 ## Limitaciones y riesgos
 
