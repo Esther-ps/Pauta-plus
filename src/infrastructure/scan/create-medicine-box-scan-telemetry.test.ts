@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { MEDICINE_BOX_DRAFT_FIELD_COUNT, fieldFillRate } from '../../domain/scan/count-recognized-medicine-box-fields.js';
 import {
   createMedicineBoxScanTelemetry,
+  sanitizeCapture,
   type ScanTelemetryPostHogClient,
 } from './create-medicine-box-scan-telemetry.js';
 
@@ -18,6 +19,44 @@ const succeededAttempt = {
   fieldFillRate: fieldFillRate(3),
   captureSource: 'camera' as const,
 };
+
+describe('sanitizeCapture', () => {
+  it('conserva token y distinct_id para la ingestión de posthog-js', () => {
+    const sanitized = sanitizeCapture({
+      uuid: '00000000-0000-4000-8000-000000000020',
+      event: 'session_started',
+      properties: {
+        recognitionAvailable: true,
+        token: 'phc_test_project',
+        distinct_id: 'anon-1',
+        commercialName: 'Ibuprofeno',
+      },
+    });
+    expect(sanitized?.properties.token).toBe('phc_test_project');
+    expect(sanitized?.properties.distinct_id).toBe('anon-1');
+    expect(sanitized?.properties).not.toHaveProperty('commercialName');
+    expect(sanitized?.properties.$geoip_disable).toBe(true);
+  });
+
+  it('descarta metadatos $ fuera de la lista cerrada', () => {
+    const sanitized = sanitizeCapture({
+      uuid: '00000000-0000-4000-8000-000000000021',
+      event: 'attempt_succeeded',
+      properties: {
+        recognitionAvailable: true,
+        attemptIndex: 1,
+        token: 'phc_test_project',
+        $lib: 'web',
+        $current_url: 'https://localhost/',
+        $ip: '203.0.113.1',
+      },
+    });
+    expect(sanitized?.properties.$lib).toBe('web');
+    expect(sanitized?.properties.$current_url).toBeUndefined();
+    expect(sanitized?.properties.$ip).toBeUndefined();
+    expect(sanitized?.properties.$geoip_disable).toBe(true);
+  });
+});
 
 describe('createMedicineBoxScanTelemetry', () => {
   it('vacía la cola al retirar el consentimiento y no envía lo pendiente', async () => {
@@ -95,5 +134,42 @@ describe('createMedicineBoxScanTelemetry', () => {
     await telemetry.record(succeededAttempt);
 
     expect(sent).toEqual(['session_started']);
+  });
+
+  it('devuelve technical.unexpected si capture no devuelve resultado y conserva la cola', async () => {
+    const sent: string[] = [];
+    let captureReturnsUndefined = true;
+    const client: ScanTelemetryPostHogClient = {
+      init() {
+        return undefined;
+      },
+      capture(event) {
+        if (captureReturnsUndefined) {
+          captureReturnsUndefined = false;
+          return undefined;
+        }
+        sent.push(event);
+        return { uuid: '00000000-0000-4000-8000-000000000030', event, properties: {} };
+      },
+      optOutCapturing() {
+        return undefined;
+      },
+      optInCapturing() {
+        return undefined;
+      },
+    };
+    const telemetry = createMedicineBoxScanTelemetry({
+      env: { VITE_POSTHOG_KEY: 'phc_test_project', VITE_POSTHOG_HOST: EU_HOST },
+      isScanTelemetryConsentGranted: async () => true,
+      clientFactory: () => client,
+    });
+
+    const failed = await telemetry.record({ event: 'session_started', recognitionAvailable: true });
+    expect(failed).toEqual({ ok: false, kind: 'TECHNICAL', code: 'technical.unexpected' });
+    expect(sent).toEqual([]);
+
+    const ok = await telemetry.record(succeededAttempt);
+    expect(ok).toEqual({ ok: true, value: undefined });
+    expect(sent).toEqual(['session_started', 'attempt_succeeded']);
   });
 });

@@ -110,7 +110,20 @@ describe('createMedicineBoxScanTelemetry payload', () => {
       token: 'phc_test_project',
       $device_id: 'device-1',
       $lib: 'web',
+      $geoip_disable: true,
     });
+    const strippedUrl = beforeSend({
+      uuid: '00000000-0000-4000-8000-000000000004',
+      event: 'session_started',
+      properties: {
+        recognitionAvailable: true,
+        token: 'phc_test_project',
+        $current_url: 'https://localhost/products',
+      },
+    });
+    expect(strippedUrl?.properties.$current_url).toBeUndefined();
+    expect(strippedUrl?.properties.token).toBe('phc_test_project');
+    expect(strippedUrl?.properties.$geoip_disable).toBe(true);
     expect(sanitized).not.toHaveProperty('$set');
     expect(JSON.stringify(sanitized)).not.toMatch(/Aspirina|IBUPROFENO/);
     expect(

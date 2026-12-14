@@ -22,7 +22,6 @@ import {
   type MedicineBoxScanAttemptErrorCode,
 } from '../../application/scan/medicine-box-scan-session-telemetry.js';
 import type { MedicineBoxScanObservation } from '../../application/scan/record-medicine-box-scan-telemetry.js';
-import { scanTelemetryDevError, scanTelemetryDevLog } from '../../application/scan/scan-telemetry-dev-log.js';
 import {
   MedicineBoxScanFlow,
   type MedicineBoxReviewFields,
@@ -129,29 +128,9 @@ export function MedicineBoxScanSession({
 
   function recordObservation(observation: MedicineBoxScanObservation): void {
     if (!recognitionAvailable) {
-      scanTelemetryDevLog('session.observation.skip', { reason: 'recognitionUnavailable', event: observation.event });
       return;
     }
-    scanTelemetryDevLog('session.observation.emit', { event: observation.event });
-    void recordRef
-      .current(observation)
-      .then((result) => {
-        if (result.ok) {
-          scanTelemetryDevLog('session.observation.recorded', { event: observation.event });
-          return;
-        }
-        scanTelemetryDevError('session.observation.rejected', {
-          event: observation.event,
-          kind: result.kind,
-          code: result.code,
-        });
-      })
-      .catch((error: unknown) => {
-        scanTelemetryDevError('session.observation.unhandled', {
-          event: observation.event,
-          name: error instanceof Error ? error.name : 'unknown',
-        });
-      });
+    void recordRef.current(observation).catch(() => undefined);
   }
 
   function publishSessionOutcome(): void {

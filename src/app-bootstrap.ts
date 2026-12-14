@@ -70,13 +70,8 @@ import { findCimaMedicinesForLabel } from './application/scan/find-cima-medicine
 import { recognizeMedicineBox } from './application/scan/recognize-medicine-box.js';
 import {
   createMedicineBoxScanTelemetry,
-  normalizeEuPostHogHost,
   type ScanTelemetryEnv,
 } from './infrastructure/scan/create-medicine-box-scan-telemetry.js';
-import {
-  scanTelemetryDevLog,
-  scanTelemetryEnvDiagnostics,
-} from './application/scan/scan-telemetry-dev-log.js';
 import {
   adoptMedicineBoxRestoredCapture,
   createMedicineBoxImageAdapter,
@@ -196,23 +191,10 @@ export function createAppRootProps(persistence: AppPersistence): AppRootProps {
     medicineBoxImage,
     consent: persistence.consent,
   };
-  const scanTelemetryEnv = scanTelemetryEnvFromVite();
-  scanTelemetryDevLog('bootstrap.env', {
-    ...scanTelemetryEnvDiagnostics(scanTelemetryEnv),
-    euHostAccepted: normalizeEuPostHogHost(scanTelemetryEnv.VITE_POSTHOG_HOST?.trim() ?? '') !== null,
-  });
   const medicineBoxScanTelemetry = createMedicineBoxScanTelemetry({
-    env: scanTelemetryEnv,
+    env: scanTelemetryEnvFromVite(),
     isScanTelemetryConsentGranted: async () => {
       const status = await findScanTelemetryConsent({ consent: persistence.optionalConsent });
-      scanTelemetryDevLog('bootstrap.consentQuery', {
-        ok: status.ok,
-        granted: status.ok ? status.value.granted : false,
-        purposeKeyPresent: status.ok ? status.value.purposeKey !== null : false,
-        withdrawnAtPresent: status.ok ? status.value.withdrawnAt !== null : false,
-        kind: status.ok ? undefined : status.kind,
-        code: status.ok ? undefined : status.code,
-      });
       return status.ok && status.value.granted;
     },
   });
