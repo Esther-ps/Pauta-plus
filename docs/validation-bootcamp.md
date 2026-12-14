@@ -15,7 +15,7 @@ Documento de evidencia y procedimientos para la entrega del proyecto final del b
 | Inicial | `aedc5e6`, TASK-01 (ronda 0) | install, test, boundaries, audit, build, cap:sync, Gradle |
 | Cierre | `73ef38c` (documentación), TASK-06 | `pnpm test`, `check:boundaries`, `build` re-ejecutados 2026-12-12 |
 | Auditoría documental | `ab47625` | `pnpm test` (62/244), `check:boundaries`, `build`, `cap:sync`, `assembleDebug`; `allowBackup=false` 2026-12-13 |
-| Corrección docs compliance (#34) | `da4775b` | 2026-12-14: `pnpm test` (62/244), `check:boundaries`, `build`, `node .agents/skills/setup-compliance/scripts/setup-compliance.mjs detect` (sin `cap:sync` ni Gradle en esta sesión) |
+| Corrección documentación compliance bootcamp | `da4775b` | 2026-12-14: `pnpm test` (62/244), `check:boundaries`, `build`, `node .agents/skills/setup-compliance/scripts/setup-compliance.mjs detect` (sin `cap:sync` ni Gradle en esa sesión) |
 
 Las filas de la tabla siguiente reflejan la evidencia acumulada; los recuentos de test/fronteras/build de la sesión 2026-12-14 coinciden con la auditoría documental salvo que se indique otra cosa en la fila.
 
@@ -42,7 +42,7 @@ Base orientativa generada con la skill `setup-compliance` del paquete delivery-w
 | [ai-act.md](ai-act.md) | Categoría propuesta y recorrido con líneas `Fuente:` |
 | [dpia.md](dpia.md) | Coherencia con `CONSTITUTION.md` (§8); riesgos `DP-NN` donde aplica |
 | [security.md](security.md) | Amenazas locales y nota de no aplicabilidad de prompt injection LLM al OCR |
-| [system-card.md](system-card.md) | Capacitor 9 (`package.json`), ML Kit tercero, **sin Docker**; Langfuse no monitoriza OCR |
+| [system-card.md](system-card.md) | Capacitor 9 (`package.json`), ML Kit tercero, **sin Docker**; Langfuse no monitoriza el OCR; PostHog EU opcional, con consentimiento aparte y payload acotado |
 
 Comando de estado: `node .agents/skills/setup-compliance/scripts/setup-compliance.mjs detect` (cuatro docs en `generado` o `editado` tras correcciones manuales).
 
@@ -185,6 +185,7 @@ Leyenda de **estado:**
 | `allowBackup=false` (datos sanitarios locales) | Android manifiesto | Sin backup automático de datos de la app | `AndroidManifest.xml` tras auditoría 2026-12-13 | Superada (código) | Regenerar APK; no implica auditoría de tráfico ML Kit |
 | PDF local con aviso sanitario | Navegador / Android | Generación en dispositivo | Tests informe | Superada (automatizado) | — |
 | Retirada consentimiento y borrado | UI | Acciones en Ajustes | Tests aplicación | Superada (automatizado) | Pendiente manual en APK |
+| Telemetría de escaneo (PostHog) | Android / cliente | Desactivada sin `scan-telemetry-v1`; payload acotado; sin envío si faltan `VITE_POSTHOG_KEY` o `VITE_POSTHOG_HOST` | Tests de consentimiento, sesión de escaneo y adaptador (lista de propiedades) | Superada (automatizado) | Envío real al proyecto EU y «Discard client IP data» en el panel de PostHog: comprobación del operador. El borrado local no elimina copias ya recibidas. Datos de bootcamp ficticios |
 | Secretos en repositorio / APK | Repo | Sin credenciales versionadas | `.env` en `.gitignore`; `pnpm audit` limpio; revisión manual sin hallazgos en archivos versionados | Superada (automatizado + revisión) | APK no escaneado por secretos dedicado |
 | Temporales escaneo e informes PDF | Android / web | Descartar temporales; no borrar fotos del usuario | Comportamiento en código/README; sin evidencia manual de filesystem | Pendiente manual | Comprobar en emulador si hace falta evidencia explícita |
 
@@ -212,7 +213,7 @@ Referencias de código (notificaciones y privacidad):
 | --- | --- | --- |
 | **MVP funcional** | Dominio, aplicación, gran parte de presentación e infraestructura vía 244 tests; APK debug compila | Navegador y emulador: flujos completos de catálogo, pautas, panel, CIMA, OCR, PDF, recordatorios |
 | **Offline** | Repositorios locales, reconciliación, ausencia de backend | Modo avión en Android; persistencia navegador tras cierre |
-| **Privacidad** | Consentimiento, borrado, textos en `privacy-content.ts`, cliente CIMA acotado | Lock screen real; instalación limpia solo Android; adb verificado en emulador |
+| **Privacidad** | Consentimiento `privacy-v2`, consentimiento `scan-telemetry-v1`, borrado local, textos en `privacy-content.ts`, cliente CIMA acotado, payload de telemetría acotado | Lock screen real; instalación limpia solo Android; adb verificado en emulador; envío real a PostHog y supresión de eventos al cerrar el bootcamp |
 
 ---
 
@@ -227,6 +228,7 @@ Referencias de código (notificaciones y privacidad):
 7. **ML Kit:** medidas DataTransport en manifiesto; sin auditoría de red que certifique cero telemetría.
 8. **CIMA:** términos de búsqueda e IP pueden quedar en registros del servicio público.
 9. **Build warnings** por tamaño de chunk **sql.js** en build web: conocidos; no impidieron `assembleDebug`.
+10. **PostHog:** métricas técnicas opcionales del escaneo, con datos ficticios en el bootcamp. Los eventos del proyecto de prueba se suprimen al cerrar la evaluación. El borrado local no elimina copias ya recibidas. «Discard client IP data» es un ajuste del proyecto y no acredita anonimización completa (CL-01 en `docs/CONSTITUTION.md` y `docs/dpia.md`). Langfuse no interviene en el OCR.
 
 ---
 

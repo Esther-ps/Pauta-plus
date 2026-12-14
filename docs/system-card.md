@@ -28,15 +28,15 @@ Fuente: docs/THIRD_PARTY.md; `setup-compliance detect` (aiSignals vacío en npm;
 
 Pruebas automatizadas Vitest, fronteras de capas (`check:boundaries`), build web y Gradle `assembleDebug` documentados en `docs/validation-bootcamp.md`. Supervisión humana en OCR y decisiones de medicación (docs/CONSTITUTION.md 7.5).
 
-**Langfuse:** variables opcionales en `.env.example` para telemetría local del flujo de agentes de desarrollo (`setup-langfuse`). **No** se usa para monitorizar ML Kit ni el comportamiento del OCR en la app.
+**Langfuse:** variables opcionales en `.env.example` para telemetría local del flujo de agentes de desarrollo (`setup-langfuse`). No monitoriza ML Kit ni el OCR de la app, y no recibe las observaciones de escaneo.
 
-**PostHog (u otra analítica de producto):** queda fuera de esta entrega; el feedback del bootcamp apunta a abordar la evaluación en una **issue independiente**. Sin PostHog ni SDK equivalente instalado en el cliente.
+**PostHog (`posthog-js`):** opcional en el cliente para métricas técnicas del escaneo en Android. El envío exige el consentimiento `scan-telemetry-v1` y `VITE_POSTHOG_KEY` junto con `VITE_POSTHOG_HOST` de la región EU. El payload queda acotado (sin texto OCR ni medicación). No hay `identify` ni perfiles de persona (`person_profiles: 'never'`). El proyecto de prueba del bootcamp usa datos ficticios; los eventos se suprimen al cerrar la evaluación. «Discard client IP data» es un ajuste de ese proyecto y no declara anonimización completa. El acuerdo de encargado y el borrado de copias ya recibidas quedan pendientes antes de usuarios reales (orientación preventiva CL-01 en `docs/CONSTITUTION.md`).
 
 Fuente: docs/validation-bootcamp.md; .env.example; README.md (alcance)
 
 ## Limitaciones y riesgos
 
-MVP local sin sync en nube; DPIA formal pendiente; posible telemetría ML Kit; iOS fuera de entrega actual. Detalle normativo y de datos: `docs/ai-act.md`, `docs/dpia.md`, `docs/security.md`, `docs/CONSTITUTION.md`.
+MVP local sin sync en nube; DPIA formal pendiente; posible telemetría ML Kit; telemetría PostHog del escaneo opcional, con copias ya recibidas fuera del borrado local; iOS fuera de entrega actual. Detalle normativo y de datos: `docs/ai-act.md`, `docs/dpia.md`, `docs/security.md`, `docs/CONSTITUTION.md`, `docs/THIRD_PARTY.md`.
 
 Fuente: README.md; docs/CONSTITUTION.md
 

@@ -20,6 +20,20 @@ Aplica a los ficheros del repositorio salvo dependencias con su propia licencia 
 - **Medidas en el cliente:** eliminación del pipeline DataTransport fusionado en `AndroidManifest.xml` (véase comentario en `android/app/build.gradle`). **Limitación:** no se ha ejecutado en este proyecto una auditoría de red que demuestre la ausencia total de tráfico hacia Google en todos los escenarios; la documentación describe diseño e intento de bloqueo, no una garantía absoluta.
 - **Condiciones:** [ML Kit terms](https://developers.google.com/ml-kit/terms) y documentación de privacidad de Google aplican al SDK; son independientes de Apache-2.0 del código propio.
 
+## PostHog (métricas técnicas del escaneo)
+
+- **Qué es:** biblioteca `posthog-js` en el cliente. El proyecto de destino se configura con `VITE_POSTHOG_KEY` y `VITE_POSTHOG_HOST`. Si falta una de las dos, el adaptador no envía.
+- **Uso en pauta+:** observaciones técnicas del escaneo de envase en Android, y solo con el consentimiento `scan-telemetry-v1` concedido. El host de despliegue es la región EU, por ejemplo `https://eu.i.posthog.com`. Web e iOS no generan estas observaciones. Langfuse no interviene: sigue reservado a trazas locales del entorno de agentes.
+- **Eventos:** `session_started`, `attempt_failed`, `attempt_succeeded`, `session_cancelled`, `session_failed`, `session_completed`.
+- **Propiedades de la observación:** `recognitionAvailable`, `attemptIndex`, `errorCode`, `ocrDurationMs`, `recognizedFieldCount`, `expectedFieldCount`, `fieldFillRate`, `captureSource`, `attemptCount`, `succeededAttemptCount`. `fieldFillRate` es el cociente de campos del borrador con texto sobre cinco. El código `consent.required` es el de privacidad local, distinto del consentimiento de telemetría.
+- **Fuera de esas propiedades:** texto OCR, valores de campos, nombres de medicamentos, imágenes, pautas, catálogo e identificadores de persona o de medicación de pauta+.
+- **Arranque del SDK:** autocaptura desactivada, grabación de sesión desactivada, pageview y pageleave desactivados, captura automática de excepciones desactivada, `person_profiles: 'never'`, `persistence: 'memory'`, sin `identify`. `before_send` descarta eventos ajenos a la lista y propiedades fuera del conjunto permitido.
+- **Metadatos del SDK:** con persistencia en memoria, PostHog puede generar `distinct_id`, `$device_id` y `$session_id` durante la carga del WebView. No son un identificador de persona de pauta+. Esa persistencia no demuestra que el proyecto deje de ver metadatos de conexión.
+- **IP:** en el proyecto PostHog el operador activa «Discard client IP data». Esa opción deja fuera la IP de cliente en la ingestión del proyecto y no equivale a anonimización completa: pueden quedar metadatos de conexión.
+- **Cola y borrado:** la cola de reintento está en memoria. Retirar el consentimiento la vacía y llama a la baja de captura del SDK; lo pendiente no se reintenta. Cerrar el WebView pierde esa cola. Borrar los datos de la app borra `optional_consent` en el dispositivo y deja los eventos ya aceptados por PostHog. El canal para ejercer derechos sobre esas copias queda pendiente antes de un uso con personas reales. En el bootcamp el proyecto es de prueba, los datos son ficticios y los eventos se suprimen al cerrar la evaluación.
+- **Encargo de tratamiento:** el acuerdo del art. 28 RGPD queda pendiente antes de usuarios reales. La orientación preventiva (CL-01) está en [CONSTITUTION.md](CONSTITUTION.md): no se descarta el art. 9 solo por el diseño, y no se declara cumplimiento jurídico definitivo.
+- **Condiciones:** las del alojamiento EU de PostHog y la licencia de `posthog-js`, independientes de Apache-2.0 del código propio.
+
 ## Otras dependencias
 
 Las bibliotecas npm y Android (Capacitor, React, SQLite, jsPDF, etc.) llevan sus propias licencias en `pnpm-lock.yaml`, `package.json` y los árboles de dependencias de Gradle. No se reproducen aquí; revisar el origen de cada componente si hace falta cumplimiento legal detallado.

@@ -69,7 +69,7 @@ Para guardar un trozo: «guarda el trozo» (commit con ficheros nombrados). Para
 | [CONSTITUTION.md](CONSTITUTION.md) | Constitución normativa, stack, límites sanitarios, RGPD |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Capas y decisiones técnicas |
 | [STYLE.md](STYLE.md) | Tema `pauta`, paleta e identidad visual |
-| [THIRD_PARTY.md](THIRD_PARTY.md) | CIMA-AEMPS, ML Kit y licencia Apache del código |
+| [THIRD_PARTY.md](THIRD_PARTY.md) | CIMA-AEMPS, ML Kit, PostHog y licencia Apache del código |
 | [AGENTS.md](../AGENTS.md) | Normas para agentes de IA |
 
 ## Código y capas

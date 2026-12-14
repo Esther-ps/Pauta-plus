@@ -12,6 +12,7 @@ Fecha: 2026-12-14.
 | Credenciales de desarrollo (`FORGE_TOKEN`, etc.) | `.env` local (gitignore) | Acceso al forge y servicios de agentes |
 | Código y artefactos de build | Repositorio y CI | Integridad del producto |
 | Consultas CIMA-AEMPS | Red HTTPS | Términos de búsqueda e IP visibles para el operador del servicio |
+| Observaciones técnicas del escaneo | Red HTTPS hacia PostHog, si hay consentimiento y proyecto configurado | Payload acotado; un fallo de filtrado podría ampliar el dato que sale del dispositivo |
 
 Fuente: docs/CONSTITUTION.md; docs/ARCHITECTURE.md; README.md
 
@@ -23,6 +24,7 @@ Fuente: docs/CONSTITUTION.md; docs/ARCHITECTURE.md; README.md
 | Atacante con acceso físico al móvil | SO / almacenamiento | Lectura o extracción de datos |
 | Proveedor CIMA-AEMPS | Tráfico HTTP de búsqueda | Operación del servicio público |
 | Google (ML Kit) | Posible telemetría documentada en términos | Operación del SDK |
+| PostHog (región EU) | Eventos del escaneo cuando el consentimiento y las variables lo permiten | Operación del proyecto de métricas |
 
 Fuente: docs/CONSTITUTION.md; docs/THIRD_PARTY.md
 
@@ -40,6 +42,7 @@ Fuente: docs/CONSTITUTION.md; docs/THIRD_PARTY.md
 | T-OCR-02 | Error en la dosis o concentración | Pautas | `uniqueConcentration` solo rellena si hay una coincidencia única del patrón mg/ml/etc.; concentración editable en revisión. **Hueco:** sin validación clínica de rangos de dosis. |
 | T-OCR-03 | Imagen de baja calidad (borrosa, reflejos) | OCR | Aviso en UI (`SCAN_INTRO_LIMITATIONS`); `scanTextMissing` si no hay líneas; repetir foto. **Hueco:** sin métrica de calidad de imagen antes de llamar a ML Kit. |
 | T-OCR-04 | Identificación errónea del producto (código nacional o presentación) | Alta en catálogo | Código nacional y presentación solo si hay candidato único; elección manual en CIMA o «Registrar manualmente». **Hueco:** código nacional ambiguo o ausente no impide continuar con otros campos incorrectos. |
+| T-07 | Inclusión de datos de salud o de texto OCR en la telemetría del escaneo | Observaciones hacia PostHog | Consentimiento `scan-telemetry-v1` desactivado por defecto e independiente de `privacy-v2`; validación de dominio y `before_send` con lista cerrada de propiedades; sin texto OCR, nombres ni pautas. Langfuse no recibe el OCR. **Hueco:** las copias ya recibidas en PostHog sobreviven al borrado local; el acuerdo de encargado queda pendiente antes de usuarios reales. |
 
 Fuente: docs/CONSTITUTION.md (7.5); docs/THIRD_PARTY.md; `src/domain/scan/build-medicine-box-label.ts`; `src/presentation/scan/scan-content.ts`; `src/presentation/scan/MedicineBoxScanSession.tsx`
 
@@ -47,7 +50,7 @@ Fuente: docs/CONSTITUTION.md (7.5); docs/THIRD_PARTY.md; `src/domain/scan/build-
 
 ## Riesgo residual
 
-Telemetría ML Kit/Google no verificada con captura de tráfico en este repo; dependencia de seguridad del dispositivo y del usuario; CIMA registra búsquedas según sus políticas.
+Telemetría ML Kit/Google no verificada con captura de tráfico en este repo; dependencia de seguridad del dispositivo y del usuario; CIMA registra búsquedas según sus políticas. PostHog puede conservar eventos ya aceptados y metadatos de conexión aunque el proyecto tenga «Discard client IP data»; esa opción no acredita anonimización completa. La orientación preventiva (CL-01) está en `docs/CONSTITUTION.md`.
 
 Fuente: docs/CONSTITUTION.md (reconocimiento del envase)
 

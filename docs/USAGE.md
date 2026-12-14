@@ -28,7 +28,7 @@ Algunas pantallas secundarias (p. ej. editor de pautas) muestran **volver** haci
 
 | Estado | Funcionalidad |
 | --- | --- |
-| **Implementado** | Desarrollo funcional del MVP y acabado visual; catálogo y pautas; **Hoy**, historial y resumen; informe PDF local; consentimiento y borrado; vademécum CIMA-AEMPS; recordatorios Android con aplazamiento; OCR de envase con ML Kit en Android. |
+| **Implementado** | Desarrollo funcional del MVP y acabado visual; catálogo y pautas; **Hoy**, historial y resumen; informe PDF local; consentimiento y borrado; vademécum CIMA-AEMPS; recordatorios Android con aplazamiento; OCR de envase con ML Kit en Android; métricas técnicas opcionales del escaneo (PostHog, consentimiento aparte). |
 | **Pendiente** | Validación exhaustiva en dispositivo físico Android. |
 | **Fuera de alcance** | Cliente iOS; backend, nube y auth; diario de síntomas; escritorio. |
 
@@ -42,7 +42,7 @@ La consulta a **CIMA-AEMPS** envía términos de búsqueda públicos; el servici
 
 El OCR con **ML Kit** procesa la imagen en el dispositivo; pauta+ aplica medidas para limitar telemetría del SDK, pero **no** se garantiza ausencia total de tráfico de red hacia Google sin auditoría de red (véase [ARCHITECTURE.md](ARCHITECTURE.md)).
 
-Usa datos ficticios en desarrollo.
+En la pantalla de privacidad y en **Ajustes** hay un segundo interruptor, **Enviar métricas técnicas del escaneo**. Está apagado hasta que lo actives. Es independiente del consentimiento para guardar la medicación en el dispositivo: apagarlo deja igual el catálogo, las pautas, el panel, CIMA, el reconocimiento y los recordatorios. Si lo activas, y solo en Android con el proyecto configurado, la app puede enviar a PostHog (Unión Europea) el curso técnico del escaneo: si terminó, cuántos campos del borrador traen texto, la duración del reconocimiento y códigos de fallo. Ese envío no incluye el texto leído, los nombres, las imágenes ni las pautas. En desarrollo y en el bootcamp usa datos ficticios. Borrar los datos de la app no borra métricas que PostHog ya haya recibido. Detalle: [THIRD_PARTY.md](THIRD_PARTY.md).
 
 > **Aviso:** pauta+ organiza información personal; no diagnostica ni recomienda tratamientos. Ver [CONSTITUTION.md](CONSTITUTION.md).
 
@@ -64,7 +64,7 @@ Desde **Pautas**: editar, pausar, reanudar y eliminar. Desactivar un producto de
 
 ## Escanear el envase en Android
 
-Desde **Medicación** o **Vademécum**, lectura **local** con **Google ML Kit** 16.0.1 (cámara o galería). Revisas el borrador, puedes buscar en CIMA (con red) y confirmas. La imagen temporal se descarta al terminar o cancelar. No disponible en navegador. La pauta se crea después en **Pautas**.
+Desde **Medicación** o **Vademécum**, lectura **local** con **Google ML Kit** 16.0.1 (cámara o galería). Revisas el borrador, puedes buscar en CIMA (con red) y confirmas. La imagen temporal se descarta al terminar o cancelar. No disponible en navegador. La pauta se crea después en **Pautas**. Las métricas técnicas de ese flujo solo salen si activaste el consentimiento de telemetría y el entorno tiene clave y host de PostHog; si no, el escaneo sigue igual.
 
 ## Consultar CIMA-AEMPS
 
@@ -92,4 +92,4 @@ En **Ajustes**, despliega **Herramientas técnicas (prueba de notificación)** �
 
 ## Stack (resumen)
 
-Capacitor, React, TypeScript, Vite, Tailwind + daisyUI (tema `pauta`), Zustand, SQLite nativo / SQL.js, ML Kit OCR local, API CIMA-AEMPS, Vitest. Detalle: [ARCHITECTURE.md](ARCHITECTURE.md) y [STYLE.md](STYLE.md).
+Capacitor, React, TypeScript, Vite, Tailwind + daisyUI (tema `pauta`), Zustand, SQLite nativo / SQL.js, ML Kit OCR local, API CIMA-AEMPS, `posthog-js` opcional para métricas del escaneo, Vitest. Detalle: [ARCHITECTURE.md](ARCHITECTURE.md) y [STYLE.md](STYLE.md).
