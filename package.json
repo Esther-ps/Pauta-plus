@@ -28,6 +28,7 @@
     "jeep-sqlite": "2.7.2",
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.9",
+    "posthog-js": "^1.458.9",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zustand": "^5.0.8"

@@ -31,6 +31,13 @@ export async function migrateUserSchema(executor: SqliteExecutor, clock = () => 
     );
   `);
   await executor.execute(`
+    CREATE TABLE IF NOT EXISTS optional_consent (
+      purpose_key TEXT PRIMARY KEY NOT NULL,
+      granted_at TEXT NOT NULL,
+      withdrawn_at TEXT
+    );
+  `);
+  await executor.execute(`
     CREATE TABLE IF NOT EXISTS schedules (
       id TEXT PRIMARY KEY NOT NULL,
       product_id TEXT NOT NULL,

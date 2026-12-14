@@ -1,0 +1,256 @@
+import type { BeforeSendFn, CaptureResult, PostHogConfig } from 'posthog-js';
+import type { MedicineBoxScanTelemetryPort } from '../../domain/scan/medicine-box-scan-telemetry-port.js';
+import {
+  MEDICINE_BOX_SCAN_TELEMETRY_EVENTS,
+  validateMedicineBoxScanObservation,
+  type MedicineBoxScanObservation,
+} from '../../domain/scan/medicine-box-scan-telemetry.js';
+
+const ALLOWED_PROPERTY_KEYS = [
+  'recognitionAvailable',
+  'attemptIndex',
+  'errorCode',
+  'ocrDurationMs',
+  'recognizedFieldCount',
+  'expectedFieldCount',
+  'fieldFillRate',
+  'captureSource',
+  'attemptCount',
+  'succeededAttemptCount',
+] as const;
+
+const ALLOWED_PROPERTY_KEY_SET = new Set<string>(ALLOWED_PROPERTY_KEYS);
+const TELEMETRY_EVENT_SET = new Set<string>(MEDICINE_BOX_SCAN_TELEMETRY_EVENTS);
+
+const technicalUnexpected = {
+  ok: false as const,
+  kind: 'TECHNICAL' as const,
+  code: 'technical.unexpected',
+};
+
+export type ScanTelemetryEnv = {
+  VITE_POSTHOG_KEY?: string;
+  VITE_POSTHOG_HOST?: string;
+};
+
+export type ScanTelemetryPostHogClient = {
+  init(token: string, config: Partial<PostHogConfig>): void;
+  capture(event: string, properties: Record<string, string | number | boolean>): CaptureResult | undefined;
+  optOutCapturing(): void;
+  optInCapturing(): void;
+};
+
+export type CreateMedicineBoxScanTelemetryDeps = {
+  env: ScanTelemetryEnv;
+  isScanTelemetryConsentGranted: () => Promise<boolean>;
+  clientFactory?: () => ScanTelemetryPostHogClient;
+};
+
+export type MedicineBoxScanTelemetry = MedicineBoxScanTelemetryPort & {
+  optIn(): Promise<void>;
+  optOut(): Promise<void>;
+};
+
+function configuredProject(env: ScanTelemetryEnv): { key: string; host: string } | null {
+  const key = env.VITE_POSTHOG_KEY?.trim() ?? '';
+  const host = env.VITE_POSTHOG_HOST?.trim() ?? '';
+  if (key === '' || host === '') {
+    return null;
+  }
+  return { key, host };
+}
+
+function observationProperties(observation: MedicineBoxScanObservation): Record<string, string | number | boolean> {
+  const properties: Record<string, string | number | boolean> = {};
+  for (const [key, value] of Object.entries(observation)) {
+    if (!ALLOWED_PROPERTY_KEY_SET.has(key)) {
+      continue;
+    }
+    if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+      properties[key] = value;
+    }
+  }
+  return properties;
+}
+
+function sanitizeCapture(event: CaptureResult): CaptureResult | null {
+  if (!TELEMETRY_EVENT_SET.has(event.event)) {
+    return null;
+  }
+  const properties: Record<string, CaptureResult['properties'][string]> = {};
+  for (const [key, value] of Object.entries(event.properties)) {
+    if (ALLOWED_PROPERTY_KEY_SET.has(key)) {
+      properties[key] = value;
+    }
+  }
+  return {
+    uuid: event.uuid,
+    event: event.event,
+    properties,
+    ...(event.timestamp ? { timestamp: event.timestamp } : {}),
+  };
+}
+
+async function createDefaultPostHogClient(): Promise<ScanTelemetryPostHogClient> {
+  const { default: posthog } = await import('posthog-js');
+  return {
+    init(token, config) {
+      posthog.init(token, config);
+    },
+    capture(event, properties) {
+      return posthog.capture(event, properties);
+    },
+    optOutCapturing() {
+      posthog.opt_out_capturing();
+    },
+    optInCapturing() {
+      posthog.opt_in_capturing({ captureEventName: false });
+    },
+  };
+}
+
+export function createMedicineBoxScanTelemetry(
+  deps: CreateMedicineBoxScanTelemetryDeps,
+): MedicineBoxScanTelemetry {
+  const pending: MedicineBoxScanObservation[] = [];
+  let client: ScanTelemetryPostHogClient | null = null;
+  let sendEnabled = false;
+  let generation = 0;
+
+  const beforeSend: BeforeSendFn = (event) => {
+    if (!sendEnabled) {
+      return null;
+    }
+    return sanitizeCapture(event);
+  };
+
+  // persistence: 'memory' keeps distinct_id, $device_id and $session_id in page memory
+  // for this WebView load. They are not a pauta+ person identifier.
+  // https://posthog.com/docs/libraries/js/persistence
+  function initConfig(apiHost: string): Partial<PostHogConfig> {
+    return {
+      api_host: apiHost,
+      autocapture: false,
+      disable_session_recording: true,
+      capture_pageview: false,
+      capture_pageleave: false,
+      capture_exceptions: false,
+      person_profiles: 'never',
+      persistence: 'memory',
+      disable_surveys: true,
+      disable_product_tours: true,
+      advanced_disable_feature_flags: true,
+      save_campaign_params: false,
+      save_referrer: false,
+      before_send: beforeSend,
+    };
+  }
+
+  async function ensureClient(project: { key: string; host: string }): Promise<ScanTelemetryPostHogClient> {
+    if (client) {
+      return client;
+    }
+    const created = deps.clientFactory ? deps.clientFactory() : await createDefaultPostHogClient();
+    created.init(project.key, initConfig(project.host));
+    client = created;
+    return created;
+  }
+
+  function dropPending(): void {
+    generation += 1;
+    pending.length = 0;
+    sendEnabled = false;
+  }
+
+  async function optOut(): Promise<void> {
+    dropPending();
+    try {
+      client?.optOutCapturing();
+    } catch {
+      sendEnabled = false;
+    }
+  }
+
+  async function optIn(): Promise<void> {
+    sendEnabled = true;
+    try {
+      client?.optInCapturing();
+    } catch {
+      sendEnabled = true;
+    }
+  }
+
+  async function flush(project: { key: string; host: string }, generationAtStart: number) {
+    const sdk = await ensureClient(project);
+    while (pending.length > 0) {
+      if (generation !== generationAtStart) {
+        pending.length = 0;
+        return { ok: true as const, value: undefined };
+      }
+      const stillGranted = await deps.isScanTelemetryConsentGranted();
+      if (!stillGranted || generation !== generationAtStart) {
+        dropPending();
+        try {
+          sdk.optOutCapturing();
+        } catch {
+          sendEnabled = false;
+        }
+        return { ok: true as const, value: undefined };
+      }
+      const next = pending[0];
+      if (!next) {
+        break;
+      }
+      sendEnabled = true;
+      sdk.optInCapturing();
+      const captured = sdk.capture(next.event, observationProperties(next));
+      if (generation !== generationAtStart) {
+        pending.length = 0;
+        sendEnabled = false;
+        return { ok: true as const, value: undefined };
+      }
+      if (captured === undefined) {
+        return technicalUnexpected;
+      }
+      pending.shift();
+    }
+    return { ok: true as const, value: undefined };
+  }
+
+  return {
+    optIn,
+    optOut,
+    async record(observation) {
+      const validated = validateMedicineBoxScanObservation(observation);
+      if ('kind' in validated) {
+        return { ok: false, kind: validated.kind, code: validated.code };
+      }
+      const generationAtStart = generation;
+      let granted = false;
+      try {
+        granted = await deps.isScanTelemetryConsentGranted();
+      } catch {
+        return technicalUnexpected;
+      }
+      if (!granted || generation !== generationAtStart) {
+        dropPending();
+        try {
+          client?.optOutCapturing();
+        } catch {
+          sendEnabled = false;
+        }
+        return { ok: true, value: undefined };
+      }
+      const project = configuredProject(deps.env);
+      if (!project) {
+        return { ok: true, value: undefined };
+      }
+      pending.push(validated);
+      try {
+        return await flush(project, generationAtStart);
+      } catch {
+        return technicalUnexpected;
+      }
+    },
+  };
+}
