@@ -97,6 +97,7 @@ describe('createMedicineBoxScanTelemetry payload', () => {
         $lib: 'web',
         $device_id: 'device-1',
         distinct_id: 'anon-1',
+        token: 'phc_test_project',
         commercialName: 'Aspirina',
         rawText: 'IBUPROFENO 600',
       },
@@ -106,6 +107,7 @@ describe('createMedicineBoxScanTelemetry payload', () => {
       recognitionAvailable: true,
       attemptIndex: 1,
       distinct_id: 'anon-1',
+      token: 'phc_test_project',
       $device_id: 'device-1',
       $lib: 'web',
     });
@@ -214,7 +216,7 @@ describe('createMedicineBoxScanTelemetry payload', () => {
     expect(sent).toEqual(['session_started']);
   });
 
-  it('saca de la cola local tras llamar a capture aunque no devuelva resultado', async () => {
+  it('mantiene la cola si capture no devuelve resultado y reintenta en el siguiente flush', async () => {
     const sent: string[] = [];
     let captureReturnsUndefined = true;
     const client: ScanTelemetryPostHogClient = {
@@ -242,9 +244,13 @@ describe('createMedicineBoxScanTelemetry payload', () => {
       clientFactory: () => client,
     });
 
-    await telemetry.record({ event: 'session_started', recognitionAvailable: true });
-    await telemetry.record(succeededAttempt);
-    expect(sent).toEqual(['attempt_succeeded']);
+    const failed = await telemetry.record({ event: 'session_started', recognitionAvailable: true });
+    expect(failed).toEqual({ ok: false, kind: 'TECHNICAL', code: 'technical.unexpected' });
+    expect(sent).toEqual([]);
+
+    const ok = await telemetry.record(succeededAttempt);
+    expect(ok).toEqual({ ok: true, value: undefined });
+    expect(sent).toEqual(['session_started', 'attempt_succeeded']);
   });
 
   it('before_send descarta lo ya aceptado por el cliente cuando el envío queda apagado', async () => {

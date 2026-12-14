@@ -1,5 +1,12 @@
+/// <reference types="vite/client" />
+
 import type { BeforeSendFn, CaptureResult, PostHogConfig } from 'posthog-js';
 import type { MedicineBoxScanTelemetryPort } from '../../domain/scan/medicine-box-scan-telemetry-port.js';
+import {
+  scanTelemetryDevError,
+  scanTelemetryDevLog,
+  webViewChromeMajorFromNavigator,
+} from '../../application/scan/scan-telemetry-dev-log.js';
 import {
   MEDICINE_BOX_SCAN_TELEMETRY_EVENTS,
   validateMedicineBoxScanObservation,
@@ -28,11 +35,14 @@ const EU_POSTHOG_HOSTNAMES = new Set(['eu.i.posthog.com', 'eu.posthog.com']);
 /** SDK transport keys kept by before_send; not pauta+ health data. */
 const BLOCKED_SDK_PROPERTY_KEYS = new Set(['$set', '$set_once', '$group_set', '$active_feature_flags']);
 
+/** posthog-js drops the event after before_send if these properties are removed (ingest 401 without token). */
+const INGESTION_REQUIRED_PROPERTY_KEYS = new Set(['token', 'distinct_id']);
+
 function isPostHogTransportProperty(key: string): boolean {
   if (BLOCKED_SDK_PROPERTY_KEYS.has(key)) {
     return false;
   }
-  if (key === 'distinct_id') {
+  if (INGESTION_REQUIRED_PROPERTY_KEYS.has(key)) {
     return true;
   }
   if (key.startsWith('$')) {
@@ -134,20 +144,63 @@ export function sanitizeCapture(event: CaptureResult): CaptureResult | null {
   };
 }
 
+function posthogSdkDiagnostics(posthog: {
+  is_capturing?: () => boolean;
+  has_opted_out_capturing?: () => boolean;
+  has_opted_in_capturing?: () => boolean;
+}): Record<string, unknown> {
+  return {
+    isCapturing: posthog.is_capturing?.() ?? null,
+    hasOptedOut: posthog.has_opted_out_capturing?.() ?? null,
+    hasOptedIn: posthog.has_opted_in_capturing?.() ?? null,
+    webViewChromeMajor: webViewChromeMajorFromNavigator(),
+  };
+}
+
+async function importPostHogModule() {
+  const module = await import('posthog-js');
+  return module.default;
+}
+
 async function createDefaultPostHogClient(): Promise<ScanTelemetryPostHogClient> {
-  const { default: posthog } = await import('posthog-js');
+  let posthog: Awaited<ReturnType<typeof importPostHogModule>>;
+  try {
+    posthog = await importPostHogModule();
+    scanTelemetryDevLog('posthog.module.import_ok', { webViewChromeMajor: webViewChromeMajorFromNavigator() });
+  } catch (error) {
+    scanTelemetryDevError('posthog.module.import_failed', {
+      name: error instanceof Error ? error.name : 'unknown',
+      message: error instanceof Error ? error.message : 'import failed',
+    });
+    throw error;
+  }
   return {
     init(token, config) {
       posthog.init(token, config);
+      scanTelemetryDevLog('posthog.init.called', posthogSdkDiagnostics(posthog));
     },
     capture(event, properties) {
-      return posthog.capture(event, properties);
+      const result = posthog.capture(event, properties);
+      scanTelemetryDevLog('posthog.capture', {
+        event,
+        captureReturned: result !== undefined,
+        ...posthogSdkDiagnostics(posthog),
+      });
+      if (result === undefined) {
+        scanTelemetryDevError('posthog.capture.noop', {
+          event,
+          hint: 'SDK returned undefined (init, consent, bot UA, before_send drop, or required property such as token removed)',
+        });
+      }
+      return result;
     },
     optOutCapturing() {
       posthog.opt_out_capturing();
+      scanTelemetryDevLog('posthog.optOutCapturing', posthogSdkDiagnostics(posthog));
     },
     optInCapturing() {
       posthog.opt_in_capturing({ captureEventName: false });
+      scanTelemetryDevLog('posthog.optInCapturing', posthogSdkDiagnostics(posthog));
     },
   };
 }
@@ -162,16 +215,23 @@ export function createMedicineBoxScanTelemetry(
 
   const beforeSend: BeforeSendFn = (event) => {
     if (!sendEnabled) {
+      scanTelemetryDevLog('before_send.drop', { reason: 'sendDisabled', event: event.event });
       return null;
     }
-    return sanitizeCapture(event);
+    const sanitized = sanitizeCapture(event);
+    if (sanitized === null) {
+      scanTelemetryDevLog('before_send.drop', { reason: 'sanitize', event: event.event });
+    } else {
+      scanTelemetryDevLog('before_send.allow', { event: event.event });
+    }
+    return sanitized;
   };
 
   // persistence: 'memory' keeps distinct_id, $device_id and $session_id in page memory
   // for this WebView load. They are not a pauta+ person identifier.
   // https://posthog.com/docs/libraries/js/persistence
   function initConfig(apiHost: string): Partial<PostHogConfig> {
-    return {
+    const config: Partial<PostHogConfig> = {
       api_host: apiHost,
       autocapture: false,
       disable_session_recording: true,
@@ -187,6 +247,19 @@ export function createMedicineBoxScanTelemetry(
       save_referrer: false,
       before_send: beforeSend,
     };
+    if (import.meta.env.DEV) {
+      config.debug = true;
+      config.loaded = (posthog) => {
+        scanTelemetryDevLog('posthog.init.loaded', posthogSdkDiagnostics(posthog));
+      };
+      config.on_request_error = (response) => {
+        scanTelemetryDevError('posthog.request_error', {
+          statusCode: response.statusCode,
+          textLength: typeof response.text === 'string' ? response.text.length : 0,
+        });
+      };
+    }
+    return config;
   }
 
   async function ensureClient(project: { key: string; host: string }): Promise<ScanTelemetryPostHogClient> {
@@ -206,20 +279,28 @@ export function createMedicineBoxScanTelemetry(
   }
 
   async function optOut(): Promise<void> {
+    scanTelemetryDevLog('adapter.optOut', { queueLength: pending.length, sendEnabled });
     dropPending();
     try {
       client?.optOutCapturing();
-    } catch {
+    } catch (error) {
       sendEnabled = false;
+      scanTelemetryDevError('adapter.optOut.error', {
+        name: error instanceof Error ? error.name : 'unknown',
+      });
     }
   }
 
   async function optIn(): Promise<void> {
     sendEnabled = true;
+    scanTelemetryDevLog('adapter.optIn', { clientReady: client !== null, sendEnabled: true });
     try {
       client?.optInCapturing();
-    } catch {
+    } catch (error) {
       sendEnabled = true;
+      scanTelemetryDevError('adapter.optIn.error', {
+        name: error instanceof Error ? error.name : 'unknown',
+      });
     }
   }
 
@@ -232,6 +313,12 @@ export function createMedicineBoxScanTelemetry(
       }
       const stillGranted = await deps.isScanTelemetryConsentGranted();
       if (!stillGranted || generation !== generationAtStart) {
+        scanTelemetryDevLog('flush.abort', {
+          stillGranted,
+          generation,
+          generationAtStart,
+          queueLength: pending.length,
+        });
         dropPending();
         try {
           sdk.optOutCapturing();
@@ -246,9 +333,24 @@ export function createMedicineBoxScanTelemetry(
       }
       sendEnabled = true;
       sdk.optInCapturing();
+      scanTelemetryDevLog('flush.capture', {
+        event: next.event,
+        queueLengthBeforeShift: pending.length,
+        generation,
+        generationAtStart,
+      });
+      let captureResult: CaptureResult | undefined;
       try {
-        sdk.capture(next.event, observationProperties(next));
-      } catch {
+        captureResult = sdk.capture(next.event, observationProperties(next));
+      } catch (error) {
+        scanTelemetryDevError('flush.capture.error', {
+          event: next.event,
+          name: error instanceof Error ? error.name : 'unknown',
+        });
+        return technicalUnexpected;
+      }
+      if (captureResult === undefined) {
+        scanTelemetryDevError('flush.capture.noop', { event: next.event });
         return technicalUnexpected;
       }
       if (generation !== generationAtStart) {
@@ -273,26 +375,45 @@ export function createMedicineBoxScanTelemetry(
       let granted = false;
       try {
         granted = await deps.isScanTelemetryConsentGranted();
-      } catch {
+      } catch (error) {
+        scanTelemetryDevError('record.consent.error', {
+          name: error instanceof Error ? error.name : 'unknown',
+        });
         return technicalUnexpected;
       }
+      scanTelemetryDevLog('record.consent', { granted, event: validated.event });
       if (!granted || generation !== generationAtStart) {
+        scanTelemetryDevLog('record.skip', {
+          reason: !granted ? 'consentNotGranted' : 'generationChanged',
+          event: validated.event,
+        });
         dropPending();
         try {
           client?.optOutCapturing();
-        } catch {
+        } catch (error) {
           sendEnabled = false;
+          scanTelemetryDevError('record.optOut.error', {
+            name: error instanceof Error ? error.name : 'unknown',
+          });
         }
         return { ok: true, value: undefined };
       }
       const project = configuredProject(deps.env);
       if (!project) {
+        scanTelemetryDevLog('record.skip', { reason: 'projectNotConfigured', event: validated.event });
         return { ok: true, value: undefined };
       }
       pending.push(validated);
+      scanTelemetryDevLog('record.enqueued', {
+        event: validated.event,
+        queueLength: pending.length,
+      });
       try {
         return await flush(project, generationAtStart);
-      } catch {
+      } catch (error) {
+        scanTelemetryDevError('record.flush.error', {
+          name: error instanceof Error ? error.name : 'unknown',
+        });
         return technicalUnexpected;
       }
     },
