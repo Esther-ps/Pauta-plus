@@ -104,6 +104,10 @@ Más comandos (`test`, `audit`, comprobación completa): [docs/COMMANDS.md](docs
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Capas, SQLite, CIMA, ML Kit, recordatorios |
 | [docs/STYLE.md](docs/STYLE.md) | Tema daisyUI `pauta` |
 | [docs/validation-bootcamp.md](docs/validation-bootcamp.md) | Matriz de validación bootcamp |
+| [docs/ai-act.md](docs/ai-act.md) | Clasificación orientativa AI Act (bootcamp) |
+| [docs/dpia.md](docs/dpia.md) | Evaluación de impacto en protección de datos (orientativa) |
+| [docs/security.md](docs/security.md) | Modelo de amenazas y mitigaciones |
+| [docs/system-card.md](docs/system-card.md) | Ficha del sistema, despliegue y límites |
 | [AGENTS.md](AGENTS.md) | Instrucciones para agentes |
 | [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md) | CIMA-AEMPS, ML Kit y licencia del código |
 | [LICENSE](LICENSE) / [NOTICE](NOTICE) | Apache-2.0 del código propio |

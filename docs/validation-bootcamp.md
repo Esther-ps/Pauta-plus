@@ -32,6 +32,23 @@ Las filas de la tabla siguiente reflejan la evidencia acumulada; los recuentos d
 
 ---
 
+## Documentación de compliance (bootcamp)
+
+Base orientativa generada con la skill `setup-compliance` del paquete delivery-workflow. **No certifica** cumplimiento normativo.
+
+| Documento | Comprobación |
+| --- | --- |
+| [ai-act.md](ai-act.md) | Categoría propuesta y recorrido con líneas `Fuente:` |
+| [dpia.md](dpia.md) | Coherencia con `CONSTITUTION.md` (§8); riesgos `DP-NN` donde aplica |
+| [security.md](security.md) | Amenazas locales y nota de no aplicabilidad de prompt injection LLM al OCR |
+| [system-card.md](system-card.md) | Stack Capacitor, ML Kit tercero, **sin Docker** |
+
+Comando de estado: `node .agents/skills/setup-compliance/scripts/setup-compliance.mjs detect` (debe listar los cuatro como `generado`).
+
+**model-card / data-card:** no aplican (sin modelo ni datos de entrenamiento propios; ver `system-card.md` y `THIRD_PARTY.md`).
+
+---
+
 ## Procedimiento: generar APK debug
 
 Ejecutar en la **raíz del repositorio** (carpeta con `package.json`).
