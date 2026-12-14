@@ -12,6 +12,7 @@ const succeededAttempt = {
   recognitionAvailable: true as const,
   attemptIndex: 1,
   ocrDurationMs: 40,
+  flowDurationMs: 120,
   recognizedFieldCount: 3,
   expectedFieldCount: MEDICINE_BOX_DRAFT_FIELD_COUNT,
   fieldFillRate: fieldFillRate(3),

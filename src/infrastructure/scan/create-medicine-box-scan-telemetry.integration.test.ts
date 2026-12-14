@@ -13,6 +13,7 @@ const succeededAttempt = {
   recognitionAvailable: true as const,
   attemptIndex: 1,
   ocrDurationMs: 40,
+  flowDurationMs: 120,
   recognizedFieldCount: 3,
   expectedFieldCount: MEDICINE_BOX_DRAFT_FIELD_COUNT,
   fieldFillRate: fieldFillRate(3),
@@ -74,6 +75,7 @@ describe('createMedicineBoxScanTelemetry payload', () => {
           recognitionAvailable: true,
           attemptIndex: 1,
           ocrDurationMs: 40,
+          flowDurationMs: 120,
           recognizedFieldCount: 3,
           expectedFieldCount: 5,
           fieldFillRate: 0.6,
@@ -103,6 +105,9 @@ describe('createMedicineBoxScanTelemetry payload', () => {
     expect(sanitized?.properties).toEqual({
       recognitionAvailable: true,
       attemptIndex: 1,
+      distinct_id: 'anon-1',
+      $device_id: 'device-1',
+      $lib: 'web',
     });
     expect(sanitized).not.toHaveProperty('$set');
     expect(JSON.stringify(sanitized)).not.toMatch(/Aspirina|IBUPROFENO/);
@@ -113,6 +118,18 @@ describe('createMedicineBoxScanTelemetry payload', () => {
         properties: { commercialName: 'Aspirina' },
       }),
     ).toBeNull();
+  });
+
+  it('rechaza hosts fuera de la región EU', async () => {
+    const recorder = recordingClient();
+    const telemetry = createMedicineBoxScanTelemetry({
+      env: { VITE_POSTHOG_KEY: 'phc_test_project', VITE_POSTHOG_HOST: 'https://us.i.posthog.com' },
+      isScanTelemetryConsentGranted: async () => true,
+      clientFactory: () => recorder.client,
+    });
+    await telemetry.record(succeededAttempt);
+    expect(recorder.initCalls).toHaveLength(0);
+    expect(recorder.captured).toHaveLength(0);
   });
 
   it('no inicializa el cliente sin consentimiento o sin proyecto', async () => {
@@ -195,6 +212,39 @@ describe('createMedicineBoxScanTelemetry payload', () => {
     await telemetry.record({ event: 'session_started', recognitionAvailable: true });
 
     expect(sent).toEqual(['session_started']);
+  });
+
+  it('saca de la cola local tras llamar a capture aunque no devuelva resultado', async () => {
+    const sent: string[] = [];
+    let captureReturnsUndefined = true;
+    const client: ScanTelemetryPostHogClient = {
+      init() {
+        return undefined;
+      },
+      capture(event) {
+        if (captureReturnsUndefined) {
+          captureReturnsUndefined = false;
+          return undefined;
+        }
+        sent.push(event);
+        return { uuid: '00000000-0000-4000-8000-000000000099', event, properties: {} };
+      },
+      optOutCapturing() {
+        return undefined;
+      },
+      optInCapturing() {
+        return undefined;
+      },
+    };
+    const telemetry = createMedicineBoxScanTelemetry({
+      env: { VITE_POSTHOG_KEY: 'phc_test_project', VITE_POSTHOG_HOST: EU_HOST },
+      isScanTelemetryConsentGranted: async () => true,
+      clientFactory: () => client,
+    });
+
+    await telemetry.record({ event: 'session_started', recognitionAvailable: true });
+    await telemetry.record(succeededAttempt);
+    expect(sent).toEqual(['attempt_succeeded']);
   });
 
   it('before_send descarta lo ya aceptado por el cliente cuando el envío queda apagado', async () => {

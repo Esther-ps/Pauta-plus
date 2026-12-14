@@ -65,6 +65,7 @@ function initialPhase(recognitionAvailable: boolean): MedicineBoxScanPhase {
 
 type ScanSessionStats = {
   started: boolean;
+  sessionStartedAtMs: number;
   outcomeSent: boolean;
   outcomePending: boolean;
   generation: number;
@@ -78,6 +79,7 @@ type ScanSessionStats = {
 function emptyScanSessionStats(): ScanSessionStats {
   return {
     started: false,
+    sessionStartedAtMs: 0,
     outcomeSent: false,
     outcomePending: false,
     generation: 0,
@@ -86,6 +88,13 @@ function emptyScanSessionStats(): ScanSessionStats {
     nextAttemptIndex: 1,
     captureSource: null,
   };
+}
+
+function flowDurationSinceSessionStart(sessionStartedAtMs: number): number {
+  if (sessionStartedAtMs <= 0) {
+    return 0;
+  }
+  return Math.max(0, Math.round(performance.now() - sessionStartedAtMs));
 }
 
 export function MedicineBoxScanSession({
@@ -173,11 +182,13 @@ export function MedicineBoxScanSession({
     stats.lastErrorCode = undefined;
     stats.captureSource = null;
     const recognizedFieldCount = countRecognizedMedicineBoxFields(recognized);
+    const flowDurationMs = flowDurationSinceSessionStart(stats.sessionStartedAtMs);
     recordObservation({
       event: 'attempt_succeeded',
       recognitionAvailable: true,
       attemptIndex,
       ocrDurationMs,
+      flowDurationMs,
       recognizedFieldCount,
       expectedFieldCount: MEDICINE_BOX_DRAFT_FIELD_COUNT,
       fieldFillRate: fieldFillRate(recognizedFieldCount),
@@ -192,6 +203,7 @@ export function MedicineBoxScanSession({
     const stats = statsRef.current;
     if (!stats.started) {
       stats.started = true;
+      stats.sessionStartedAtMs = performance.now();
       recordObservation({ event: 'session_started', recognitionAvailable: true });
     }
     const generation = stats.generation + 1;

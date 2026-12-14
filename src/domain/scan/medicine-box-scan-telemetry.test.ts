@@ -41,6 +41,7 @@ describe('validateMedicineBoxScanObservation', () => {
         recognitionAvailable: true,
         attemptIndex: 1,
         ocrDurationMs: -1,
+        flowDurationMs: 0,
         recognizedFieldCount: 0,
         expectedFieldCount: MEDICINE_BOX_DRAFT_FIELD_COUNT,
         fieldFillRate: fieldFillRate(0),

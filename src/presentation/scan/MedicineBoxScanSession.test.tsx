@@ -494,25 +494,27 @@ describe('MedicineBoxScanSession', () => {
     });
     await closeSession(harness);
 
-    expect(harness.observations).toEqual([
-      { event: 'session_started', recognitionAvailable: true },
-      {
-        event: 'attempt_succeeded',
-        recognitionAvailable: true,
-        attemptIndex: 1,
-        ocrDurationMs: 40,
-        recognizedFieldCount: 3,
-        expectedFieldCount: 5,
-        fieldFillRate: 0.6,
-        captureSource: 'camera',
-      },
-      {
-        event: 'session_completed',
-        recognitionAvailable: true,
-        attemptCount: 1,
-        succeededAttemptCount: 1,
-      },
-    ]);
+    expect(harness.observations).toHaveLength(3);
+    expect(harness.observations[0]).toEqual({ event: 'session_started', recognitionAvailable: true });
+    expect(harness.observations[1]).toMatchObject({
+      event: 'attempt_succeeded',
+      recognitionAvailable: true,
+      attemptIndex: 1,
+      ocrDurationMs: 40,
+      recognizedFieldCount: 3,
+      expectedFieldCount: 5,
+      fieldFillRate: 0.6,
+      captureSource: 'camera',
+    });
+    expect((harness.observations[1] as { flowDurationMs?: number }).flowDurationMs).toEqual(
+      expect.any(Number),
+    );
+    expect(harness.observations[2]).toEqual({
+      event: 'session_completed',
+      recognitionAvailable: true,
+      attemptCount: 1,
+      succeededAttemptCount: 1,
+    });
   });
 
   it('registra consent.required como fallo de intento de escaneo', async () => {
@@ -595,7 +597,7 @@ describe('MedicineBoxScanSession', () => {
         clickButton(harness.container, SCAN_CAMERA_LABEL);
         await Promise.resolve();
       });
-      harness.recognitions.push({ ok: false, kind: 'DOMAIN', code: 'scan.text_missing' });
+      harness.recognitions.push(textMissing());
       await act(async () => {
         clickButton(harness.container, SCAN_CONFIRM_PREVIEW_LABEL);
         await Promise.resolve();

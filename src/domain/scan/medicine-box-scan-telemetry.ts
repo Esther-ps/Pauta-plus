@@ -43,6 +43,7 @@ export type MedicineBoxScanAttemptSucceeded = RecognitionAvailable &
     event: 'attempt_succeeded';
     attemptIndex: number;
     ocrDurationMs: number;
+    flowDurationMs: number;
     recognizedFieldCount: number;
     expectedFieldCount: typeof MEDICINE_BOX_DRAFT_FIELD_COUNT;
     fieldFillRate: number;
@@ -183,6 +184,7 @@ function validateAttemptSucceeded(value: Record<string, unknown>): MedicineBoxSc
       'recognitionAvailable',
       'attemptIndex',
       'ocrDurationMs',
+      'flowDurationMs',
       'recognizedFieldCount',
       'expectedFieldCount',
       'fieldFillRate',
@@ -198,6 +200,12 @@ function validateAttemptSucceeded(value: Record<string, unknown>): MedicineBoxSc
     return scanTelemetryInvalid();
   }
   if (!isSafeIntegerInRange(value.ocrDurationMs, 0, MAX_COUNT)) {
+    return scanTelemetryInvalid();
+  }
+  if (!isSafeIntegerInRange(value.flowDurationMs, 0, MAX_COUNT)) {
+    return scanTelemetryInvalid();
+  }
+  if (value.flowDurationMs < value.ocrDurationMs) {
     return scanTelemetryInvalid();
   }
   if (!isSafeIntegerInRange(value.recognizedFieldCount, 0, MEDICINE_BOX_DRAFT_FIELD_COUNT)) {
@@ -218,6 +226,7 @@ function validateAttemptSucceeded(value: Record<string, unknown>): MedicineBoxSc
     recognitionAvailable: true,
     attemptIndex: value.attemptIndex,
     ocrDurationMs: value.ocrDurationMs,
+    flowDurationMs: value.flowDurationMs,
     recognizedFieldCount: value.recognizedFieldCount,
     expectedFieldCount: MEDICINE_BOX_DRAFT_FIELD_COUNT,
     fieldFillRate: rate,

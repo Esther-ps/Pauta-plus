@@ -11,6 +11,7 @@ const ALLOWED_PROPERTY_KEYS = [
   'attemptIndex',
   'errorCode',
   'ocrDurationMs',
+  'flowDurationMs',
   'recognizedFieldCount',
   'expectedFieldCount',
   'fieldFillRate',
@@ -20,6 +21,44 @@ const ALLOWED_PROPERTY_KEYS = [
 ] as const;
 
 const ALLOWED_PROPERTY_KEY_SET = new Set<string>(ALLOWED_PROPERTY_KEYS);
+
+/** PostHog EU ingestion hosts (https only). */
+const EU_POSTHOG_HOSTNAMES = new Set(['eu.i.posthog.com', 'eu.posthog.com']);
+
+/** SDK transport keys kept by before_send; not pauta+ health data. */
+const BLOCKED_SDK_PROPERTY_KEYS = new Set(['$set', '$set_once', '$group_set', '$active_feature_flags']);
+
+function isPostHogTransportProperty(key: string): boolean {
+  if (BLOCKED_SDK_PROPERTY_KEYS.has(key)) {
+    return false;
+  }
+  if (key === 'distinct_id') {
+    return true;
+  }
+  if (key.startsWith('$')) {
+    return true;
+  }
+  return ALLOWED_PROPERTY_KEY_SET.has(key);
+}
+
+export function normalizeEuPostHogHost(rawHost: string): string | null {
+  const trimmed = rawHost.trim();
+  if (trimmed === '') {
+    return null;
+  }
+  try {
+    const url = new URL(trimmed);
+    if (url.protocol !== 'https:') {
+      return null;
+    }
+    if (!EU_POSTHOG_HOSTNAMES.has(url.hostname)) {
+      return null;
+    }
+    return url.origin;
+  } catch {
+    return null;
+  }
+}
 const TELEMETRY_EVENT_SET = new Set<string>(MEDICINE_BOX_SCAN_TELEMETRY_EVENTS);
 
 const technicalUnexpected = {
@@ -54,10 +93,14 @@ export type MedicineBoxScanTelemetry = MedicineBoxScanTelemetryPort & {
 function configuredProject(env: ScanTelemetryEnv): { key: string; host: string } | null {
   const key = env.VITE_POSTHOG_KEY?.trim() ?? '';
   const host = env.VITE_POSTHOG_HOST?.trim() ?? '';
-  if (key === '' || host === '') {
+  if (key === '') {
     return null;
   }
-  return { key, host };
+  const apiHost = normalizeEuPostHogHost(host);
+  if (!apiHost) {
+    return null;
+  }
+  return { key, host: apiHost };
 }
 
 function observationProperties(observation: MedicineBoxScanObservation): Record<string, string | number | boolean> {
@@ -73,13 +116,13 @@ function observationProperties(observation: MedicineBoxScanObservation): Record<
   return properties;
 }
 
-function sanitizeCapture(event: CaptureResult): CaptureResult | null {
+export function sanitizeCapture(event: CaptureResult): CaptureResult | null {
   if (!TELEMETRY_EVENT_SET.has(event.event)) {
     return null;
   }
   const properties: Record<string, CaptureResult['properties'][string]> = {};
   for (const [key, value] of Object.entries(event.properties)) {
-    if (ALLOWED_PROPERTY_KEY_SET.has(key)) {
+    if (isPostHogTransportProperty(key)) {
       properties[key] = value;
     }
   }
@@ -203,14 +246,15 @@ export function createMedicineBoxScanTelemetry(
       }
       sendEnabled = true;
       sdk.optInCapturing();
-      const captured = sdk.capture(next.event, observationProperties(next));
+      try {
+        sdk.capture(next.event, observationProperties(next));
+      } catch {
+        return technicalUnexpected;
+      }
       if (generation !== generationAtStart) {
         pending.length = 0;
         sendEnabled = false;
         return { ok: true as const, value: undefined };
-      }
-      if (captured === undefined) {
-        return technicalUnexpected;
       }
       pending.shift();
     }
