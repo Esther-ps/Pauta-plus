@@ -15,7 +15,7 @@ Documento de evidencia y procedimientos para la entrega del proyecto final del b
 | Inicial | `aedc5e6`, TASK-01 (ronda 0) | install, test, boundaries, audit, build, cap:sync, Gradle |
 | Cierre | `73ef38c` (documentación), TASK-06 | `pnpm test`, `check:boundaries`, `build` re-ejecutados 2026-12-12 |
 | Auditoría documental | `ab47625` | `pnpm test` (62/244), `check:boundaries`, `build`, `cap:sync`, `assembleDebug`; `allowBackup=false` 2026-12-13 |
-| Corrección docs compliance (#34) | *(commit de esta fila en staging)* | 2026-12-14: `pnpm test` (62/244), `check:boundaries`, `build`, `node .agents/skills/setup-compliance/scripts/setup-compliance.mjs detect` (sin `cap:sync` ni Gradle en esta sesión) |
+| Corrección docs compliance (#34) | `da4775b` | 2026-12-14: `pnpm test` (62/244), `check:boundaries`, `build`, `node .agents/skills/setup-compliance/scripts/setup-compliance.mjs detect` (sin `cap:sync` ni Gradle en esta sesión) |
 
 Las filas de la tabla siguiente reflejan la evidencia acumulada; los recuentos de test/fronteras/build de la sesión 2026-12-14 coinciden con la auditoría documental salvo que se indique otra cosa en la fila.
 
