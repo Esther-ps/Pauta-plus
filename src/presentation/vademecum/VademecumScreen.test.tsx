@@ -163,11 +163,7 @@ describe('VademecumDetailPanel', () => {
 describe('HomeScreen vademécum', () => {
   it('muestra el acceso al vademécum en la navegación principal', () => {
     const html = renderToStaticMarkup(
-      <HomeScreen
-        onScheduleProbe={noopAction}
-        onCancelProbe={noopAction}
-        onOpenVademecum={() => undefined}
-      />,
+      <HomeScreen onOpenVademecum={() => undefined} />,
     );
 
     expect(html).toContain(OPEN_VADEMECUM_LABEL);

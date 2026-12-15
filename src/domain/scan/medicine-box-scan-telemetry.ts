@@ -18,6 +18,10 @@ export const MEDICINE_BOX_SCAN_ATTEMPT_ERROR_CODES = [
   'scan.permission_denied',
   'scan.unavailable',
   'scan.text_missing',
+  'scan.busy',
+  'scan.image_too_large',
+  'scan.recognition_timeout',
+  'scan.attempts_exceeded',
   'consent.required',
   'technical.unexpected',
 ] as const;

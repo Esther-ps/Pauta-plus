@@ -1,9 +1,20 @@
 import { Capacitor } from '@capacitor/core';
 import {
+  scanBusy,
+  scanImageTooLarge,
   scanPermissionDenied,
+  scanRecognitionTimeout,
   scanTextMissing,
   scanUnavailable,
 } from '../../domain/errors/catalog.js';
+import type { DomainError } from '../../domain/errors/domain-error.js';
+import {
+  MEDICINE_BOX_CAPTURE_MAX_HEIGHT,
+  MEDICINE_BOX_CAPTURE_MAX_WIDTH,
+  MEDICINE_BOX_CAPTURE_QUALITY,
+  MEDICINE_BOX_OCR_RECOGNITION_TIMEOUT_MS,
+  normalizeMedicineBoxOcrText,
+} from '../../domain/scan/medicine-box-ocr-guardrails.js';
 import type {
   MedicineBoxCaptureResult,
   MedicineBoxCaptureSource,
@@ -63,7 +74,45 @@ function blankText(rawText: string): boolean {
   return rawText.trim().length === 0;
 }
 
+function mapNativeRecognitionError(error: unknown): MedicineBoxRecognizeResult {
+  const message = error instanceof Error ? error.message : String(error);
+  const lowered = message.toLowerCase();
+  if (lowered.includes('already in progress') || lowered.includes('scan_busy')) {
+    return { outcome: 'failed', error: scanBusy() };
+  }
+  if (lowered.includes('too large') || lowered.includes('resolution too high')) {
+    return { outcome: 'failed', error: scanImageTooLarge() };
+  }
+  return { outcome: 'failed', error: scanUnavailable() };
+}
+
+async function recognizeWithTimeout(path: string): Promise<{ rawText: string }> {
+  let timeoutId: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      MedicineBoxRecognizer.recognize({ path }),
+      new Promise<never>((_, reject) => {
+        timeoutId = setTimeout(() => {
+          reject(new Error('scan_recognition_timeout'));
+        }, MEDICINE_BOX_OCR_RECOGNITION_TIMEOUT_MS);
+      }),
+    ]);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    if (message.includes('scan_recognition_timeout')) {
+      throw scanRecognitionTimeout();
+    }
+    throw error;
+  } finally {
+    if (timeoutId !== undefined) {
+      clearTimeout(timeoutId);
+    }
+  }
+}
+
 export function createMedicineBoxImageAdapter(): MedicineBoxImagePort {
+  let recognitionInFlight = false;
+
   return {
     recognitionAvailable(): boolean {
       return Capacitor.getPlatform() === 'android';
@@ -74,7 +123,11 @@ export function createMedicineBoxImageAdapter(): MedicineBoxImagePort {
         return { outcome: 'denied', error: scanUnavailable() };
       }
 
-      const result = await captureMedicineBoxPhoto(source);
+      const result = await captureMedicineBoxPhoto(source, {
+        width: MEDICINE_BOX_CAPTURE_MAX_WIDTH,
+        height: MEDICINE_BOX_CAPTURE_MAX_HEIGHT,
+        quality: MEDICINE_BOX_CAPTURE_QUALITY,
+      });
       if (isMedicineBoxCameraCaptureError(result)) {
         switch (result.outcome) {
           case 'cancelled':
@@ -93,20 +146,30 @@ export function createMedicineBoxImageAdapter(): MedicineBoxImagePort {
         return { outcome: 'failed', error: scanUnavailable() };
       }
 
+      if (recognitionInFlight) {
+        return { outcome: 'failed', error: scanBusy() };
+      }
+
       const stored = resolveStoredCapture(handle);
       if (!stored) {
         return { outcome: 'failed', error: scanUnavailable() };
       }
 
+      recognitionInFlight = true;
       try {
-        const result = await MedicineBoxRecognizer.recognize({ path: stored.filePath });
-        if (blankText(result.rawText)) {
+        const result = await recognizeWithTimeout(stored.filePath);
+        const rawText = normalizeMedicineBoxOcrText(result.rawText);
+        if (blankText(rawText)) {
           return { outcome: 'failed', error: scanTextMissing() };
         }
-        return { outcome: 'recognized', rawText: result.rawText };
-      } catch {
-        return { outcome: 'failed', error: scanUnavailable() };
+        return { outcome: 'recognized', rawText };
+      } catch (error) {
+        if (typeof error === 'object' && error !== null && 'kind' in error && 'code' in error) {
+          return { outcome: 'failed', error: error as DomainError };
+        }
+        return mapNativeRecognitionError(error);
       } finally {
+        recognitionInFlight = false;
         forgetHandle(handle);
       }
     },

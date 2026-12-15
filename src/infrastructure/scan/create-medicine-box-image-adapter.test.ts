@@ -57,4 +57,51 @@ describe('createMedicineBoxImageAdapter', () => {
     expect(JSON.stringify(result)).not.toContain('/secret/data');
     expect(JSON.stringify(result)).not.toContain('scan.jpg');
   });
+
+  it('rejects a second concurrent recognition with scan.busy', async () => {
+    captureMedicineBoxPhoto
+      .mockResolvedValueOnce({
+        outcome: 'captured',
+        filePath: '/cache/a.jpg',
+        previewUri: 'file://a',
+      })
+      .mockResolvedValueOnce({
+        outcome: 'captured',
+        filePath: '/cache/b.jpg',
+        previewUri: 'file://b',
+      });
+
+    let releaseFirst!: () => void;
+    const firstStarted = new Promise<void>((resolve) => {
+      recognize.mockImplementationOnce(
+        () =>
+          new Promise((resolveRecognize) => {
+            releaseFirst = () => resolveRecognize({ rawText: 'Producto A' });
+            resolve();
+          }),
+      );
+    });
+
+    const adapter = createMedicineBoxImageAdapter();
+    const first = await adapter.capture('camera');
+    const second = await adapter.capture('camera');
+    if (first.outcome !== 'captured' || second.outcome !== 'captured') {
+      throw new Error('expected two captures');
+    }
+
+    const inFlight = adapter.recognize(first.value.handle);
+    await firstStarted;
+
+    const concurrent = await adapter.recognize(second.value.handle);
+    expect(concurrent).toEqual({
+      outcome: 'failed',
+      error: { kind: 'CONFLICT', code: 'scan.busy' },
+    });
+
+    releaseFirst();
+    await expect(inFlight).resolves.toEqual({
+      outcome: 'recognized',
+      rawText: 'Producto A',
+    });
+  });
 });

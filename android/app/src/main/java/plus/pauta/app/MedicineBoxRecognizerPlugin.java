@@ -1,5 +1,6 @@
 package plus.pauta.app;
 
+import android.graphics.BitmapFactory;
 import android.net.Uri;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -14,9 +15,14 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 @CapacitorPlugin(name = "MedicineBoxRecognizer")
 public class MedicineBoxRecognizerPlugin extends Plugin {
+
+    private static final long MAX_IMAGE_BYTES = 12L * 1024 * 1024;
+    private static final int MAX_IMAGE_DIMENSION_PX = 4096;
+    private final AtomicBoolean recognitionInFlight = new AtomicBoolean(false);
 
     @PluginMethod
     public void recognize(PluginCall call) {
@@ -39,6 +45,18 @@ public class MedicineBoxRecognizerPlugin extends Plugin {
             return;
         }
 
+        if (!isImageWithinLimits(workFile)) {
+            deleteIfAppTemporary(workFile);
+            call.reject("Image too large");
+            return;
+        }
+
+        if (!recognitionInFlight.compareAndSet(false, true)) {
+            deleteIfAppTemporary(workFile);
+            call.reject("Recognition already in progress");
+            return;
+        }
+
         final File fileToDelete = workFile;
         try {
             InputImage image = InputImage.fromFilePath(getContext(), android.net.Uri.fromFile(workFile));
@@ -50,6 +68,7 @@ public class MedicineBoxRecognizerPlugin extends Plugin {
                         result.put("rawText", joinLines(text));
                         call.resolve(result);
                     } finally {
+                        recognitionInFlight.set(false);
                         deleteIfAppTemporary(fileToDelete);
                     }
                 })
@@ -57,13 +76,29 @@ public class MedicineBoxRecognizerPlugin extends Plugin {
                     try {
                         call.reject("Recognition failed");
                     } finally {
+                        recognitionInFlight.set(false);
                         deleteIfAppTemporary(fileToDelete);
                     }
                 });
         } catch (Exception error) {
+            recognitionInFlight.set(false);
             deleteIfAppTemporary(fileToDelete);
             call.reject("Could not read the image");
         }
+    }
+
+    private boolean isImageWithinLimits(File file) {
+        long length = file.length();
+        if (length <= 0 || length > MAX_IMAGE_BYTES) {
+            return false;
+        }
+        BitmapFactory.Options bounds = new BitmapFactory.Options();
+        bounds.inJustDecodeBounds = true;
+        BitmapFactory.decodeFile(file.getAbsolutePath(), bounds);
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+            return false;
+        }
+        return bounds.outWidth <= MAX_IMAGE_DIMENSION_PX && bounds.outHeight <= MAX_IMAGE_DIMENSION_PX;
     }
 
     @PluginMethod

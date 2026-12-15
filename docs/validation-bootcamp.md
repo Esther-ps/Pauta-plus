@@ -154,6 +154,7 @@ Leyenda de **estado:**
 | Vademécum CIMA-AEMPS | Navegador (red) | Búsqueda y ficha; sin enviar pautas/historial | Tests cliente HTTP / parsing | Superada (automatizado) | Búsqueda real contra API: pendiente manual |
 | Vademécum | Android | Igual con red | — | Pendiente manual | — |
 | OCR envase (ML Kit) | Navegador | No disponible | Código y guards | Superada (automatizado: no disponible) | — |
+| Guardrails OCR (texto, concurrencia, intentos) | Cliente | Límites documentados y probados en Vitest | `medicine-box-ocr-guardrails`, adaptador imagen, `build-medicine-box-label` | Superada (automatizado) | Límites nativos de fichero: código en plugin; evidencia manual opcional |
 | OCR envase | Android | OCR en dispositivo, sin nube | — | Pendiente manual | Requiere emulador/dispositivo con cámara o galería |
 | Recordatorios de pauta | Navegador | Sin notificaciones nativas | Tests reconciliación sin scheduler real | Superada (automatizado) | — |
 | Recordatorios de pauta | Android emulador | Programación, texto genérico, offline | Gradle OK; lógica en tests | Pendiente manual | ARCHITECTURE: varios escenarios nativos aún sin evidencia explícita en emulador |
@@ -224,8 +225,7 @@ Referencias de código (notificaciones y privacidad):
 3. **iOS:** fuera del alcance de esta entrega (no pendiente de validar en esta fase).
 4. **`adb install`:** verificado en emulador el 2026-12-12; dispositivo físico sin contrastar.
 5. **Recordatorios nativos:** Vitest no sustituye comprobación en emulador (ARCHITECTURE § Metodología de validación).
-6. **Notificación de prueba** en Ajustes → Herramientas técnicas: auxiliar para permisos; no sustituye avisos ligados a pautas.
-7. **ML Kit:** medidas DataTransport en manifiesto; sin auditoría de red que certifique cero telemetría.
+6. **ML Kit:** medidas DataTransport en manifiesto; sin auditoría de red que certifique cero telemetría.
 8. **CIMA:** términos de búsqueda e IP pueden quedar en registros del servicio público.
 9. **Build warnings** por tamaño de chunk **sql.js** en build web: conocidos; no impidieron `assembleDebug`.
 10. **PostHog:** métricas técnicas opcionales del escaneo, con datos ficticios en el bootcamp. Los eventos del proyecto de prueba se suprimen al cerrar la evaluación. El borrado local no elimina copias ya recibidas. «Discard client IP data» es un ajuste del proyecto y no acredita anonimización completa (CL-01 en `docs/CONSTITUTION.md` y `docs/dpia.md`). Langfuse no interviene en el OCR.

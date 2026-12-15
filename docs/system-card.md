@@ -26,7 +26,7 @@ Fuente: docs/THIRD_PARTY.md; `setup-compliance detect` (aiSignals vacío en npm;
 
 ## Evaluación
 
-Pruebas automatizadas Vitest, fronteras de capas (`check:boundaries`), build web y Gradle `assembleDebug` documentados en `docs/validation-bootcamp.md`. Supervisión humana en OCR y decisiones de medicación (docs/CONSTITUTION.md 7.5).
+Pruebas automatizadas Vitest, fronteras de capas (`check:boundaries`), build web y Gradle `assembleDebug` documentados en `docs/validation-bootcamp.md`. Supervisión humana en OCR y decisiones de medicación (docs/CONSTITUTION.md 7.5). Guardrails de OCR on-device (límites de imagen y texto, un reconocimiento en vuelo, tiempo máximo e intentos por sesión): `src/domain/scan/medicine-box-ocr-guardrails.ts` y `docs/security.md`.
 
 **Langfuse:** variables opcionales en `.env.example` para telemetría local del flujo de agentes de desarrollo (`setup-langfuse`). No monitoriza ML Kit ni el OCR de la app, y no recibe las observaciones de escaneo.
 

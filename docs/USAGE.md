@@ -12,7 +12,7 @@ Tras aceptar el consentimiento (`privacy-v2`), la app muestra la barra inferior 
 | **Medicación** | Catálogo de medicamentos y suplementos; acceso a **Pautas**; escaneo de envase (Android). |
 | **Vademécum** | Búsqueda y ficha **CIMA-AEMPS** (requiere red en esta pantalla). |
 | **Historial** | Historial filtrado, resumen visual e **informe PDF** local. |
-| **Ajustes** | Privacidad, recordatorios, borrado de datos; **Herramientas técnicas (prueba de notificación)** en Android. |
+| **Ajustes** | Privacidad, recordatorios, borrado de datos y telemetría opcional del escaneo. |
 
 Algunas pantallas secundarias (p. ej. editor de pautas) muestran **volver** hacia Medicación u otra pestaña; no hay una pantalla «Inicio» separada.
 
@@ -88,7 +88,7 @@ La app programa horarios de pautas activas sin conexión. Aviso genérico «Reco
 
 ## Notificación de prueba
 
-En **Ajustes**, despliega **Herramientas técnicas (prueba de notificación)** → «Programar notificación de prueba» (unos segundos después) o «Cancelar notificación de prueba». Sirve para permisos; no sustituye recordatorios de pauta.
+Los permisos de notificación de pauta se solicitan al activar recordatorios desde **Ajustes** o al crear o editar una pauta con avisos.
 
 ## Stack (resumen)
 

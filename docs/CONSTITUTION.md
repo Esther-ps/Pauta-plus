@@ -94,7 +94,7 @@ Objetivo, visión, alcance funcional del MVP y presentación del producto: [READ
 
 5.7. La aplicación no debe interpretar una toma no registrada como confirmación de incumplimiento del tratamiento.
 
-5.8. El cliente incluye recordatorios locales de pauta en Android y, como herramienta auxiliar, una **notificación de prueba** en **Ajustes → Herramientas técnicas (prueba de notificación)**. La validación en emulador, en dispositivo físico pendiente y las limitaciones por plataforma están en [ARCHITECTURE.md](ARCHITECTURE.md) y [validation-bootcamp.md](validation-bootcamp.md); no se garantiza comportamiento no contrastado.
+5.8. El cliente incluye recordatorios locales de pauta en Android. La validación en emulador, en dispositivo físico pendiente y las limitaciones por plataforma están en [ARCHITECTURE.md](ARCHITECTURE.md) y [validation-bootcamp.md](validation-bootcamp.md); no se garantiza comportamiento no contrastado. No se exponen en la UI herramientas de prueba de notificación para la persona usuaria final.
 
 ## 6. Información farmacológica
 

@@ -118,6 +118,16 @@ En Android, el catálogo y el vademécum leen el texto de la caja en el disposit
 
 La imagen sirve para el reconocimiento y se borra al reconocer, al repetir, al cancelar o al salir. No queda en SQLite ni sale hacia CIMA como imagen. Las fronteras entre capas se comprueban con `pnpm run check:boundaries`.
 
+### Guardrails de recursos y seguridad (OCR)
+
+- **Dominio** (`medicine-box-ocr-guardrails.ts`): constantes de tamaño, tiempo e intentos; `normalizeMedicineBoxOcrText` antes de `buildMedicineBoxLabel`.
+- **Infraestructura** (`create-medicine-box-image-adapter.ts`): un reconocimiento en vuelo, tiempo máximo de espera al plugin, normalización del `rawText`.
+- **Platform** (`capacitor-medicine-box-camera.ts`): tope de resolución y calidad de captura.
+- **Nativo** (`MedicineBoxRecognizerPlugin.java`): rechazo por tamaño o resolución de fichero y mutex de reconocimiento.
+- **Presentación** (`MedicineBoxScanSession.tsx`): tope de intentos por sesión; fase `busy` evita acciones paralelas en UI.
+
+Detalle orientativo de amenazas: [security.md](security.md).
+
 ### ML Kit — medidas de privacidad y limitaciones
 
 - El reconocimiento es **local**; no se envía la imagen a un servicio de OCR en la nube de pauta+.
@@ -174,7 +184,7 @@ Puerto en dominio; adaptador en infraestructura; orquestación en aplicación; r
 
 1. Las reglas de calendario y reconciliación se comprueban con Vitest; el navegador no entrega notificaciones nativas.
 2. En **emulador Android** se contrastan, según el plan de cada tarea, programación y cancelación de avisos de pauta, privacidad del texto del aviso, entrega sin conexión y recuperación tras reinicio. La apertura de la toma desde la notificación en el emulador puede seguir pendiente de evidencia explícita.
-3. La notificación de **prueba** en **Ajustes → Herramientas técnicas (prueba de notificación)** (`schedule-probe-notification`) es auxiliar para permisos; no sustituye la validación de los recordatorios ligados a pautas.
+3. La programación de recordatorios de pauta se valida con pruebas automatizadas y sesiones manuales en emulador; no hay herramientas de prueba expuestas en la UI de producción.
 4. **iOS** queda fuera del alcance de esta entrega. La validación en **dispositivo Android físico** sigue pendiente; no se garantiza comportamiento en hardware real hasta probarlo.
 5. No documentar como garantizado un comportamiento nativo no contrastado en la plataforma usada.
 
