@@ -16,6 +16,12 @@ export const MEDICINE_BOX_IMAGE_QUALITY_SAMPLE_MAX_SIDE = 512;
 
 export const MEDICINE_BOX_IMAGE_OVEREXPOSURE_LUMINANCE_THRESHOLD = 250;
 
+export const MEDICINE_BOX_IMAGE_QUALITY_METRICS_SCHEMA_VERSION = 2 as const;
+
+export const IMAGE_QUALITY_MEASUREMENT_STATUSES = ['validated', 'unavailable'] as const;
+
+export type ImageQualityMeasurementStatus = (typeof IMAGE_QUALITY_MEASUREMENT_STATUSES)[number];
+
 export type MedicineBoxImageQualityScores = Readonly<{
   sharpnessScore: number;
   brightnessScore: number;
@@ -23,14 +29,38 @@ export type MedicineBoxImageQualityScores = Readonly<{
   overexposureScore: number;
 }>;
 
-export type MedicineBoxRecognitionAttemptMetrics = MedicineBoxImageQualityScores &
-  Readonly<{
-    attemptId: string;
-    imageWidthPx: number;
-    imageHeightPx: number;
-    imageBytes: number;
-    ocrLineCount: number;
-  }>;
+export const IMAGE_QUALITY_SCORE_KEYS = [
+  'sharpnessScore',
+  'brightnessScore',
+  'contrastScore',
+  'overexposureScore',
+] as const;
+
+type RecognitionAttemptMetricsCore = Readonly<{
+  attemptId: string;
+  imageQualityMetricsSchemaVersion: typeof MEDICINE_BOX_IMAGE_QUALITY_METRICS_SCHEMA_VERSION;
+  imageQualityMeasurementStatus: ImageQualityMeasurementStatus;
+  imageWidthPx: number;
+  imageHeightPx: number;
+  imageBytes: number;
+  ocrLineCount: number;
+  imageQualityDurationMs: number;
+  ocrDurationMs: number;
+}>;
+
+export type MedicineBoxRecognitionAttemptMetrics =
+  | (RecognitionAttemptMetricsCore &
+      MedicineBoxImageQualityScores & { imageQualityMeasurementStatus: 'validated' })
+  | (RecognitionAttemptMetricsCore & { imageQualityMeasurementStatus: 'unavailable' });
+
+export type MedicineBoxImageQualityMeasureResult = Readonly<{
+  status: ImageQualityMeasurementStatus;
+  imageWidthPx: number;
+  imageHeightPx: number;
+  imageBytes: number;
+  durationMs: number;
+  scores?: MedicineBoxImageQualityScores;
+}>;
 
 const ATTEMPT_ID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -65,9 +95,6 @@ function rgbToLuminance(r: number, g: number, b: number): number {
   return 0.299 * r + 0.587 * g + 0.114 * b;
 }
 
-/**
- * Convierte RGBA contigua a luminancia 0..255 por píxel (misma longitud que width*height).
- */
 export function rgbaToLuminance(
   rgba: Readonly<Uint8ClampedArray | Uint8Array>,
   width: number,
@@ -83,9 +110,6 @@ export function rgbaToLuminance(
   return out;
 }
 
-/**
- * Nitidez (varianza del laplaciano), luminosidad media, contraste (desviación típica) y fracción sobreexpuesta.
- */
 export function computeMedicineBoxImageQualityFromLuminance(
   luminance: Readonly<Float64Array>,
   width: number,
@@ -184,6 +208,54 @@ function isOcrLineCount(value: unknown): value is number {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
 }
 
+function isDurationMs(value: unknown): value is number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
+}
+
+function isMeasurementStatus(value: unknown): value is ImageQualityMeasurementStatus {
+  return value === 'validated' || value === 'unavailable';
+}
+
+function hasAnyScoreKey(value: Record<string, unknown>): boolean {
+  return IMAGE_QUALITY_SCORE_KEYS.some((key) => Object.hasOwn(value, key));
+}
+
+export function unavailableMedicineBoxImageQualityMeasure(
+  durationMs: number,
+  meta: Readonly<{ imageWidthPx?: number; imageHeightPx?: number; imageBytes?: number }> = {},
+): MedicineBoxImageQualityMeasureResult {
+  return {
+    status: 'unavailable',
+    imageWidthPx: meta.imageWidthPx ?? 0,
+    imageHeightPx: meta.imageHeightPx ?? 0,
+    imageBytes: meta.imageBytes ?? 0,
+    durationMs: Math.max(0, Math.trunc(durationMs)),
+  };
+}
+
+export function buildMedicineBoxRecognitionAttemptMetrics(input: {
+  attemptId: string;
+  measure: MedicineBoxImageQualityMeasureResult;
+  ocrLineCount: number;
+  ocrDurationMs: number;
+}): MedicineBoxRecognitionAttemptMetrics {
+  const core: RecognitionAttemptMetricsCore = {
+    attemptId: input.attemptId,
+    imageQualityMetricsSchemaVersion: MEDICINE_BOX_IMAGE_QUALITY_METRICS_SCHEMA_VERSION,
+    imageQualityMeasurementStatus: input.measure.status,
+    imageWidthPx: input.measure.imageWidthPx,
+    imageHeightPx: input.measure.imageHeightPx,
+    imageBytes: input.measure.imageBytes,
+    ocrLineCount: input.ocrLineCount,
+    imageQualityDurationMs: input.measure.durationMs,
+    ocrDurationMs: input.ocrDurationMs,
+  };
+  if (input.measure.status === 'validated' && input.measure.scores) {
+    return { ...core, ...input.measure.scores, imageQualityMeasurementStatus: 'validated' };
+  }
+  return { ...core, imageQualityMeasurementStatus: 'unavailable' };
+}
+
 export function validateMedicineBoxRecognitionAttemptMetrics(
   input: unknown,
 ): MedicineBoxRecognitionAttemptMetrics | DomainError {
@@ -194,12 +266,44 @@ export function validateMedicineBoxRecognitionAttemptMetrics(
   if (typeof value.attemptId !== 'string' || !isMedicineBoxRecognitionAttemptId(value.attemptId)) {
     return scanTelemetryInvalid();
   }
+  if (value.imageQualityMetricsSchemaVersion !== MEDICINE_BOX_IMAGE_QUALITY_METRICS_SCHEMA_VERSION) {
+    return scanTelemetryInvalid();
+  }
+  if (!isMeasurementStatus(value.imageQualityMeasurementStatus)) {
+    return scanTelemetryInvalid();
+  }
   if (!isImageDimension(value.imageWidthPx) || !isImageDimension(value.imageHeightPx)) {
     return scanTelemetryInvalid();
   }
   if (!isImageBytes(value.imageBytes)) {
     return scanTelemetryInvalid();
   }
+  if (!isOcrLineCount(value.ocrLineCount)) {
+    return scanTelemetryInvalid();
+  }
+  if (!isDurationMs(value.imageQualityDurationMs) || !isDurationMs(value.ocrDurationMs)) {
+    return scanTelemetryInvalid();
+  }
+
+  const core: RecognitionAttemptMetricsCore = {
+    attemptId: value.attemptId,
+    imageQualityMetricsSchemaVersion: MEDICINE_BOX_IMAGE_QUALITY_METRICS_SCHEMA_VERSION,
+    imageQualityMeasurementStatus: value.imageQualityMeasurementStatus,
+    imageWidthPx: value.imageWidthPx,
+    imageHeightPx: value.imageHeightPx,
+    imageBytes: value.imageBytes,
+    ocrLineCount: value.ocrLineCount,
+    imageQualityDurationMs: value.imageQualityDurationMs,
+    ocrDurationMs: value.ocrDurationMs,
+  };
+
+  if (value.imageQualityMeasurementStatus === 'unavailable') {
+    if (hasAnyScoreKey(value)) {
+      return scanTelemetryInvalid();
+    }
+    return { ...core, imageQualityMeasurementStatus: 'unavailable' };
+  }
+
   if (!isQualityScore(value.sharpnessScore)) {
     return scanTelemetryInvalid();
   }
@@ -212,57 +316,20 @@ export function validateMedicineBoxRecognitionAttemptMetrics(
   if (!isQualityScore(value.overexposureScore)) {
     return scanTelemetryInvalid();
   }
-  if (!isOcrLineCount(value.ocrLineCount)) {
-    return scanTelemetryInvalid();
-  }
   return {
-    attemptId: value.attemptId,
-    imageWidthPx: value.imageWidthPx,
-    imageHeightPx: value.imageHeightPx,
-    imageBytes: value.imageBytes,
+    ...core,
+    imageQualityMeasurementStatus: 'validated',
     sharpnessScore: value.sharpnessScore,
     brightnessScore: value.brightnessScore,
     contrastScore: value.contrastScore,
     overexposureScore: value.overexposureScore,
-    ocrLineCount: value.ocrLineCount,
-  };
-}
-
-type MedicineBoxImageFileMeta = Readonly<{
-  imageWidthPx: number;
-  imageHeightPx: number;
-  imageBytes: number;
-}>;
-
-export function buildMedicineBoxRecognitionAttemptMetrics(
-  attemptId: string,
-  snapshot: Readonly<Partial<MedicineBoxImageFileMeta> & MedicineBoxImageQualityScores> | null,
-  ocrLineCount: number,
-): MedicineBoxRecognitionAttemptMetrics {
-  const base = snapshot ?? {
-    imageWidthPx: 0,
-    imageHeightPx: 0,
-    imageBytes: 0,
-    sharpnessScore: 0,
-    brightnessScore: 0,
-    contrastScore: 0,
-    overexposureScore: 0,
-  };
-  return {
-    attemptId,
-    imageWidthPx: base.imageWidthPx ?? 0,
-    imageHeightPx: base.imageHeightPx ?? 0,
-    imageBytes: base.imageBytes ?? 0,
-    sharpnessScore: base.sharpnessScore,
-    brightnessScore: base.brightnessScore,
-    contrastScore: base.contrastScore,
-    overexposureScore: base.overexposureScore,
-    ocrLineCount,
   };
 }
 
 export const RECOGNITION_ATTEMPT_METRIC_KEYS = [
   'attemptId',
+  'imageQualityMetricsSchemaVersion',
+  'imageQualityMeasurementStatus',
   'imageWidthPx',
   'imageHeightPx',
   'imageBytes',
@@ -271,4 +338,8 @@ export const RECOGNITION_ATTEMPT_METRIC_KEYS = [
   'contrastScore',
   'overexposureScore',
   'ocrLineCount',
+  'imageQualityDurationMs',
+  'ocrDurationMs',
 ] as const;
+
+export const RECOGNITION_ATTEMPT_METRIC_OPTIONAL_KEYS = [...IMAGE_QUALITY_SCORE_KEYS] as const;

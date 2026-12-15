@@ -37,7 +37,7 @@ function renderSettings(
           value: {
             granted: true,
             grantedAt: '2026-01-01T00:00:00.000Z',
-            purposeKey: 'scan-telemetry-v1',
+            purposeKey: 'scan-telemetry-v2',
             withdrawnAt: null,
           },
         }),
@@ -46,7 +46,7 @@ function renderSettings(
           value: {
             granted: false,
             grantedAt: '2026-01-01T00:00:00.000Z',
-            purposeKey: 'scan-telemetry-v1',
+            purposeKey: 'scan-telemetry-v2',
             withdrawnAt: '2026-01-02T00:00:00.000Z',
           },
         }),

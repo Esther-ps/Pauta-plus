@@ -29,30 +29,13 @@ function isDomainError(value: unknown): value is DomainError {
   return typeof value === 'object' && value !== null && 'kind' in value && 'code' in value;
 }
 
-function ocrDurationMilliseconds(startedAt: number, finishedAt: number): number {
-  if (!Number.isFinite(startedAt) || !Number.isFinite(finishedAt)) {
-    return 0;
-  }
-  const elapsed = finishedAt - startedAt;
-  if (elapsed <= 0) {
-    return 0;
-  }
-  const whole = Math.trunc(elapsed);
-  if (whole > Number.MAX_SAFE_INTEGER) {
-    return Number.MAX_SAFE_INTEGER;
-  }
-  return whole;
-}
-
 export async function recognizeMedicineBox(
   deps: RecognizeMedicineBoxDeps,
   command: RecognizeMedicineBoxCommand,
 ): Promise<RecognizeMedicineBoxResult> {
   return withMedicineBoxConsent(deps, async () => {
     try {
-      const startedAt = deps.clock().getTime();
       const result = await deps.medicineBoxImage.recognize(command.handle);
-      const ocrDurationMs = ocrDurationMilliseconds(startedAt, deps.clock().getTime());
       if (result.outcome === 'failed') {
         return {
           ok: false,
@@ -71,7 +54,10 @@ export async function recognizeMedicineBox(
           recognitionMetrics: result.metrics,
         };
       }
-      return { ok: true, value: { label, ocrDurationMs, recognitionMetrics: result.metrics } };
+      return {
+        ok: true,
+        value: { label, ocrDurationMs: result.metrics.ocrDurationMs, recognitionMetrics: result.metrics },
+      };
     } catch {
       return technicalUnexpected();
     } finally {

@@ -13,7 +13,6 @@ const succeededAttempt = {
   event: 'attempt_succeeded' as const,
   recognitionAvailable: true as const,
   attemptIndex: 1,
-  ocrDurationMs: 40,
   flowDurationMs: 120,
   recognizedFieldCount: 3,
   expectedFieldCount: MEDICINE_BOX_DRAFT_FIELD_COUNT,
@@ -76,7 +75,6 @@ describe('createMedicineBoxScanTelemetry payload', () => {
         properties: {
           recognitionAvailable: true,
           attemptIndex: 1,
-          ocrDurationMs: 40,
           flowDurationMs: 120,
           recognizedFieldCount: 3,
           expectedFieldCount: 5,

@@ -30,18 +30,18 @@ function createPort(
 }
 
 describe('recognizeMedicineBox', () => {
-  it('measures only the recognition call', async () => {
-    let now = 1_000;
-    const port = createPort(async () => {
-      now += 42;
-      return { outcome: 'recognized', rawText, metrics: MEDICINE_BOX_RECOGNITION_METRICS_FIXTURE };
-    });
+  it('uses ocr duration from adapter metrics only', async () => {
+    const port = createPort(async () => ({
+      outcome: 'recognized',
+      rawText,
+      metrics: { ...MEDICINE_BOX_RECOGNITION_METRICS_FIXTURE, ocrDurationMs: 42 },
+    }));
 
     const result = await recognizeMedicineBox(
       {
         consent: createFakeConsentRepository(grantedConsent(PRIVACY_PURPOSE_VERSION)),
         medicineBoxImage: port,
-        clock: () => new Date(now),
+        clock: () => new Date(1_000),
       },
       { handle },
     );
@@ -50,26 +50,7 @@ describe('recognizeMedicineBox', () => {
     expect(port.discardCalls).toEqual([handle]);
   });
 
-  it('reports zero milliseconds when the clock moves backwards', async () => {
-    let now = 5_000;
-    const port = createPort(async () => {
-      now -= 80;
-      return { outcome: 'recognized', rawText, metrics: MEDICINE_BOX_RECOGNITION_METRICS_FIXTURE };
-    });
-
-    const result = await recognizeMedicineBox(
-      {
-        consent: createFakeConsentRepository(grantedConsent(PRIVACY_PURPOSE_VERSION)),
-        medicineBoxImage: port,
-        clock: () => new Date(now),
-      },
-      { handle },
-    );
-
-    expect(result).toMatchObject({ ok: true, value: { ocrDurationMs: 0 } });
-  });
-
-  it('omits duration when recognition fails', async () => {
+  it('returns recognition metrics when recognition fails', async () => {
     const port = createPort(async () => ({
       outcome: 'failed',
       error: scanTextMissing(),

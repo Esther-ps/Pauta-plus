@@ -153,6 +153,7 @@ export function MedicineBoxScanSession({
   function noteAttemptFailed(
     code: string,
     recognitionMetrics?: MedicineBoxRecognitionAttemptMetrics,
+    captureSourceForAttempt?: MedicineBoxCaptureSource,
   ): void {
     const errorCode = toMedicineBoxScanAttemptErrorCode(code);
     if (!errorCode) {
@@ -163,19 +164,19 @@ export function MedicineBoxScanSession({
     stats.nextAttemptIndex += 1;
     stats.attemptCount += 1;
     stats.lastErrorCode = errorCode;
+    const captureSource = captureSourceForAttempt ?? stats.captureSource ?? 'camera';
     stats.captureSource = null;
     recordObservation({
       event: 'attempt_failed',
       recognitionAvailable: true,
       attemptIndex,
       errorCode,
-      ...(recognitionMetrics ?? {}),
+      ...(recognitionMetrics ? { captureSource, ...recognitionMetrics } : {}),
     });
   }
 
   function noteAttemptSucceeded(
     recognized: MedicineBoxLabel,
-    ocrDurationMs: number,
     captureSource: MedicineBoxCaptureSource,
     recognitionMetrics: MedicineBoxRecognitionAttemptMetrics,
   ): void {
@@ -192,7 +193,6 @@ export function MedicineBoxScanSession({
       event: 'attempt_succeeded',
       recognitionAvailable: true,
       attemptIndex,
-      ocrDurationMs,
       flowDurationMs,
       recognizedFieldCount,
       expectedFieldCount: MEDICINE_BOX_DRAFT_FIELD_COUNT,
@@ -343,19 +343,14 @@ export function MedicineBoxScanSession({
       setActiveHandle(null);
 
       if (!result.ok) {
-        noteAttemptFailed(result.code, result.recognitionMetrics);
+        noteAttemptFailed(result.code, result.recognitionMetrics, captureSource);
         setPreviewUri(null);
         setPhase('intro');
         setErrorCode(result.code);
         return;
       }
 
-      noteAttemptSucceeded(
-        result.value.label,
-        result.value.ocrDurationMs,
-        captureSource,
-        result.value.recognitionMetrics,
-      );
+      noteAttemptSucceeded(result.value.label, captureSource, result.value.recognitionMetrics);
       setLabel(result.value.label);
       setReviewFields(reviewFieldsFromLabel(result.value.label));
       setPreviewUri(null);

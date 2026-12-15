@@ -12,15 +12,18 @@ import {
   buildMedicineBoxRecognitionAttemptMetrics,
   countMedicineBoxOcrDetectedLines,
   newMedicineBoxRecognitionAttemptId,
+  unavailableMedicineBoxImageQualityMeasure,
+  type MedicineBoxImageQualityMeasureResult,
 } from '../../domain/scan/medicine-box-image-quality.js';
 import {
   MEDICINE_BOX_CAPTURE_MAX_HEIGHT,
   MEDICINE_BOX_CAPTURE_MAX_WIDTH,
   MEDICINE_BOX_CAPTURE_QUALITY,
+  MEDICINE_BOX_IMAGE_QUALITY_MEASUREMENT_TIMEOUT_MS,
   MEDICINE_BOX_OCR_RECOGNITION_TIMEOUT_MS,
   normalizeMedicineBoxOcrText,
 } from '../../domain/scan/medicine-box-ocr-guardrails.js';
-import { measureMedicineBoxImageQuality } from './measure-medicine-box-image-quality.js';
+import { measureMedicineBoxImageQualityBounded } from './measure-medicine-box-image-quality.js';
 import type {
   MedicineBoxCaptureResult,
   MedicineBoxCaptureSource,
@@ -41,6 +44,12 @@ type StoredCapture = Readonly<{
 }>;
 
 const captureByHandleId = new Map<string, StoredCapture>();
+
+export type CreateMedicineBoxImageAdapterDeps = Readonly<{
+  measureQuality?: (filePath: string) => Promise<MedicineBoxImageQualityMeasureResult>;
+  qualityMeasurementTimeoutMs?: number;
+  now?: () => number;
+}>;
 
 function newHandleId(): string {
   return crypto.randomUUID();
@@ -141,8 +150,40 @@ async function drainNativeRecognition(nativeRecognition: Promise<{ rawText: stri
   }
 }
 
-export function createMedicineBoxImageAdapter(): MedicineBoxImagePort {
+function elapsedMs(startedAt: number, finishedAt: number): number {
+  if (!Number.isFinite(startedAt) || !Number.isFinite(finishedAt)) {
+    return 0;
+  }
+  const elapsed = finishedAt - startedAt;
+  if (elapsed <= 0) {
+    return 0;
+  }
+  const whole = Math.trunc(elapsed);
+  return whole > Number.MAX_SAFE_INTEGER ? Number.MAX_SAFE_INTEGER : whole;
+}
+
+async function measureQualitySafe(
+  filePath: string,
+  measureQuality: (filePath: string) => Promise<MedicineBoxImageQualityMeasureResult>,
+  timeoutMs: number,
+): Promise<MedicineBoxImageQualityMeasureResult> {
+  try {
+    return await measureMedicineBoxImageQualityBounded(filePath, timeoutMs, measureQuality);
+  } catch {
+    return unavailableMedicineBoxImageQualityMeasure(0);
+  }
+}
+
+export function createMedicineBoxImageAdapter(
+  deps: CreateMedicineBoxImageAdapterDeps = {},
+): MedicineBoxImagePort {
   let recognitionInFlight = false;
+  const now = deps.now ?? (() => performance.now());
+  const qualityTimeoutMs =
+    deps.qualityMeasurementTimeoutMs ?? MEDICINE_BOX_IMAGE_QUALITY_MEASUREMENT_TIMEOUT_MS;
+  const measureQuality =
+    deps.measureQuality ??
+    ((filePath: string) => measureMedicineBoxImageQualityBounded(filePath, qualityTimeoutMs));
 
   return {
     recognitionAvailable(): boolean {
@@ -188,33 +229,54 @@ export function createMedicineBoxImageAdapter(): MedicineBoxImagePort {
 
       recognitionInFlight = true;
       const attemptId = newMedicineBoxRecognitionAttemptId();
-      const qualitySnapshot = await measureMedicineBoxImageQuality(stored.filePath);
-      const nativeRecognition = MedicineBoxRecognizer.recognize({ path: stored.filePath });
+      let nativeRecognition: Promise<{ rawText: string }> | undefined;
+
       try {
-        const result = await recognizeWithTimeout(nativeRecognition);
-        const detectedLines = countMedicineBoxOcrDetectedLines(result.rawText);
-        const metrics = buildMedicineBoxRecognitionAttemptMetrics(attemptId, qualitySnapshot, detectedLines);
-        const rawText = normalizeMedicineBoxOcrText(result.rawText);
-        if (blankText(rawText)) {
-          return { outcome: 'failed', error: scanTextMissing(), metrics };
+        const qualityMeasure = await measureQualitySafe(stored.filePath, measureQuality, qualityTimeoutMs);
+
+        nativeRecognition = MedicineBoxRecognizer.recognize({ path: stored.filePath });
+        const ocrStartedAt = now();
+        try {
+          const result = await recognizeWithTimeout(nativeRecognition);
+          const ocrDurationMs = elapsedMs(ocrStartedAt, now());
+          const detectedLines = countMedicineBoxOcrDetectedLines(result.rawText);
+          const metrics = buildMedicineBoxRecognitionAttemptMetrics({
+            attemptId,
+            measure: qualityMeasure,
+            ocrLineCount: detectedLines,
+            ocrDurationMs,
+          });
+          const rawText = normalizeMedicineBoxOcrText(result.rawText);
+          if (blankText(rawText)) {
+            return { outcome: 'failed', error: scanTextMissing(), metrics };
+          }
+          return { outcome: 'recognized', rawText, metrics };
+        } catch (error) {
+          const ocrDurationMs = elapsedMs(ocrStartedAt, now());
+          const metrics = buildMedicineBoxRecognitionAttemptMetrics({
+            attemptId,
+            measure: qualityMeasure,
+            ocrLineCount: 0,
+            ocrDurationMs,
+          });
+          if (typeof error === 'object' && error !== null && 'kind' in error && 'code' in error) {
+            return { outcome: 'failed', error: error as DomainError, metrics };
+          }
+          const mapped = mapNativeRecognitionError(error);
+          if (mapped.outcome === 'failed') {
+            return { ...mapped, metrics };
+          }
+          return mapped;
         }
-        return { outcome: 'recognized', rawText, metrics };
-      } catch (error) {
-        const detectedLines = 0;
-        const metrics = buildMedicineBoxRecognitionAttemptMetrics(attemptId, qualitySnapshot, detectedLines);
-        if (typeof error === 'object' && error !== null && 'kind' in error && 'code' in error) {
-          return { outcome: 'failed', error: error as DomainError, metrics };
-        }
-        const mapped = mapNativeRecognitionError(error);
-        if (mapped.outcome === 'failed') {
-          return { ...mapped, metrics };
-        }
-        return mapped;
       } finally {
         forgetHandle(handle);
-        void drainNativeRecognition(nativeRecognition).finally(() => {
+        if (nativeRecognition) {
+          void drainNativeRecognition(nativeRecognition).finally(() => {
+            recognitionInFlight = false;
+          });
+        } else {
           recognitionInFlight = false;
-        });
+        }
       }
     },
 

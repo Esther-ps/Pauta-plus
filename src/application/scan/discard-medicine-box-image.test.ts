@@ -4,6 +4,7 @@ import type {
   MedicineBoxImageHandle,
   MedicineBoxImagePort,
 } from '../../domain/scan/medicine-box-image-port.js';
+import { MEDICINE_BOX_RECOGNITION_METRICS_FIXTURE } from '../../domain/scan/medicine-box-recognition-metrics-fixture.js';
 import { createFakeConsentRepository, grantedConsent } from '../products/test-fakes.js';
 import { discardMedicineBoxImage } from './discard-medicine-box-image.js';
 import { recognizeMedicineBox } from './recognize-medicine-box.js';
@@ -25,17 +26,7 @@ function createTrackingPort(): MedicineBoxImagePort & { discardCalls: MedicineBo
       return {
         outcome: 'recognized',
         rawText: 'ASPIRINA C\n400 mg\n30 comprimidos',
-        metrics: {
-          attemptId: '22222222-2222-4222-8222-222222222222',
-          imageWidthPx: 1,
-          imageHeightPx: 1,
-          imageBytes: 1,
-          sharpnessScore: 0,
-          brightnessScore: 0,
-          contrastScore: 0,
-          overexposureScore: 0,
-          ocrLineCount: 3,
-        },
+        metrics: { ...MEDICINE_BOX_RECOGNITION_METRICS_FIXTURE, ocrLineCount: 3 },
       };
     },
     async discard(discardHandle) {

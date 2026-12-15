@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
+  MEDICINE_BOX_IMAGE_QUALITY_METRICS_SCHEMA_VERSION,
   MEDICINE_BOX_IMAGE_QUALITY_SCORE_MAX,
+  buildMedicineBoxRecognitionAttemptMetrics,
   computeMedicineBoxImageQualityFromLuminance,
   countMedicineBoxOcrDetectedLines,
   newMedicineBoxRecognitionAttemptId,
   rgbaToLuminance,
+  unavailableMedicineBoxImageQualityMeasure,
   validateMedicineBoxRecognitionAttemptMetrics,
 } from './medicine-box-image-quality.js';
 
@@ -53,32 +56,68 @@ describe('computeMedicineBoxImageQualityFromLuminance', () => {
 describe('validateMedicineBoxRecognitionAttemptMetrics', () => {
   it('acepta métricas dentro de límites', () => {
     const attemptId = newMedicineBoxRecognitionAttemptId();
-    const input = {
+    const input = buildMedicineBoxRecognitionAttemptMetrics({
       attemptId,
-      imageWidthPx: 800,
-      imageHeightPx: 600,
-      imageBytes: 120_000,
-      sharpnessScore: 1200,
-      brightnessScore: 4500,
-      contrastScore: 3000,
-      overexposureScore: 50,
+      measure: {
+        status: 'validated',
+        imageWidthPx: 800,
+        imageHeightPx: 600,
+        imageBytes: 120_000,
+        durationMs: 11,
+        scores: {
+          sharpnessScore: 1200,
+          brightnessScore: 4500,
+          contrastScore: 3000,
+          overexposureScore: 50,
+        },
+      },
       ocrLineCount: 12,
-    };
+      ocrDurationMs: 90,
+    });
     expect(validateMedicineBoxRecognitionAttemptMetrics(input)).toEqual(input);
+  });
+
+  it('rechaza puntuaciones cuando el estado es unavailable', () => {
+    const attemptId = newMedicineBoxRecognitionAttemptId();
+    expect(
+      validateMedicineBoxRecognitionAttemptMetrics({
+        attemptId,
+        imageQualityMetricsSchemaVersion: MEDICINE_BOX_IMAGE_QUALITY_METRICS_SCHEMA_VERSION,
+        imageQualityMeasurementStatus: 'unavailable',
+        imageWidthPx: 0,
+        imageHeightPx: 0,
+        imageBytes: 1,
+        ocrLineCount: 0,
+        imageQualityDurationMs: 1,
+        ocrDurationMs: 2,
+        sharpnessScore: 1,
+      }),
+    ).toEqual({ kind: 'VALIDATION', code: 'scan.telemetry_invalid' });
+  });
+
+  it('acepta unavailable sin puntuaciones', () => {
+    const attemptId = newMedicineBoxRecognitionAttemptId();
+    const metrics = buildMedicineBoxRecognitionAttemptMetrics({
+      attemptId,
+      measure: unavailableMedicineBoxImageQualityMeasure(4, { imageBytes: 100 }),
+      ocrLineCount: 0,
+      ocrDurationMs: 30,
+    });
+    expect(validateMedicineBoxRecognitionAttemptMetrics(metrics)).toEqual(metrics);
   });
 
   it('rechaza attemptId inválido', () => {
     expect(
       validateMedicineBoxRecognitionAttemptMetrics({
         attemptId: 'not-a-uuid',
+        imageQualityMetricsSchemaVersion: 2,
+        imageQualityMeasurementStatus: 'unavailable',
         imageWidthPx: 1,
         imageHeightPx: 1,
         imageBytes: 1,
-        sharpnessScore: 0,
-        brightnessScore: 0,
-        contrastScore: 0,
-        overexposureScore: 0,
         ocrLineCount: 0,
+        imageQualityDurationMs: 0,
+        ocrDurationMs: 0,
       }),
     ).toEqual({ kind: 'VALIDATION', code: 'scan.telemetry_invalid' });
   });

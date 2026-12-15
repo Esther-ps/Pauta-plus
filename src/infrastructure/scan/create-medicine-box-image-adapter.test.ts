@@ -29,16 +29,35 @@ vi.mock('../../platform/scan/medicine-box-recognizer-plugin.js', () => ({
   },
 }));
 
-vi.mock('./measure-medicine-box-image-quality.js', () => ({
-  measureMedicineBoxImageQuality: vi.fn(async () => ({
-    imageWidthPx: 640,
-    imageHeightPx: 480,
-    imageBytes: 12_000,
+const defaultQualityMeasure = vi.fn(async () => ({
+  status: 'validated' as const,
+  imageWidthPx: 640,
+  imageHeightPx: 480,
+  imageBytes: 12_000,
+  durationMs: 6,
+  scores: {
     sharpnessScore: 800,
     brightnessScore: 4200,
     contrastScore: 2500,
     overexposureScore: 100,
-  })),
+  },
+}));
+
+vi.mock('./measure-medicine-box-image-quality.js', () => ({
+  measureMedicineBoxImageQualityBounded: async (
+    filePath: string,
+    _timeoutMs?: number,
+    measure?: (path: string) => ReturnType<typeof defaultQualityMeasure>,
+  ) => {
+    if (measure) {
+      try {
+        return await measure(filePath);
+      } catch {
+        return { status: 'unavailable' as const, durationMs: 0 };
+      }
+    }
+    return defaultQualityMeasure();
+  },
 }));
 
 import { MEDICINE_BOX_OCR_RECOGNITION_TIMEOUT_MS } from '../../domain/scan/medicine-box-ocr-guardrails.js';
@@ -233,6 +252,44 @@ describe('createMedicineBoxImageAdapter', () => {
       metrics: expect.objectContaining({ ocrLineCount: 0 }),
     });
     expect(cancelActiveRecognition).not.toHaveBeenCalled();
+  });
+
+  it('continues OCR when quality measurement fails and releases the in-flight lock', async () => {
+    captureMedicineBoxPhoto.mockResolvedValue({
+      outcome: 'captured',
+      filePath: '/cache/quality-fail.jpg',
+      previewUri: 'file://quality-fail',
+    });
+    recognize.mockResolvedValueOnce({ rawText: 'LINEA 1' });
+    recognize.mockResolvedValueOnce({ rawText: 'LINEA 2' });
+
+    const adapter = createMedicineBoxImageAdapter({
+      measureQuality: async () => {
+        throw new Error('quality analysis failed');
+      },
+    });
+    const captured = await adapter.capture('camera');
+    if (captured.outcome !== 'captured') {
+      throw new Error('expected capture');
+    }
+
+    const first = await adapter.recognize(captured.value.handle);
+    expect(first.outcome).toBe('recognized');
+    if (first.outcome === 'recognized') {
+      expect(first.metrics.imageQualityMeasurementStatus).toBe('unavailable');
+    }
+
+    captureMedicineBoxPhoto.mockResolvedValueOnce({
+      outcome: 'captured',
+      filePath: '/cache/quality-fail-2.jpg',
+      previewUri: 'file://quality-fail-2',
+    });
+    const secondCapture = await adapter.capture('camera');
+    if (secondCapture.outcome !== 'captured') {
+      throw new Error('expected second capture');
+    }
+    const second = await adapter.recognize(secondCapture.value.handle);
+    expect(second.outcome).toBe('recognized');
   });
 
   it('maps native image too large to scan.image_too_large', async () => {

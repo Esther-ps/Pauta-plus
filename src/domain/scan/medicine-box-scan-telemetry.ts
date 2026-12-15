@@ -136,11 +136,26 @@ function hasAnyRecognitionMetricKey(value: Record<string, unknown>): boolean {
 
 function validateOptionalRecognitionMetrics(
   value: Record<string, unknown>,
+  options: Readonly<{ requireCaptureSource: boolean }> = { requireCaptureSource: false },
 ): MedicineBoxRecognitionAttemptMetrics | undefined | DomainError {
   if (!hasAnyRecognitionMetricKey(value)) {
     return undefined;
   }
-  return validateMedicineBoxRecognitionAttemptMetrics(value);
+  if (options.requireCaptureSource && !isCaptureSource(value.captureSource)) {
+    return scanTelemetryInvalid();
+  }
+  const validated = validateMedicineBoxRecognitionAttemptMetrics(value);
+  if (typeof validated === 'object' && 'kind' in validated) {
+    return validated;
+  }
+  if (
+    Object.hasOwn(value, 'ocrDurationMs') &&
+    typeof value.ocrDurationMs === 'number' &&
+    value.ocrDurationMs !== validated.ocrDurationMs
+  ) {
+    return scanTelemetryInvalid();
+  }
+  return validated;
 }
 
 function validateRequiredRecognitionMetrics(
@@ -195,7 +210,7 @@ function validateAttemptFailed(value: Record<string, unknown>): MedicineBoxScanA
     !hasExactKeys(
       value,
       ['event', 'recognitionAvailable', 'attemptIndex', 'errorCode'],
-      [...RECOGNITION_ATTEMPT_METRIC_KEYS],
+      [...RECOGNITION_ATTEMPT_METRIC_KEYS, 'captureSource'],
     )
   ) {
     return scanTelemetryInvalid();
@@ -209,7 +224,10 @@ function validateAttemptFailed(value: Record<string, unknown>): MedicineBoxScanA
   if (!isAttemptErrorCode(value.errorCode)) {
     return scanTelemetryInvalid();
   }
-  const metrics = validateOptionalRecognitionMetrics(value);
+  const hasRecognitionMetrics = hasAnyRecognitionMetricKey(value);
+  const metrics = validateOptionalRecognitionMetrics(value, {
+    requireCaptureSource: hasRecognitionMetrics,
+  });
   if (metrics !== undefined && typeof metrics === 'object' && 'kind' in metrics) {
     return metrics;
   }
@@ -218,6 +236,9 @@ function validateAttemptFailed(value: Record<string, unknown>): MedicineBoxScanA
     recognitionAvailable: true,
     attemptIndex: value.attemptIndex,
     errorCode: value.errorCode,
+    ...(metrics !== undefined && isCaptureSource(value.captureSource)
+      ? { captureSource: value.captureSource }
+      : {}),
     ...(metrics ?? {}),
   };
 }
@@ -274,11 +295,13 @@ function validateAttemptSucceeded(value: Record<string, unknown>): MedicineBoxSc
   if ('kind' in metrics) {
     return metrics;
   }
+  if (value.ocrDurationMs !== metrics.ocrDurationMs) {
+    return scanTelemetryInvalid();
+  }
   return {
     event: 'attempt_succeeded',
     recognitionAvailable: true,
     attemptIndex: value.attemptIndex,
-    ocrDurationMs: value.ocrDurationMs,
     flowDurationMs: value.flowDurationMs,
     recognizedFieldCount: value.recognizedFieldCount,
     expectedFieldCount: MEDICINE_BOX_DRAFT_FIELD_COUNT,

@@ -468,6 +468,7 @@ describe('MedicineBoxScanSession', () => {
         recognitionAvailable: true,
         attemptIndex: 1,
         errorCode: 'scan.text_missing',
+        captureSource: 'camera',
         ...MEDICINE_BOX_RECOGNITION_METRICS_FIXTURE,
       },
       {
@@ -475,6 +476,7 @@ describe('MedicineBoxScanSession', () => {
         recognitionAvailable: true,
         attemptIndex: 2,
         errorCode: 'scan.text_missing',
+        captureSource: 'camera',
         ...MEDICINE_BOX_RECOGNITION_METRICS_FIXTURE,
       },
       {
@@ -514,7 +516,6 @@ describe('MedicineBoxScanSession', () => {
       event: 'attempt_succeeded',
       recognitionAvailable: true,
       attemptIndex: 1,
-      ocrDurationMs: 40,
       recognizedFieldCount: 3,
       expectedFieldCount: 5,
       fieldFillRate: 0.6,
