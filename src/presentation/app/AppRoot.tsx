@@ -37,6 +37,7 @@ import type { MedicineBoxImageHandle } from '../../application/scan/medicine-box
 import type { MedicineBoxLabel } from '../../application/scan/medicine-box-label-view.js';
 import type { RecognizeMedicineBoxResult } from '../../application/scan/recognize-medicine-box.js';
 import type { EnqueueMedicineBoxScanEvaluationImageInput } from '../../application/scan/enqueue-medicine-box-scan-evaluation-image.js';
+import type { MedicineBoxScanScreenCallbacks } from '../scan/medicine-box-scan-screen-props.js';
 import type { MedicineBoxScanObservation } from '../../application/scan/record-medicine-box-scan-telemetry.js';
 import type { CimaMedicineSummaryPage } from '../../application/cima/preview-cima-product-draft.js';
 
@@ -350,7 +351,7 @@ export function AppRoot(props: AppRootProps) {
     );
   }
 
-  const scanSessionProps = {
+  const scanSessionProps: MedicineBoxScanScreenCallbacks = {
     recognitionAvailable: props.medicineBoxRecognitionAvailable,
     onOpenPrivacyInfo: openPrivacyInfo,
     onCaptureMedicineBoxImage: props.onCaptureMedicineBoxImage,

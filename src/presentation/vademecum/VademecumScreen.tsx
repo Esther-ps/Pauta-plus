@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import type { MedicineBoxProductDraft } from '../../application/scan/medicine-box-label-view.js';
 import { MedicineBoxScanSession } from '../scan/MedicineBoxScanSession.js';
-import type { MedicineBoxScanScreenCallbacks } from '../scan/medicine-box-scan-screen-props.js';
+import {
+  buildMedicineBoxScanSessionProps,
+  type MedicineBoxScanScreenCallbacks,
+} from '../scan/medicine-box-scan-screen-props.js';
 import { useAppScreenStore } from '../navigation/app-screen-store.js';
 import { SCAN_MEDICINE_LABEL } from '../scan/scan-content.js';
 import type { Result } from '../../application/result.js';
@@ -478,28 +481,22 @@ export function VademecumScreen({
 
       {scanOpen ? (
         <MedicineBoxScanSession
-          recognitionAvailable={scan.recognitionAvailable}
-          onClose={() => setScanOpen(false)}
-          onOpenPrivacyInfo={scan.onOpenPrivacyInfo}
-          onCaptureMedicineBoxImage={scan.onCaptureMedicineBoxImage}
-          onRecognizeMedicineBox={scan.onRecognizeMedicineBox}
-          onRecordScanTelemetry={scan.onRecordScanTelemetry}
-          onDiscardMedicineBoxImage={scan.onDiscardMedicineBoxImage}
-          onFindCimaMedicinesForLabel={scan.onFindCimaMedicinesForLabel}
-          onTryRestorePreview={scan.onTryRestoreMedicineBoxPreview}
-          onManualRegister={(draft) => {
-            setScanOpen(false);
-            onOpenProductsWithDraft(draft);
-          }}
-          onSelectCimaNregistro={(nregistro) => {
-            setScanOpen(false);
-            void openDetail({
-              nregistro,
-              commercialName: '',
-              dose: null,
-              presentationHint: null,
-            });
-          }}
+          {...buildMedicineBoxScanSessionProps(scan, {
+            onClose: () => setScanOpen(false),
+            onManualRegister: (draft) => {
+              setScanOpen(false);
+              onOpenProductsWithDraft(draft);
+            },
+            onSelectCimaNregistro: (nregistro) => {
+              setScanOpen(false);
+              void openDetail({
+                nregistro,
+                commercialName: '',
+                dose: null,
+                presentationHint: null,
+              });
+            },
+          })}
         />
       ) : null}
     </main>

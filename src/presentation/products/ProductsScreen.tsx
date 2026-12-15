@@ -1,7 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import type { MedicineBoxProductDraft } from '../../application/scan/medicine-box-label-view.js';
 import { MedicineBoxScanSession } from '../scan/MedicineBoxScanSession.js';
-import type { MedicineBoxScanScreenCallbacks } from '../scan/medicine-box-scan-screen-props.js';
+import {
+  buildMedicineBoxScanSessionProps,
+  type MedicineBoxScanScreenCallbacks,
+} from '../scan/medicine-box-scan-screen-props.js';
 import { useAppScreenStore } from '../navigation/app-screen-store.js';
 import type { Result } from '../../application/result.js';
 import type { ProductView } from '../../application/products/product-view.js';
@@ -370,23 +373,17 @@ export function ProductsScreen({
 
       {scanOpen ? (
         <MedicineBoxScanSession
-          recognitionAvailable={scan.recognitionAvailable}
-          onClose={() => setScanOpen(false)}
-          onOpenPrivacyInfo={scan.onOpenPrivacyInfo}
-          onCaptureMedicineBoxImage={scan.onCaptureMedicineBoxImage}
-          onRecognizeMedicineBox={scan.onRecognizeMedicineBox}
-          onRecordScanTelemetry={scan.onRecordScanTelemetry}
-          onDiscardMedicineBoxImage={scan.onDiscardMedicineBoxImage}
-          onFindCimaMedicinesForLabel={scan.onFindCimaMedicinesForLabel}
-          onTryRestorePreview={scan.onTryRestoreMedicineBoxPreview}
-          onManualRegister={(draft) => {
-            setScanOpen(false);
-            openCreateForm(draft);
-          }}
-          onSelectCimaNregistro={(nregistro) => {
-            setScanOpen(false);
-            onOpenVademecumWithNregistro(nregistro);
-          }}
+          {...buildMedicineBoxScanSessionProps(scan, {
+            onClose: () => setScanOpen(false),
+            onManualRegister: (draft) => {
+              setScanOpen(false);
+              openCreateForm(draft);
+            },
+            onSelectCimaNregistro: (nregistro) => {
+              setScanOpen(false);
+              onOpenVademecumWithNregistro(nregistro);
+            },
+          })}
         />
       ) : null}
     </main>
