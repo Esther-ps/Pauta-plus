@@ -16,7 +16,7 @@ export type ProductPackQuantity = Readonly<{
 }>;
 
 const PACK_COUNT_UNIT_PATTERN =
-  /(?:^|[\s,(])(\d+(?:[.,]\d+)?)\s*(comprimidos?|c[aá]psulas?|capsulas?|sobres?|unidades?|dosis|jeringas?|viales?)\b/iu;
+  /(?:^|[\s,(])(\d+(?:[.,]\d+)?)\s*(comprimidos?|c[aá]psulas?|capsulas?|sobres?|unidades?|dosis|jeringas?|vials?|viales?|envases?)\b/iu;
 
 const PACK_ML_PATTERN = /(?:^|[\s,(])(\d+(?:[.,]\d+)?)\s*ml\b/iu;
 
@@ -81,9 +81,47 @@ function packFromCountUnitMatch(match: RegExpMatchArray): ProductPackQuantity | 
   };
 }
 
+function hasAmbiguousCompoundPack(text: string): boolean {
+  if (
+    /\d+(?:[.,]\d+)?\s+(?:vials?|viales?|jeringas?|envases?)\s+de\s+\d+(?:[.,]\d+)?\s*(?:ml|g)\b/iu.test(
+      text,
+    )
+  ) {
+    return true;
+  }
+  if (/\d+\s*[x×]\s*\d+(?:[.,]\d+)?\s*(?:ml|g)\b/iu.test(text)) {
+    return true;
+  }
+
+  const countUnits =
+    text.match(
+      /\d+(?:[.,]\d+)?\s*(?:comprimidos?|c[aá]psulas?|capsulas?|sobres?|vials?|viales?|jeringas?|unidades?|dosis|envases?)\b/giu,
+    ) ?? [];
+  const volumes = text.match(/\d+(?:[.,]\d+)?\s*ml\b/giu) ?? [];
+  const masses = text.match(/\d+(?:[.,]\d+)?\s*g\b(?!\s*\/)/giu) ?? [];
+
+  if (countUnits.length > 1 || volumes.length > 1 || masses.length > 1) {
+    return true;
+  }
+
+  if (countUnits.length >= 1 && volumes.length >= 1) {
+    return true;
+  }
+
+  if (countUnits.length >= 1 && masses.length >= 1) {
+    return true;
+  }
+
+  return false;
+}
+
 function extractPackFromSegment(segment: string): ProductPackQuantity | null {
   const text = segment.trim();
   if (!text) {
+    return null;
+  }
+
+  if (hasAmbiguousCompoundPack(text)) {
     return null;
   }
 
@@ -130,7 +168,11 @@ function extractPackFromSegment(segment: string): ProductPackQuantity | null {
 function extractPackFromCatalogName(catalogName: string): ProductPackQuantity | null {
   const commaIndex = catalogName.lastIndexOf(',');
   if (commaIndex >= 0) {
-    const fromTail = extractPackFromSegment(catalogName.slice(commaIndex + 1));
+    const commaTail = catalogName.slice(commaIndex + 1).trim();
+    if (hasAmbiguousCompoundPack(commaTail)) {
+      return null;
+    }
+    const fromTail = extractPackFromSegment(commaTail);
     if (fromTail) {
       return fromTail;
     }
@@ -144,6 +186,11 @@ function extractPackFromCatalogName(catalogName: string): ProductPackQuantity | 
   const tail = catalogName.slice(formMatch.index);
   const packMatch = tail.match(PACK_PATTERN);
   if (!packMatch?.[1]) {
+    return null;
+  }
+
+  const packFragment = tail.slice(packMatch.index ?? 0).replace(/^,?\s*/, '').trim();
+  if (hasAmbiguousCompoundPack(packFragment)) {
     return null;
   }
 

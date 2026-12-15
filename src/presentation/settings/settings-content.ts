@@ -20,7 +20,7 @@ export const BACK_HOME_LABEL = 'Volver al inicio';
 export const SETTINGS_SCAN_TELEMETRY_TITLE = 'Estadísticas del escaneo del envase';
 
 export const SETTINGS_SCAN_TELEMETRY_HELP =
-  'Opcional y aparte del consentimiento para guardar tu medicación en este dispositivo. Si lo activas en Android, enviamos a PostHog (Unión Europea) datos técnicos anónimos para valorar si el reconocimiento termina y cuántos campos del borrador traen texto: duración, número de intento y si usaste cámara o galería. No enviamos el texto leído, nombres de medicamentos, fotos ni datos de tus pautas. Puedes desactivarlo aquí cuando quieras; el escaneo y el resto de la app siguen funcionando igual.';
+  'Opcional y aparte del consentimiento para guardar tu medicación en este dispositivo. Si lo activas en Android, enviamos a PostHog (Unión Europea) datos técnicos del funcionamiento del escáner para valorar si el reconocimiento termina y cuántos campos del borrador traen texto: duración, número de intento y si usaste cámara o galería. No enviamos el texto leído, nombres de medicamentos, fotos ni datos de tus pautas. Puedes desactivarlo aquí cuando quieras; el escaneo y el resto de la app siguen funcionando igual.';
 
 export const SETTINGS_SCAN_TELEMETRY_TOGGLE = 'Compartir estadísticas del escaneo';
 

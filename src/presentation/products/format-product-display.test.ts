@@ -82,4 +82,12 @@ describe('extractProductPackQuantity', () => {
     expect(extractProductPackQuantity('comprimidos')).toBeNull();
     expect(extractProductPackQuantity('frasco')).toBeNull();
   });
+
+  it('returns null for compound presentations such as multi-vial packs', () => {
+    expect(extractProductPackQuantity('2 viales de 5 ml')).toBeNull();
+    expect(extractProductPackQuantity('1 vial de 10 ml')).toBeNull();
+    expect(extractProductPackQuantity('3 jeringas de 0,5 ml')).toBeNull();
+    expect(extractProductPackQuantity('2 x 5 ml')).toBeNull();
+    expect(extractProductPackQuantity('', 'INSULINA SOLUCION, 2 viales de 5 ml')).toBeNull();
+  });
 });
