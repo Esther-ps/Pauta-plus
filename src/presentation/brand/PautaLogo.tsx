@@ -18,8 +18,8 @@ export type PautaLogoProps = HTMLAttributes<HTMLDivElement> & {
   height?: number;
 };
 
-const headerLogoClass = 'h-14 w-auto max-w-[min(100%,15.5rem)] sm:h-[3.75rem]';
-const stackedLogoClass = 'h-36 w-auto sm:h-40';
+const headerLogoClass = 'h-[3.75rem] w-auto max-w-[min(100%,16.5rem)] sm:h-16';
+const stackedLogoClass = 'h-40 w-auto sm:h-44';
 
 export function PautaLogo({
   variant = 'horizontal',

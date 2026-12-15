@@ -23,6 +23,7 @@ describe('tema pauta', () => {
   it('fija el tema pauta en el documento', () => {
     expect(indexHtml).toContain(`data-theme="${PAUTA_PALETTE.themeName}"`);
     expect(indexHtml).toContain('/favicon.svg');
+    expect(indexHtml).toContain('theme-color" content="#070F1F"');
   });
 
   it('alinea desplegables nativos de fecha y hora con campos blancos y acento ámbar', () => {

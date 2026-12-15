@@ -1,4 +1,4 @@
-﻿# Splash Android: lockup Azul noche en canvas cuadrado (zona segura del animated icon ~432px).
+﻿# Splash Android: lockup Azul noche en canvas 432×432 (zona segura circular ~2/3 del lado).
 param(
     [string]$RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 )
@@ -10,7 +10,7 @@ $White = [System.Drawing.Color]::White
 $MarkPlus = [System.Drawing.Color]::FromArgb(255, 232, 163, 23)
 $Wordmark = $White
 $WordmarkPlus = [System.Drawing.Color]::FromArgb(255, 232, 163, 23)
-$Tagline = [System.Drawing.Color]::FromArgb(182, 168, 179, 199)
+$Tagline = [System.Drawing.Color]::FromArgb(255, 168, 179, 199)
 
 $TaglineText = "Tú decides cuándo registrar cada toma."
 
@@ -63,47 +63,74 @@ function DrawMark {
     $Graphics.ResetTransform()
 }
 
-# Cuadrado recomendado para windowSplashScreenAnimatedIcon (evita recorte al escalar).
 $size = 432
+$safeInset = $size / 6
+$markScale = 0.92
+$markSize = 108 * $markScale
+$wordPx = 40
+$tagPx = 18
+$gapMarkWord = 18
+$gapWordTag = 12
+
 $bitmap = New-Object System.Drawing.Bitmap $size, $size
 $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
 $graphics.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
 $graphics.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAliasGridFit
 $graphics.Clear([System.Drawing.Color]::Transparent)
 
-$markScale = 1.0
-$markWidth = 108 * $markScale
-$markX = ($size - $markWidth) / 2
-$markY = 28
-DrawMark -Graphics $graphics -OriginX $markX -OriginY $markY -Scale $markScale
-
 $fontWord = New-Object System.Drawing.Font (
     "IBM Plex Sans",
-    34,
+    $wordPx,
     [System.Drawing.FontStyle]::Bold,
     [System.Drawing.GraphicsUnit]::Pixel
 )
-$wordY = $markY + (108 * $markScale) + 18
-$brushWord = New-Object System.Drawing.SolidBrush $Wordmark
-$wordBase = $graphics.MeasureString("pauta", $fontWord)
-$totalWord = $graphics.MeasureString("pauta+", $fontWord)
-$wordX = ($size - $totalWord.Width) / 2
-$graphics.DrawString("pauta", $fontWord, $brushWord, $wordX, $wordY)
-$graphics.DrawString("+", $fontWord, (New-Object System.Drawing.SolidBrush $WordmarkPlus), $wordX + $wordBase.Width - 3, $wordY - 6)
-
 $fontTag = New-Object System.Drawing.Font (
     "IBM Plex Sans",
-    15,
+    $tagPx,
     [System.Drawing.FontStyle]::Regular,
     [System.Drawing.GraphicsUnit]::Pixel
 )
-$tagRect = [System.Drawing.RectangleF]::new(24, $wordY + 42, $size - 48, 120)
+$fontPlus = New-Object System.Drawing.Font (
+    "IBM Plex Sans",
+    $wordPx,
+    [System.Drawing.FontStyle]::Bold,
+    [System.Drawing.GraphicsUnit]::Pixel
+)
+
 $tagFormat = New-Object System.Drawing.StringFormat
 $tagFormat.Alignment = [System.Drawing.StringAlignment]::Center
 $tagFormat.LineAlignment = [System.Drawing.StringAlignment]::Near
+
+$tagBoxWidth = $size - (2 * $safeInset)
+$tagMeasureRect = [System.Drawing.RectangleF]::new(0, 0, $tagBoxWidth, 200)
+$tagHeight = $graphics.MeasureString($TaglineText, $fontTag, $tagMeasureRect.Size, $tagFormat).Height
+$wordHeight = $graphics.MeasureString("pauta", $fontWord).Height
+
+$blockHeight = $markSize + $gapMarkWord + $wordHeight + $gapWordTag + $tagHeight
+$blockTop = [Math]::Max($safeInset, ($size - $blockHeight) / 2)
+
+$markX = ($size - $markSize) / 2
+$markY = $blockTop
+DrawMark -Graphics $graphics -OriginX $markX -OriginY $markY -Scale $markScale
+
+$wordY = $markY + $markSize + $gapMarkWord
+$brushWord = New-Object System.Drawing.SolidBrush $Wordmark
+$wordBase = $graphics.MeasureString("pauta", $fontWord)
+$plusWidth = $graphics.MeasureString("+", $fontPlus).Width
+$totalWordWidth = $wordBase.Width + $plusWidth - 3
+$wordX = ($size - $totalWordWidth) / 2
+$graphics.DrawString("pauta", $fontWord, $brushWord, $wordX, $wordY)
+$graphics.DrawString(
+    "+",
+    $fontPlus,
+    (New-Object System.Drawing.SolidBrush $WordmarkPlus),
+    $wordX + $wordBase.Width - 3,
+    $wordY - 8
+)
+
+$tagRect = [System.Drawing.RectangleF]::new($safeInset, $wordY + $wordHeight + $gapWordTag, $tagBoxWidth, $tagHeight + 8)
 $brushTag = New-Object System.Drawing.SolidBrush $Tagline
 $graphics.DrawString($TaglineText, $fontTag, $brushTag, $tagRect, $tagFormat)
-$brushTag.Dispose()
 
 $outDir = Join-Path $RepoRoot "android\app\src\main\res\drawable-nodpi"
 if (-not (Test-Path $outDir)) {
@@ -114,7 +141,9 @@ $bitmap.Save($outPath, [System.Drawing.Imaging.ImageFormat]::Png)
 
 $fontWord.Dispose()
 $fontTag.Dispose()
+$fontPlus.Dispose()
 $brushWord.Dispose()
+$brushTag.Dispose()
 $tagFormat.Dispose()
 $graphics.Dispose()
 $bitmap.Dispose()

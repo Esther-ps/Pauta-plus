@@ -12,7 +12,7 @@ Arranque del cliente y comprobaciones (`pnpm run dev`, `build`, `test`): [README
 - **Frase diaria:** «Tú decides cuándo registrar cada toma.» — constante `PAUTA_DAILY_TAGLINE` en `src/presentation/brand/brand-content.ts`; en el lockup apilado (`pauta-logo-stacked.svg`) y splash Android.
 - **Implementación:** SVG canónicos en `public/brand/`; tipografía **IBM Plex Sans** servida desde `public/fonts/ibm-plex-sans/` (OFL, sin Google Fonts). Colores en `src/presentation/brand/brand-colors.ts`.
 - **Favicon:** `public/favicon.svg`.
-- **Android (nativo):** icono adaptativo con fondo `#0B1733` y primer plano **p** + **+** (`ic_launcher_foreground.xml`). Splash: fondo `#070F1F`, lockup en PNG cuadrado 432×432 (`splash_composite_image.png`, `scripts/generate-android-splash-composite.ps1`). Regenerar PNGs tras cambiar la marca.
+- **Android (nativo):** icono adaptativo con fondo lienzo `#070F1F` y tile **p** + **+** (`ic_launcher_foreground.xml`). Splash: fondo `#070F1F`, lockup centrado en la zona segura circular del icono 432×432 (`splash_composite_image.png`, `scripts/generate-android-splash-composite.ps1`); wordmark blanco, tagline `#A8B3C7`. Regenerar el PNG tras cambiar la marca.
 
 No uses la lámina de presentación completa como logotipo embebido ni símbolos de terceros u organismos oficiales.
 
