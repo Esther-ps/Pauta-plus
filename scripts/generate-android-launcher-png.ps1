@@ -1,37 +1,62 @@
-﻿# Generates legacy mipmap PNGs: fondo Azul noche #0B1733 + «p» + «+» (coords. public/brand/pauta-mark.svg).
+﻿# PNG legacy en mipmap-* (pre-adaptive y caché OEM): Azul noche #070F1F + isotipo tile #0B1733.
 param(
     [string]$RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 )
 
 Add-Type -AssemblyName System.Drawing
 
-function DrawPPlusGlyph {
+$Canvas = [System.Drawing.Color]::FromArgb(255, 7, 15, 31)
+$Tile = [System.Drawing.Color]::FromArgb(255, 11, 23, 51)
+$White = [System.Drawing.Color]::White
+$MarkPlus = [System.Drawing.Color]::FromArgb(255, 232, 163, 23)
+
+function Get-RoundedRectPath {
+    param(
+        [single]$X,
+        [single]$Y,
+        [single]$Width,
+        [single]$Height,
+        [single]$Radius
+    )
+    $path = New-Object System.Drawing.Drawing2D.GraphicsPath
+    $d = $Radius * 2
+    $path.AddArc($X, $Y, $d, $d, 180, 90)
+    $path.AddArc($X + $Width - $d, $Y, $d, $d, 270, 90)
+    $path.AddArc($X + $Width - $d, $Y + $Height - $d, $d, $d, 0, 90)
+    $path.AddArc($X, $Y + $Height - $d, $d, $d, 90, 90)
+    $path.CloseFigure()
+    return $path
+}
+
+function DrawMarkAt {
     param(
         [System.Drawing.Graphics]$Graphics,
-        [int]$Size
+        [single]$CenterX,
+        [single]$CenterY,
+        [single]$MarkSize
     )
-
-    $scale = $Size / 108.0
-    $white = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::White)
-    $plusAccent = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(255, 232, 163, 23))
+    $scale = $MarkSize / 108.0
+    $originX = $CenterX - ($MarkSize / 2)
+    $originY = $CenterY - ($MarkSize / 2)
+    $path = Get-RoundedRectPath -X $originX -Y $originY -Width $MarkSize -Height $MarkSize -Radius (10 * $scale)
+    $Graphics.FillPath((New-Object System.Drawing.SolidBrush $Tile), $path)
     $fontP = New-Object System.Drawing.Font (
-        "Segoe UI",
-        [single](46 * $scale),
+        "IBM Plex Sans",
+        (46 * $scale),
         [System.Drawing.FontStyle]::Bold,
         [System.Drawing.GraphicsUnit]::Pixel
     )
     $fontPlus = New-Object System.Drawing.Font (
-        "Segoe UI",
-        [single](21 * $scale),
+        "IBM Plex Sans",
+        (21 * $scale),
         [System.Drawing.FontStyle]::Bold,
         [System.Drawing.GraphicsUnit]::Pixel
     )
-    $Graphics.DrawString("p", $fontP, $white, (39 * $scale), (26 * $scale))
-    $Graphics.DrawString("+", $fontPlus, $plusAccent, (63 * $scale), (26 * $scale))
+    $Graphics.DrawString("p", $fontP, (New-Object System.Drawing.SolidBrush $White), $originX + (39 * $scale), $originY + (26 * $scale))
+    $Graphics.DrawString("+", $fontPlus, (New-Object System.Drawing.SolidBrush $MarkPlus), $originX + (63 * $scale), $originY + (12 * $scale))
     $fontP.Dispose()
     $fontPlus.Dispose()
-    $white.Dispose()
-    $plusAccent.Dispose()
+    $path.Dispose()
 }
 
 function New-PautaLauncherBitmap {
@@ -45,10 +70,11 @@ function New-PautaLauncherBitmap {
     if ($TransparentForeground) {
         $graphics.Clear([System.Drawing.Color]::Transparent)
     } else {
-        $graphics.Clear([System.Drawing.Color]::FromArgb(255, 11, 23, 51))
+        $graphics.Clear($Canvas)
     }
 
-    DrawPPlusGlyph -Graphics $graphics -Size $Size
+    $markSize = [single]($Size * 0.62)
+    DrawMarkAt -Graphics $graphics -CenterX ($Size / 2.0) -CenterY ($Size / 2.0) -MarkSize $markSize
     $graphics.Dispose()
     return $bitmap
 }

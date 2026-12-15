@@ -210,7 +210,7 @@
   .pauta-input,
   .pauta-select,
   .pauta-textarea {
-    color-scheme: light;
+    color-scheme: light only;
     accent-color: var(--color-primary);
   }
 

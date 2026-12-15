@@ -27,8 +27,17 @@ describe('tema pauta', () => {
   });
 
   it('alinea desplegables nativos de fecha y hora con campos blancos y acento ámbar', () => {
-    expect(tokensCss).toContain('color-scheme: light');
+    expect(tokensCss).toContain('color-scheme: light only');
     expect(tokensCss).toContain('accent-color: var(--color-primary)');
     expect(tokensCss).toContain("type='datetime-local'");
+  });
+
+  it('fija el acento Android para diálogos nativos de fecha y hora', () => {
+    const androidColors = readFileSync('android/app/src/main/res/values/colors.xml', 'utf8');
+    const androidStyles = readFileSync('android/app/src/main/res/values/styles.xml', 'utf8');
+    expect(androidColors.toLowerCase()).toContain(PAUTA_PALETTE.primary.toLowerCase());
+    expect(androidStyles).toContain('AppTheme.NoActionBar');
+    expect(androidStyles).toContain('Theme.AppCompat.Light.NoActionBar');
+    expect(androidStyles).toContain('colorAccent');
   });
 });
