@@ -12,7 +12,12 @@ import {
   productDraftFromMedicineBoxLabel,
 } from '../../application/scan/medicine-box-label-view.js';
 import type { CaptureMedicineBoxImageResult } from '../../application/scan/capture-medicine-box-image.js';
-import type { RecognizeMedicineBoxSuccess } from '../../application/scan/recognize-medicine-box.js';
+import type { EnqueueMedicineBoxScanEvaluationImageInput } from '../../application/scan/enqueue-medicine-box-scan-evaluation-image.js';
+import { logScanEvaluationDiag, scanEvaluationDiagReason } from '../../application/scan/scan-evaluation-image-diag.js';
+import type { RecognizeMedicineBoxResult } from '../../application/scan/recognize-medicine-box.js';
+import type { PreparedMedicineBoxEvaluationImage } from '../../domain/scan/medicine-box-scan-evaluation-image.js';
+import type { MedicineBoxScanEvaluationOutcome } from '../../domain/scan/medicine-box-scan-evaluation-image.js';
+import type { MedicineBoxRecognitionAttemptMetrics } from '../../domain/scan/medicine-box-image-quality.js';
 import {
   MEDICINE_BOX_DRAFT_FIELD_COUNT,
   MEDICINE_BOX_OCR_MAX_SESSION_ATTEMPTS,
@@ -38,10 +43,9 @@ export type MedicineBoxScanSessionProps = Readonly<{
   onCaptureMedicineBoxImage: (
     source: MedicineBoxCaptureSource,
   ) => Promise<CaptureMedicineBoxImageResult>;
-  onRecognizeMedicineBox: (
-    handle: MedicineBoxImageHandle,
-  ) => Promise<Result<RecognizeMedicineBoxSuccess>>;
+  onRecognizeMedicineBox: (handle: MedicineBoxImageHandle) => Promise<RecognizeMedicineBoxResult>;
   onRecordScanTelemetry: (observation: MedicineBoxScanObservation) => Promise<Result<void>>;
+  onEnqueueScanEvaluationImage?: (input: EnqueueMedicineBoxScanEvaluationImageInput) => void;
   onDiscardMedicineBoxImage: (handle: MedicineBoxImageHandle) => Promise<Result<void>>;
   onFindCimaMedicinesForLabel: (
     label: MedicineBoxLabel,
@@ -107,6 +111,7 @@ export function MedicineBoxScanSession({
   onCaptureMedicineBoxImage,
   onRecognizeMedicineBox,
   onRecordScanTelemetry,
+  onEnqueueScanEvaluationImage,
   onDiscardMedicineBoxImage,
   onFindCimaMedicinesForLabel,
   onTryRestorePreview,
@@ -151,7 +156,57 @@ export function MedicineBoxScanSession({
     }
   }
 
-  function noteAttemptFailed(code: string): void {
+  function enqueueScanEvaluationImageIfReady(
+    outcome: MedicineBoxScanEvaluationOutcome,
+    recognitionMetrics: MedicineBoxRecognitionAttemptMetrics | undefined,
+    captureSource: MedicineBoxCaptureSource,
+    errorCode: MedicineBoxScanAttemptErrorCode | undefined,
+    evaluationImagePrepared: PreparedMedicineBoxEvaluationImage | null | undefined,
+  ): void {
+    if (!onEnqueueScanEvaluationImage) {
+      logScanEvaluationDiag('enqueue', { reason: scanEvaluationDiagReason('enqueue_callback_missing') });
+      return;
+    }
+    if (!recognitionMetrics) {
+      logScanEvaluationDiag('enqueue', { reason: scanEvaluationDiagReason('enqueue_missing_metrics') });
+      return;
+    }
+    if (!evaluationImagePrepared) {
+      logScanEvaluationDiag('enqueue', {
+        reason: scanEvaluationDiagReason('enqueue_missing_prepared_image'),
+        attemptId: recognitionMetrics.attemptId,
+        outcome,
+      });
+      return;
+    }
+    if (outcome === 'failed' && !errorCode) {
+      logScanEvaluationDiag('enqueue', {
+        reason: scanEvaluationDiagReason('enqueue_missing_error_code'),
+        attemptId: recognitionMetrics.attemptId,
+      });
+      return;
+    }
+    logScanEvaluationDiag('enqueue', {
+      reason: scanEvaluationDiagReason('enqueue_dispatch'),
+      attemptId: recognitionMetrics.attemptId,
+      outcome,
+      errorCode: errorCode ?? null,
+    });
+    onEnqueueScanEvaluationImage({
+      metrics: recognitionMetrics,
+      outcome,
+      errorCode: outcome === 'failed' ? errorCode : undefined,
+      captureSource,
+      evaluationImagePrepared,
+    });
+  }
+
+  function noteAttemptFailed(
+    code: string,
+    recognitionMetrics?: MedicineBoxRecognitionAttemptMetrics,
+    captureSourceForAttempt?: MedicineBoxCaptureSource,
+    evaluationImagePrepared?: PreparedMedicineBoxEvaluationImage | null,
+  ): void {
     const errorCode = toMedicineBoxScanAttemptErrorCode(code);
     if (!errorCode) {
       return;
@@ -161,19 +216,29 @@ export function MedicineBoxScanSession({
     stats.nextAttemptIndex += 1;
     stats.attemptCount += 1;
     stats.lastErrorCode = errorCode;
+    const captureSource = captureSourceForAttempt ?? stats.captureSource ?? 'camera';
     stats.captureSource = null;
     recordObservation({
       event: 'attempt_failed',
       recognitionAvailable: true,
       attemptIndex,
       errorCode,
+      ...(recognitionMetrics ? { captureSource, ...recognitionMetrics } : {}),
     });
+    enqueueScanEvaluationImageIfReady(
+      'failed',
+      recognitionMetrics,
+      captureSource,
+      errorCode,
+      evaluationImagePrepared,
+    );
   }
 
   function noteAttemptSucceeded(
     recognized: MedicineBoxLabel,
-    ocrDurationMs: number,
     captureSource: MedicineBoxCaptureSource,
+    recognitionMetrics: MedicineBoxRecognitionAttemptMetrics,
+    evaluationImagePrepared?: PreparedMedicineBoxEvaluationImage | null,
   ): void {
     const stats = statsRef.current;
     const attemptIndex = stats.nextAttemptIndex;
@@ -188,13 +253,20 @@ export function MedicineBoxScanSession({
       event: 'attempt_succeeded',
       recognitionAvailable: true,
       attemptIndex,
-      ocrDurationMs,
       flowDurationMs,
       recognizedFieldCount,
       expectedFieldCount: MEDICINE_BOX_DRAFT_FIELD_COUNT,
       fieldFillRate: fieldFillRate(recognizedFieldCount),
       captureSource,
+      ...recognitionMetrics,
     });
+    enqueueScanEvaluationImageIfReady(
+      'succeeded',
+      recognitionMetrics,
+      captureSource,
+      undefined,
+      evaluationImagePrepared,
+    );
   }
 
   useEffect(() => {
@@ -338,14 +410,24 @@ export function MedicineBoxScanSession({
       setActiveHandle(null);
 
       if (!result.ok) {
-        noteAttemptFailed(result.code);
+        noteAttemptFailed(
+          result.code,
+          result.recognitionMetrics,
+          captureSource,
+          result.evaluationImagePrepared,
+        );
         setPreviewUri(null);
         setPhase('intro');
         setErrorCode(result.code);
         return;
       }
 
-      noteAttemptSucceeded(result.value.label, result.value.ocrDurationMs, captureSource);
+      noteAttemptSucceeded(
+        result.value.label,
+        captureSource,
+        result.value.recognitionMetrics,
+        result.value.evaluationImagePrepared,
+      );
       setLabel(result.value.label);
       setReviewFields(reviewFieldsFromLabel(result.value.label));
       setPreviewUri(null);

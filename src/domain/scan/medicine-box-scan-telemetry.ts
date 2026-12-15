@@ -2,6 +2,11 @@ import type { DomainError } from '../errors/domain-error.js';
 import { scanTelemetryInvalid } from '../errors/catalog.js';
 import type { MedicineBoxCaptureSource } from './medicine-box-image-port.js';
 import { MEDICINE_BOX_DRAFT_FIELD_COUNT, fieldFillRate } from './count-recognized-medicine-box-fields.js';
+import {
+  RECOGNITION_ATTEMPT_METRIC_KEYS,
+  type MedicineBoxRecognitionAttemptMetrics,
+  validateMedicineBoxRecognitionAttemptMetrics,
+} from './medicine-box-image-quality.js';
 
 export const MEDICINE_BOX_SCAN_TELEMETRY_EVENTS = [
   'session_started',
@@ -40,7 +45,8 @@ export type MedicineBoxScanAttemptFailed = RecognitionAvailable &
     event: 'attempt_failed';
     attemptIndex: number;
     errorCode: MedicineBoxScanAttemptErrorCode;
-  }>;
+  }> &
+  Partial<MedicineBoxRecognitionAttemptMetrics>;
 
 export type MedicineBoxScanAttemptSucceeded = RecognitionAvailable &
   Readonly<{
@@ -52,7 +58,8 @@ export type MedicineBoxScanAttemptSucceeded = RecognitionAvailable &
     expectedFieldCount: typeof MEDICINE_BOX_DRAFT_FIELD_COUNT;
     fieldFillRate: number;
     captureSource: MedicineBoxCaptureSource;
-  }>;
+  }> &
+  MedicineBoxRecognitionAttemptMetrics;
 
 export type MedicineBoxScanSessionCancelled = RecognitionAvailable &
   Readonly<{
@@ -123,6 +130,44 @@ function isCaptureSource(value: unknown): value is MedicineBoxCaptureSource {
   return value === 'camera' || value === 'gallery';
 }
 
+function hasAnyRecognitionMetricKey(value: Record<string, unknown>): boolean {
+  return RECOGNITION_ATTEMPT_METRIC_KEYS.some((key) => Object.hasOwn(value, key));
+}
+
+function validateOptionalRecognitionMetrics(
+  value: Record<string, unknown>,
+  options: Readonly<{ requireCaptureSource: boolean }> = { requireCaptureSource: false },
+): MedicineBoxRecognitionAttemptMetrics | undefined | DomainError {
+  if (!hasAnyRecognitionMetricKey(value)) {
+    return undefined;
+  }
+  if (options.requireCaptureSource && !isCaptureSource(value.captureSource)) {
+    return scanTelemetryInvalid();
+  }
+  const validated = validateMedicineBoxRecognitionAttemptMetrics(value);
+  if (typeof validated === 'object' && 'kind' in validated) {
+    return validated;
+  }
+  if (
+    Object.hasOwn(value, 'ocrDurationMs') &&
+    typeof value.ocrDurationMs === 'number' &&
+    value.ocrDurationMs !== validated.ocrDurationMs
+  ) {
+    return scanTelemetryInvalid();
+  }
+  return validated;
+}
+
+function validateRequiredRecognitionMetrics(
+  value: Record<string, unknown>,
+): MedicineBoxRecognitionAttemptMetrics | DomainError {
+  const validated = validateMedicineBoxRecognitionAttemptMetrics(value);
+  if ('kind' in validated) {
+    return validated;
+  }
+  return validated;
+}
+
 function optionalAttemptErrorCode(
   value: Record<string, unknown>,
 ): MedicineBoxScanAttemptErrorCode | undefined | DomainError {
@@ -161,7 +206,13 @@ function validateSessionStarted(value: Record<string, unknown>): MedicineBoxScan
 }
 
 function validateAttemptFailed(value: Record<string, unknown>): MedicineBoxScanAttemptFailed | DomainError {
-  if (!hasExactKeys(value, ['event', 'recognitionAvailable', 'attemptIndex', 'errorCode'])) {
+  if (
+    !hasExactKeys(
+      value,
+      ['event', 'recognitionAvailable', 'attemptIndex', 'errorCode'],
+      [...RECOGNITION_ATTEMPT_METRIC_KEYS, 'captureSource'],
+    )
+  ) {
     return scanTelemetryInvalid();
   }
   if (value.recognitionAvailable !== true) {
@@ -173,27 +224,42 @@ function validateAttemptFailed(value: Record<string, unknown>): MedicineBoxScanA
   if (!isAttemptErrorCode(value.errorCode)) {
     return scanTelemetryInvalid();
   }
+  const hasRecognitionMetrics = hasAnyRecognitionMetricKey(value);
+  const metrics = validateOptionalRecognitionMetrics(value, {
+    requireCaptureSource: hasRecognitionMetrics,
+  });
+  if (metrics !== undefined && typeof metrics === 'object' && 'kind' in metrics) {
+    return metrics;
+  }
   return {
     event: 'attempt_failed',
     recognitionAvailable: true,
     attemptIndex: value.attemptIndex,
     errorCode: value.errorCode,
+    ...(metrics !== undefined && isCaptureSource(value.captureSource)
+      ? { captureSource: value.captureSource }
+      : {}),
+    ...(metrics ?? {}),
   };
 }
 
 function validateAttemptSucceeded(value: Record<string, unknown>): MedicineBoxScanAttemptSucceeded | DomainError {
   if (
-    !hasExactKeys(value, [
-      'event',
-      'recognitionAvailable',
-      'attemptIndex',
-      'ocrDurationMs',
-      'flowDurationMs',
-      'recognizedFieldCount',
-      'expectedFieldCount',
-      'fieldFillRate',
-      'captureSource',
-    ])
+    !hasExactKeys(
+      value,
+      [
+        'event',
+        'recognitionAvailable',
+        'attemptIndex',
+        'ocrDurationMs',
+        'flowDurationMs',
+        'recognizedFieldCount',
+        'expectedFieldCount',
+        'fieldFillRate',
+        'captureSource',
+        ...RECOGNITION_ATTEMPT_METRIC_KEYS,
+      ],
+    )
   ) {
     return scanTelemetryInvalid();
   }
@@ -225,16 +291,23 @@ function validateAttemptSucceeded(value: Record<string, unknown>): MedicineBoxSc
   if (typeof value.fieldFillRate !== 'number' || !Object.is(value.fieldFillRate, rate)) {
     return scanTelemetryInvalid();
   }
+  const metrics = validateRequiredRecognitionMetrics(value);
+  if ('kind' in metrics) {
+    return metrics;
+  }
+  if (value.ocrDurationMs !== metrics.ocrDurationMs) {
+    return scanTelemetryInvalid();
+  }
   return {
     event: 'attempt_succeeded',
     recognitionAvailable: true,
     attemptIndex: value.attemptIndex,
-    ocrDurationMs: value.ocrDurationMs,
     flowDurationMs: value.flowDurationMs,
     recognizedFieldCount: value.recognizedFieldCount,
     expectedFieldCount: MEDICINE_BOX_DRAFT_FIELD_COUNT,
     fieldFillRate: rate,
     captureSource: value.captureSource,
+    ...metrics,
   };
 }
 

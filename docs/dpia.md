@@ -16,7 +16,7 @@ Fuente: docs/CONSTITUTION.md, sección «Datos personales»
 
 Organización y seguimiento de tomas: catálogo de productos, pautas, panel diario, historial, recordatorios locales (Android), consulta documental CIMA-AEMPS, OCR opcional del envase en dispositivo. Datos en SQLite local; imagen de envase procesada y descartada tras OCR.
 
-Tratamiento opcional y separado: con el consentimiento `scan-telemetry-v1`, Android puede enviar a PostHog (alojamiento EU) métricas técnicas del escaneo. El payload queda acotado a inicio y cierre de sesión, códigos técnicos de fallo, duración del reconocimiento, duración del flujo desde el inicio de sesión, campos del borrador con texto sobre cinco y origen cámara o galería. Cada evento aceptado lleva `$geoip_disable: true` además de «Discard client IP data» en el proyecto. Quedan fuera el texto leído, los nombres, las imágenes y las pautas. Permanece desactivado hasta que la persona lo concede. En proyectos PostHog de prueba deben usarse datos ficticios; el operador define conservación y supresión de eventos recibidos. Borrar los datos locales no borra copias ya recibidas en PostHog.
+Tratamiento opcional y separado: con el consentimiento `scan-telemetry-v2`, Android puede enviar a PostHog (alojamiento EU) métricas técnicas del escaneo. El consentimiento `scan-telemetry-v1` no cubre las propiedades nuevas de calidad de imagen. El payload queda acotado a inicio y cierre de sesión, códigos técnicos de fallo, duración del reconocimiento ML Kit (`ocrDurationMs`), duración del análisis local de calidad (`imageQualityDurationMs`), duración del flujo desde el inicio de sesión, campos del borrador con texto sobre cinco, origen cámara o galería en intentos con imagen cuando aplique y, en intentos con reconocimiento sobre foto, un identificador aleatorio del intento, versión de esquema de métricas, estado de medición (`validated` o `unavailable`) y, solo si es `validated`, medidas locales de calidad (nitidez, luminosidad, contraste, sobreexposición, dimensiones, tamaño del fichero) y líneas detectadas, sin enviar píxeles ni texto OCR. Cada evento aceptado lleva `$geoip_disable: true` además de «Discard client IP data» en el proyecto. Quedan fuera el texto leído, los nombres, las imágenes y las pautas. Permanece desactivado hasta que la persona lo concede. En proyectos PostHog de prueba deben usarse datos ficticios; el operador define conservación y supresión de eventos recibidos. Borrar los datos locales no borra copias ya recibidas en PostHog.
 
 Fuente: README.md; docs/ARCHITECTURE.md; docs/CONSTITUTION.md (§8)
 
@@ -52,7 +52,7 @@ Fuente: docs/CONSTITUTION.md; docs/THIRD_PARTY.md; docs/security.md; `.agents/sk
 | CIMA | Solo parámetros públicos de búsqueda; sin pautas ni historial | Documentado en constitución |
 | ML Kit | OCR on-device; imagen descartada; bloqueo DataTransport en manifiesto | Implementado con límites documentados |
 | OCR erróneo | Pantalla de revisión editable; elección explícita en CIMA; registro manual; avisos de limitaciones en UI | Parcial; la persona puede confirmar datos incorrectos (ver docs/security.md T-OCR) |
-| PostHog | Consentimiento `scan-telemetry-v1` opcional; propiedades acotadas; `person_profiles: never`; cola en memoria; host EU; «Discard client IP data» en el proyecto | Cliente implementado; acuerdo art. 28 y supresión de copias ya recibidas, pendientes antes de usuarios reales |
+| PostHog | Consentimiento `scan-telemetry-v2` opcional; propiedades acotadas y esquema versionado; `person_profiles: never`; cola en memoria; host EU; «Discard client IP data» en el proyecto | Cliente implementado; acuerdo art. 28 y supresión de copias ya recibidas, pendientes antes de usuarios reales |
 
 Fuente: docs/CONSTITUTION.md; android/app/src/main/AndroidManifest.xml; src/presentation/scan/
 
@@ -62,7 +62,7 @@ Fuente: docs/CONSTITUTION.md; android/app/src/main/AndroidManifest.xml; src/pres
 
 - **Langfuse (opcional):** comentado en `.env.example` para trazas del entorno de desarrollo con agentes (`LANGFUSE_HOST` local). `setup-compliance detect` puede marcar `traceMonitoring.declared` sin que esté activo. No monitoriza ML Kit, el OCR ni los datos de medicación de la app, y no recibe las observaciones de PostHog.
 - **App (MVP):** sin backend analítico propio. Las pautas y el historial permanecen en el dispositivo. El único envío de producto hacia un servicio de métricas es el de PostHog descrito arriba, acotado y opcional.
-- **PostHog:** `posthog-js` en el cliente, desactivado por defecto. Exige consentimiento `scan-telemetry-v1`, `VITE_POSTHOG_KEY` y `VITE_POSTHOG_HOST` de la región EU. Los proyectos de prueba usan datos ficticios; «Discard client IP data» es un ajuste del proyecto PostHog configurado. El acuerdo de encargado y el canal de derechos sobre copias ya recibidas siguen pendientes antes de usuarios reales.
+- **PostHog:** `posthog-js` en el cliente, desactivado por defecto. Exige consentimiento `scan-telemetry-v2`, `VITE_POSTHOG_KEY` y `VITE_POSTHOG_HOST` de la región EU. Los proyectos de prueba usan datos ficticios; «Discard client IP data» es un ajuste del proyecto PostHog configurado. El acuerdo de encargado y el canal de derechos sobre copias ya recibidas siguen pendientes antes de usuarios reales.
 
 Fuente: .env.example; `setup-compliance detect` (traceMonitoring.declared, active: false)
 

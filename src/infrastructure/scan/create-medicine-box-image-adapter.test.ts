@@ -29,6 +29,37 @@ vi.mock('../../platform/scan/medicine-box-recognizer-plugin.js', () => ({
   },
 }));
 
+const defaultQualityMeasure = vi.fn(async () => ({
+  status: 'validated' as const,
+  imageWidthPx: 640,
+  imageHeightPx: 480,
+  imageBytes: 12_000,
+  durationMs: 6,
+  scores: {
+    sharpnessScore: 800,
+    brightnessScore: 4200,
+    contrastScore: 2500,
+    overexposureScore: 100,
+  },
+}));
+
+vi.mock('./measure-medicine-box-image-quality.js', () => ({
+  measureMedicineBoxImageQualityBounded: async (
+    filePath: string,
+    _timeoutMs?: number,
+    measure?: (path: string) => ReturnType<typeof defaultQualityMeasure>,
+  ) => {
+    if (measure) {
+      try {
+        return await measure(filePath);
+      } catch {
+        return { status: 'unavailable' as const, durationMs: 0 };
+      }
+    }
+    return defaultQualityMeasure();
+  },
+}));
+
 import { MEDICINE_BOX_OCR_RECOGNITION_TIMEOUT_MS } from '../../domain/scan/medicine-box-ocr-guardrails.js';
 import { createMedicineBoxImageAdapter } from './create-medicine-box-image-adapter.js';
 
@@ -58,9 +89,10 @@ describe('createMedicineBoxImageAdapter', () => {
     }
 
     const result = await adapter.recognize(captured.value.handle);
-    expect(result).toEqual({
+    expect(result).toMatchObject({
       outcome: 'failed',
       error: { kind: 'UNAVAILABLE', code: 'scan.unavailable' },
+      metrics: expect.objectContaining({ ocrLineCount: 0 }),
     });
     expect(JSON.stringify(result)).not.toContain('/secret/data');
     expect(JSON.stringify(result)).not.toContain('scan.jpg');
@@ -107,9 +139,10 @@ describe('createMedicineBoxImageAdapter', () => {
     });
 
     releaseFirst();
-    await expect(inFlight).resolves.toEqual({
+    await expect(inFlight).resolves.toMatchObject({
       outcome: 'recognized',
       rawText: 'Producto A',
+      metrics: expect.objectContaining({ ocrLineCount: expect.any(Number) }),
     });
   });
 
@@ -145,9 +178,10 @@ describe('createMedicineBoxImageAdapter', () => {
 
     const firstRecognition = adapter.recognize(firstCapture.value.handle);
     await vi.advanceTimersByTimeAsync(MEDICINE_BOX_OCR_RECOGNITION_TIMEOUT_MS + 1);
-    await expect(firstRecognition).resolves.toEqual({
+    await expect(firstRecognition).resolves.toMatchObject({
       outcome: 'failed',
       error: { kind: 'UNAVAILABLE', code: 'scan.recognition_timeout' },
+      metrics: expect.objectContaining({ ocrLineCount: 0 }),
     });
     expect(cancelActiveRecognition).toHaveBeenCalledTimes(1);
 
@@ -160,9 +194,10 @@ describe('createMedicineBoxImageAdapter', () => {
     settleFirst({ rawText: 'Producto A tardío' });
   await vi.waitFor(async () => {
       const afterDrain = await adapter.recognize(secondCapture.value.handle);
-      expect(afterDrain).toEqual({
+      expect(afterDrain).toMatchObject({
         outcome: 'recognized',
         rawText: 'Producto B',
+        metrics: expect.objectContaining({ ocrLineCount: expect.any(Number) }),
       });
     });
     vi.useRealTimers();
@@ -187,9 +222,10 @@ describe('createMedicineBoxImageAdapter', () => {
     await vi.advanceTimersByTimeAsync(MEDICINE_BOX_OCR_RECOGNITION_TIMEOUT_MS + 1);
     const result = await pending;
 
-    expect(result).toEqual({
+    expect(result).toMatchObject({
       outcome: 'failed',
       error: { kind: 'UNAVAILABLE', code: 'scan.recognition_timeout' },
+      metrics: expect.objectContaining({ ocrLineCount: 0 }),
     });
     expect(cancelActiveRecognition).toHaveBeenCalledTimes(1);
     vi.useRealTimers();
@@ -210,11 +246,119 @@ describe('createMedicineBoxImageAdapter', () => {
     }
 
     const result = await adapter.recognize(captured.value.handle);
-    expect(result).toEqual({
+    expect(result).toMatchObject({
       outcome: 'failed',
       error: { kind: 'UNAVAILABLE', code: 'scan.unavailable' },
+      metrics: expect.objectContaining({ ocrLineCount: 0 }),
     });
     expect(cancelActiveRecognition).not.toHaveBeenCalled();
+  });
+
+  it('continues OCR when quality measurement fails and releases the in-flight lock', async () => {
+    captureMedicineBoxPhoto.mockResolvedValue({
+      outcome: 'captured',
+      filePath: '/cache/quality-fail.jpg',
+      previewUri: 'file://quality-fail',
+    });
+    recognize.mockResolvedValueOnce({ rawText: 'LINEA 1' });
+    recognize.mockResolvedValueOnce({ rawText: 'LINEA 2' });
+
+    const adapter = createMedicineBoxImageAdapter({
+      measureQuality: async () => {
+        throw new Error('quality analysis failed');
+      },
+    });
+    const captured = await adapter.capture('camera');
+    if (captured.outcome !== 'captured') {
+      throw new Error('expected capture');
+    }
+
+    const first = await adapter.recognize(captured.value.handle);
+    expect(first.outcome).toBe('recognized');
+    if (first.outcome === 'recognized') {
+      expect(first.metrics.imageQualityMeasurementStatus).toBe('unavailable');
+    }
+
+    captureMedicineBoxPhoto.mockResolvedValueOnce({
+      outcome: 'captured',
+      filePath: '/cache/quality-fail-2.jpg',
+      previewUri: 'file://quality-fail-2',
+    });
+    const secondCapture = await adapter.capture('camera');
+    if (secondCapture.outcome !== 'captured') {
+      throw new Error('expected second capture');
+    }
+    const second = await adapter.recognize(secondCapture.value.handle);
+    expect(second.outcome).toBe('recognized');
+  });
+
+  it('awaits evaluation preparation before recognizing settles', async () => {
+    captureMedicineBoxPhoto.mockResolvedValue({
+      outcome: 'captured',
+      filePath: '/cache/eval-order.jpg',
+      previewUri: 'file://eval-order',
+    });
+    recognize.mockResolvedValue({ rawText: 'Producto eval' });
+
+    let releasePrepare!: () => void;
+    const prepareGate = new Promise<void>((resolve) => {
+      releasePrepare = resolve;
+    });
+    const prepareEvaluationImageCaptureIfAllowed = vi.fn(async (_filePath: string) => {
+      await prepareGate;
+      return {
+        evaluationImageDataUrl: 'data:image/jpeg;base64,AA==',
+        evaluationImageEncodedBytes: 1,
+      };
+    });
+
+    const adapter = createMedicineBoxImageAdapter({ prepareEvaluationImageCaptureIfAllowed });
+    const captured = await adapter.capture('camera');
+    if (captured.outcome !== 'captured') {
+      throw new Error('expected capture');
+    }
+
+    let settled = false;
+    const pending = adapter.recognize(captured.value.handle).then((result) => {
+      settled = true;
+      return result;
+    });
+
+    await vi.waitFor(() => expect(recognize).toHaveBeenCalled());
+    expect(settled).toBe(false);
+    expect(prepareEvaluationImageCaptureIfAllowed).toHaveBeenCalledWith('/cache/eval-order.jpg');
+
+    releasePrepare();
+    const result = await pending;
+    expect(settled).toBe(true);
+    expect(result).toMatchObject({
+      outcome: 'recognized',
+      evaluationImagePrepared: {
+        evaluationImageDataUrl: 'data:image/jpeg;base64,AA==',
+        evaluationImageEncodedBytes: 1,
+      },
+    });
+  });
+
+  it('calls native discard only from discard() after recognition, not during recognize()', async () => {
+    captureMedicineBoxPhoto.mockResolvedValue({
+      outcome: 'captured',
+      filePath: '/cache/discard-after.jpg',
+      previewUri: 'file://discard-after',
+    });
+    recognize.mockResolvedValue({ rawText: 'Producto X' });
+
+    const adapter = createMedicineBoxImageAdapter();
+    const captured = await adapter.capture('camera');
+    if (captured.outcome !== 'captured') {
+      throw new Error('expected capture');
+    }
+
+    await adapter.recognize(captured.value.handle);
+    expect(discard).not.toHaveBeenCalled();
+
+    await adapter.discard(captured.value.handle);
+    expect(discard).toHaveBeenCalledWith({ path: '/cache/discard-after.jpg' });
   });
 
   it('maps native image too large to scan.image_too_large', async () => {
@@ -232,9 +376,10 @@ describe('createMedicineBoxImageAdapter', () => {
     }
 
     const result = await adapter.recognize(captured.value.handle);
-    expect(result).toEqual({
+    expect(result).toMatchObject({
       outcome: 'failed',
       error: { kind: 'VALIDATION', code: 'scan.image_too_large' },
+      metrics: expect.objectContaining({ ocrLineCount: 0 }),
     });
   });
 });

@@ -1,7 +1,9 @@
 import type { Result } from '../../application/result.js';
 import type { ConsentStatusView } from '../../application/consent/consent-view.js';
+import type { ScanEvaluationImageConsentView } from '../../application/consent/scan-evaluation-image-consent-view.js';
 import type { ScanTelemetryConsentView } from '../../application/consent/scan-telemetry-consent-view.js';
 import { PautaLogo } from '../brand/PautaLogo.js';
+import { ScanEvaluationImageToggle } from './ScanEvaluationImageToggle.js';
 import { ScanTelemetryToggle } from './ScanTelemetryToggle.js';
 import {
   PRIVACY_BACK_TO_SETTINGS_LABEL,
@@ -16,6 +18,10 @@ import {
   PRIVACY_SCAN_TELEMETRY_PROPERTIES,
   PRIVACY_SCAN_TELEMETRY_TITLE,
   PRIVACY_SCAN_TELEMETRY_TOGGLE,
+  PRIVACY_SCAN_EVALUATION_IMAGE_BODY,
+  PRIVACY_SCAN_EVALUATION_IMAGE_PROPERTIES,
+  PRIVACY_SCAN_EVALUATION_IMAGE_TITLE,
+  PRIVACY_SCAN_EVALUATION_IMAGE_TOGGLE,
   PRIVACY_TITLE,
 } from './privacy-content.js';
 
@@ -25,6 +31,12 @@ type ScanTelemetryControls = {
   onWithdraw: () => Promise<Result<ScanTelemetryConsentView>>;
 };
 
+type ScanEvaluationImageControls = {
+  granted: boolean;
+  onGrant: () => Promise<Result<ScanEvaluationImageConsentView>>;
+  onWithdraw: () => Promise<Result<ScanEvaluationImageConsentView>>;
+};
+
 export type PrivacyConsentScreenProps =
   | {
       mode?: 'consent';
@@ -32,11 +44,13 @@ export type PrivacyConsentScreenProps =
       onConsentGranted: () => void;
       onOpenSettings?: () => void;
       scanTelemetry: ScanTelemetryControls;
+      scanEvaluationImage?: ScanEvaluationImageControls | null;
     }
   | {
       mode: 'info';
       onBack: () => void;
       scanTelemetry: ScanTelemetryControls;
+      scanEvaluationImage?: ScanEvaluationImageControls | null;
     };
 
 export function PrivacyConsentScreen(props: PrivacyConsentScreenProps) {
@@ -62,6 +76,17 @@ export function PrivacyConsentScreen(props: PrivacyConsentScreenProps) {
             onGrant={props.scanTelemetry.onGrant}
             onWithdraw={props.scanTelemetry.onWithdraw}
           />
+          {props.scanEvaluationImage ? (
+            <ScanEvaluationImageToggle
+              title={PRIVACY_SCAN_EVALUATION_IMAGE_TITLE}
+              body={PRIVACY_SCAN_EVALUATION_IMAGE_BODY}
+              properties={PRIVACY_SCAN_EVALUATION_IMAGE_PROPERTIES}
+              toggleLabel={PRIVACY_SCAN_EVALUATION_IMAGE_TOGGLE}
+              granted={props.scanEvaluationImage.granted}
+              onGrant={props.scanEvaluationImage.onGrant}
+              onWithdraw={props.scanEvaluationImage.onWithdraw}
+            />
+          ) : null}
           {props.mode === 'info' ? (
             <button type="button" className="btn btn-ghost w-full" onClick={props.onBack}>
               {PRIVACY_BACK_TO_SETTINGS_LABEL}
