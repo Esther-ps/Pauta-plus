@@ -9,25 +9,25 @@ type BottomNavProps = {
 export function BottomNav({ active, onSelect }: BottomNavProps) {
   return (
     <nav
-      className="z-10 shrink-0 border-t border-base-300 bg-base-100 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1"
+      className="pauta-bottom-nav z-10 shrink-0 border-t border-base-content/10 bg-base-100 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1"
       aria-label="Secciones principales"
     >
-      <ul className="mx-auto grid max-w-2xl grid-cols-5 gap-0">
+      <ul className="mx-auto grid max-w-2xl grid-cols-5 gap-0 px-[max(0px,env(safe-area-inset-left))] pr-[max(0px,env(safe-area-inset-right))]">
         {BOTTOM_NAV_ITEMS.map((item) => {
           const selected = item.tab === active;
           return (
             <li key={item.tab}>
               <button
                 type="button"
-                className={`btn btn-ghost btn-sm flex h-auto min-h-12 w-full flex-col gap-0.5 rounded-none px-1 text-xs font-semibold ${
-                  selected ? 'text-primary' : 'text-base-content/70'
-                }`}
+                className="pauta-bottom-nav-item"
+                data-active={selected ? 'true' : 'false'}
                 aria-current={selected ? 'page' : undefined}
                 onClick={() => onSelect(item.tab)}
               >
-                <NavGlyph tab={item.tab} active={selected} />
-                <span className="hidden sm:inline">{item.label}</span>
-                <span className="sm:hidden">{item.shortLabel}</span>
+                <span className="pauta-nav-glyph-wrap" data-active={selected ? 'true' : 'false'}>
+                  <NavGlyph tab={item.tab} />
+                </span>
+                <span className="pauta-bottom-nav-label">{item.shortLabel}</span>
               </button>
             </li>
           );
@@ -37,11 +37,11 @@ export function BottomNav({ active, onSelect }: BottomNavProps) {
   );
 }
 
-function NavGlyph({ tab, active }: { tab: AppTab; active: boolean }) {
-  const stroke = active ? 'currentColor' : 'currentColor';
+function NavGlyph({ tab }: { tab: AppTab }) {
+  const stroke = 'currentColor';
   const common = { fill: 'none', stroke, strokeWidth: 2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
   return (
-    <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden className={active ? 'text-primary' : 'text-base-content/60'}>
+    <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden>
       {tab === 'today' ? (
         <>
           <rect x="3" y="5" width="18" height="16" rx="2" {...common} />

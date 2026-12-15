@@ -17,6 +17,7 @@ import {
   MEDICATION_REPORT_EMPTY_HISTORY,
   MEDICATION_REPORT_SHARE_WARNING,
 } from './intake-report-content.js';
+import { PAUTA_DAILY_TAGLINE } from '../brand/brand-content.js';
 import {
   REMINDER_POSTPONE_INTERVAL_MINUTES,
   type ReminderPostponeIntervalMinutes,
@@ -59,17 +60,15 @@ function statusLabel(item: Intake, now: Date): string {
   return new Date(item.plannedAt) <= now ? 'Sin registrar' : 'Pendiente';
 }
 
-function statusBadgeClass(item: Intake, now: Date): string {
-  if (item.status === 'taken') return 'badge-success';
-  if (item.status === 'skipped') return 'badge-warning';
-  if (item.status === 'pending' && new Date(item.plannedAt) <= now) return 'badge-error';
-  return 'badge-ghost';
-}
-
 function formatHeadingDate(isoDay: string): string {
   const date = new Date(`${isoDay}T12:00:00`);
   if (Number.isNaN(date.getTime())) return isoDay;
-  return new Intl.DateTimeFormat('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }).format(date);
+  return new Intl.DateTimeFormat('es-ES', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).format(date);
 }
 export function intakePanelErrorMessage(code: string): string {
   if (code === 'consent.required') return 'El consentimiento de privacidad no está activo. Consulta Privacidad antes de usar el panel.';
@@ -143,11 +142,15 @@ export function MedicationReportPreviewModal({
 }: MedicationReportPreviewModalProps) {
   return (
     <dialog className="modal modal-open" open aria-labelledby="report-preview-title">
-      <article className="modal-box max-h-[90dvh] max-w-3xl space-y-4 overflow-y-auto bg-base-100">
-        <header className="space-y-1 border-b border-base-300 pb-3">
-          <h2 id="report-preview-title" className="text-xl font-bold text-primary">Vista previa del informe</h2>
-          <p className="text-sm">Informe de medicación y suplementación · {report.fromDate} – {report.throughDate}</p>
-          <p className="text-sm text-base-content/80">Generado: {formatDateTime(report.generatedAt)}</p>
+      <article className="modal-box max-h-[90dvh] max-w-3xl space-y-4 overflow-y-auto bg-base-100 p-5">
+        <header className="space-y-1 pb-3">
+          <h2 id="report-preview-title" className="pauta-text-screen-title text-base-content">
+            Vista previa del informe
+          </h2>
+          <p className="pauta-text-support">
+            Informe de medicación y suplementación · {report.fromDate} – {report.throughDate}
+          </p>
+          <p className="pauta-text-support">Generado: {formatDateTime(report.generatedAt)}</p>
         </header>
         <section className="space-y-2">
           <h3 className="font-semibold">Resumen de seguimiento</h3>
@@ -182,21 +185,23 @@ export function MedicationReportPreviewModal({
         <p className="text-sm italic text-base-content/80">{MEDICATION_REPORT_DISCLAIMER}</p>
         <div className="modal-action flex flex-wrap gap-2">
           {canDownload ? (
-            <button type="button" className="btn btn-primary" disabled={reportBusy} onClick={onDownload}>
+            <button type="button" className="pauta-btn-primary min-h-12" disabled={reportBusy} onClick={onDownload}>
               Descargar PDF
             </button>
           ) : null}
           {canSave ? (
-            <button type="button" className="btn btn-primary" disabled={reportBusy} onClick={onSave}>
+            <button type="button" className="pauta-btn-primary min-h-12" disabled={reportBusy} onClick={onSave}>
               Guardar PDF
             </button>
           ) : null}
           {canShare ? (
-            <button type="button" className="btn btn-outline btn-secondary" disabled={reportBusy} onClick={onShare}>
+            <button type="button" className="pauta-btn-secondary min-h-12" disabled={reportBusy} onClick={onShare}>
               Compartir PDF
             </button>
           ) : null}
-          <button type="button" className="btn btn-ghost" disabled={reportBusy} onClick={onClose}>Cerrar</button>
+          <button type="button" className="pauta-btn-ghost min-h-12" disabled={reportBusy} onClick={onClose}>
+            Cerrar
+          </button>
         </div>
       </article>
       <form method="dialog" className="modal-backdrop"><button type="button" aria-label="Cerrar vista previa" onClick={onClose} /></form>
@@ -229,7 +234,6 @@ export function PendingIntakePostponeActions({
 }
 
 export function IntakesScreen({
-  onBack,
   panel = 'all',
   onFindDaily, onFindHistory, onFindSummary, onRecord, onCorrect, onFindProducts,
   onBuildMedicationReport, onRenderMedicationReportPdf, onDownloadMedicationReportPdf,
@@ -378,15 +382,29 @@ export function IntakesScreen({
   const showDaySummaries = panel === 'all' || panel === 'today' || panel === 'history';
 
   function summaryCard(label: string, summary?: IntakeSummary) {
-    const percent = summary?.completionPercent ?? 0;
-    return <article className="card border border-base-300 bg-base-100 shadow-sm" key={label}>
-      <div className="card-body gap-2 p-4"><h3 className="font-semibold">{label}</h3>
-        <p className="text-2xl font-bold">{summary ? `${summary.taken} / ${summary.evaluable}` : '—'}</p>
-        <p className="text-sm">Realizadas · omitidas {summary?.skipped ?? 0} · pendientes {summary?.pending ?? 0} ({summary?.unrecorded ?? 0} sin registrar)</p>
-        <div className="h-3 overflow-hidden rounded-full bg-base-300" role="img" aria-label={`${label}: ${summary?.completionPercent ?? 'sin datos'} por ciento realizadas`}>
-          <div className="h-full bg-primary" style={{ width: `${percent}%` }} />
-        </div><span className="text-sm">{summary?.completionPercent == null ? 'Sin tomas evaluables' : `${percent}% realizadas`}</span>
-      </div></article>;
+    const evaluable = summary?.evaluable ?? 0;
+    const percent = evaluable > 0 ? (summary?.completionPercent ?? 0) : 0;
+    const fillWidth = evaluable > 0 ? percent : 0;
+    return (
+      <article className="pauta-panel pauta-stack-2" key={label}>
+        <h3>{label}</h3>
+        <p className="pauta-text-hero text-[2rem]">{summary ? `${summary.taken} / ${summary.evaluable}` : '—'}</p>
+        <p className="pauta-text-support">
+          Realizadas · omitidas {summary?.skipped ?? 0} · pendientes {summary?.pending ?? 0} (
+          {summary?.unrecorded ?? 0} sin registrar)
+        </p>
+        <div
+          className="pauta-progress-track"
+          role="img"
+          aria-label={`${label}: ${summary?.completionPercent ?? 'sin datos'} por ciento realizadas`}
+        >
+          <div className="pauta-progress-fill" style={{ width: `${fillWidth}%` }} />
+        </div>
+        <span className="pauta-text-support">
+          {summary?.completionPercent == null ? 'Sin tomas evaluables' : `${percent}% realizadas`}
+        </span>
+      </article>
+    );
   }
   function intakeCard(item: DailyIntakeRow | Intake, allowActions: boolean, source: 'daily' | 'history') {
     const postponedUntil = source === 'daily' && 'postponedUntil' in item ? item.postponedUntil : null;
@@ -396,99 +414,214 @@ export function IntakesScreen({
     const isEditingActual = editingActual?.occurrence === occurrence;
     const focus = reminder?.occurrence;
     const focused = source === 'daily' && focus?.scheduleId === item.scheduleId && focus.plannedDate === item.plannedDate && focus.plannedTime === item.plannedTime;
-    return <li key={`${item.scheduleId}-${item.plannedDate}-${item.plannedTime}`} className={`card border border-base-300 bg-base-100 shadow-sm ${focused ? 'ring-2 ring-primary' : ''}`}>
-      <div className="card-body gap-2 p-4">
-        <div className="flex items-start justify-between gap-3"><div><h3 className="font-semibold">{item.productName}</h3><p>{item.doseAmount} {item.doseUnit}</p></div>
-          <time className="font-semibold" dateTime={item.plannedAt}>{item.plannedTime}</time></div>
-        <div className="flex flex-wrap items-center gap-2"><span className={`badge ${statusBadgeClass(item, now)}`}>{label}</span><span className="text-sm">Prevista: {item.plannedDate} · {item.plannedTime}</span>{focused ? <span className="font-semibold text-primary">Ocurrencia del recordatorio</span> : null}</div>
-        {postponedUntil ? <PostponedReminderNotice postponedUntil={postponedUntil} /> : null}
-        {item.status === 'taken' && item.actualAt ? <p className="text-sm font-medium">Realizada: <time dateTime={item.actualAt}>{actualTimeLabel(item.actualAt)}</time></p> : null}
-        {allowActions && isPending ? <div className="flex flex-wrap gap-2 pt-1">
-          <button className="btn btn-primary btn-sm" disabled={busy} onClick={() => void change(item, 'taken')}>Marcar realizada</button>
-          <button className="btn btn-outline btn-secondary btn-sm" disabled={busy} onClick={() => void change(item, 'skipped')}>Marcar omitida</button>
-          {source === 'daily' ? <PendingIntakePostponeActions
-            busy={busy}
-            reminderPostponeAvailable={reminderPostponeAvailable}
-            onPostpone={onPostponeReminderOccurrence ? (minutes) => void postpone(item as DailyIntakeRow, minutes) : undefined}
-          /> : null}
-        </div> : null}
-        {allowActions && !isPending ? <details className="mt-1"><summary className="cursor-pointer font-medium">Rectificar registro</summary>
-          <div className="mt-2 flex flex-wrap gap-2"><button className="btn btn-outline btn-sm" disabled={busy} onClick={() => {
-            if (item.status === 'taken' && item.actualAt) {
-              setError(''); setEditingActual({ occurrence, value: localDateTimeValue(item.actualAt) });
-            } else void change(item, 'taken', true);
-          }}>Realizada</button>
-            <button className="btn btn-outline btn-sm" disabled={busy} onClick={() => void change(item, 'skipped', true)}>Omitida</button>
-            <button className="btn btn-ghost btn-sm" disabled={busy} onClick={() => void change(item, 'pending', true)}>Quitar registro</button></div></details> : null}
-        {isEditingActual ? <form noValidate className="mt-3 space-y-2 rounded-box border border-base-300 p-3" onSubmit={(event) => {
-          event.preventDefault();
-          const actual = validLocalDateTime(editingActual.value);
-          if (!actual) { setError('local.actual_time_invalid'); return; }
-          void change(item, 'taken', true, actual.toISOString());
-        }}>
-          <label className="form-control"><span className="label-text">Fecha y hora real</span>
-            <input type="datetime-local" className="input input-bordered" required value={editingActual.value}
-              max={localDateTimeValue(now.toISOString())}
-              onChange={(event) => setEditingActual({ ...editingActual, value: event.target.value })} />
-          </label>
-          <div className="flex gap-2"><button type="submit" className="btn btn-primary btn-sm" disabled={busy}>Guardar rectificación</button>
-            <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => setEditingActual(null)}>Cancelar</button></div>
-        </form> : null}
-      </div></li>;
+    return (
+      <li key={`${item.scheduleId}-${item.plannedDate}-${item.plannedTime}`}>
+        <article className={`pauta-ticket ${focused ? 'ring-2 ring-primary ring-offset-2 ring-offset-base-200' : ''}`}>
+          <div className="pauta-ticket-main flex-col items-stretch gap-2 py-4">
+            <div className="flex w-full items-start justify-between gap-2">
+              <div className="min-w-0">
+                <p className="pauta-text-name wrap-anywhere">{item.productName}</p>
+                <p className="pauta-text-support mt-0.5">
+                  {item.doseAmount} {item.doseUnit} · {label}
+                </p>
+              </div>
+            </div>
+            {focused ? <p className="pauta-text-support font-medium text-primary">Ocurrencia del recordatorio</p> : null}
+            {postponedUntil ? <PostponedReminderNotice postponedUntil={postponedUntil} /> : null}
+            {item.status === 'taken' && item.actualAt ? (
+              <p className="pauta-text-support font-medium">
+                Realizada: <time dateTime={item.actualAt}>{actualTimeLabel(item.actualAt)}</time>
+              </p>
+            ) : null}
+            {allowActions && isPending ? (
+              <div className="flex flex-wrap gap-2 pt-1">
+                <button type="button" className="pauta-btn-primary min-h-12 flex-1 px-3 text-sm" disabled={busy} onClick={() => void change(item, 'taken')}>
+                  Marcar realizada
+                </button>
+                <button type="button" className="pauta-btn-secondary min-h-12 flex-1 px-3 text-sm" disabled={busy} onClick={() => void change(item, 'skipped')}>
+                  Marcar omitida
+                </button>
+                {source === 'daily' ? (
+                  <PendingIntakePostponeActions
+                    busy={busy}
+                    reminderPostponeAvailable={reminderPostponeAvailable}
+                    onPostpone={onPostponeReminderOccurrence ? (minutes) => void postpone(item as DailyIntakeRow, minutes) : undefined}
+                  />
+                ) : null}
+              </div>
+            ) : null}
+            {allowActions && !isPending ? (
+              <details className="mt-1">
+                <summary className="cursor-pointer pauta-text-body font-medium">Rectificar registro</summary>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <button type="button" className="pauta-btn-secondary min-h-12 px-3 text-sm" disabled={busy} onClick={() => {
+                    if (item.status === 'taken' && item.actualAt) {
+                      setError('');
+                      setEditingActual({ occurrence, value: localDateTimeValue(item.actualAt) });
+                    } else void change(item, 'taken', true);
+                  }}>
+                    Realizada
+                  </button>
+                  <button type="button" className="pauta-btn-secondary min-h-12 px-3 text-sm" disabled={busy} onClick={() => void change(item, 'skipped', true)}>
+                    Omitida
+                  </button>
+                  <button type="button" className="pauta-btn-ghost min-h-12 px-3 text-sm" disabled={busy} onClick={() => void change(item, 'pending', true)}>
+                    Quitar registro
+                  </button>
+                </div>
+              </details>
+            ) : null}
+            {isEditingActual ? (
+              <form
+                noValidate
+                className="mt-3 space-y-2 border-t border-base-content/10 pt-3"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  const actual = validLocalDateTime(editingActual.value);
+                  if (!actual) {
+                    setError('local.actual_time_invalid');
+                    return;
+                  }
+                  void change(item, 'taken', true, actual.toISOString());
+                }}
+              >
+                <label className="pauta-field">
+                  <span className="pauta-field-label">Fecha y hora real</span>
+                  <input
+                    type="datetime-local"
+                    className="pauta-input"
+                    required
+                    value={editingActual.value}
+                    max={localDateTimeValue(now.toISOString())}
+                    onChange={(event) => setEditingActual({ ...editingActual, value: event.target.value })}
+                  />
+                </label>
+                <div className="flex gap-2">
+                  <button type="submit" className="pauta-btn-primary min-h-12 flex-1 text-sm" disabled={busy}>
+                    Guardar rectificación
+                  </button>
+                  <button type="button" className="pauta-btn-ghost min-h-12 text-sm" disabled={busy} onClick={() => setEditingActual(null)}>
+                    Cancelar
+                  </button>
+                </div>
+              </form>
+            ) : null}
+          </div>
+          <div className="pauta-ticket-stub" aria-label={`Hora prevista ${item.plannedTime}`}>
+            <time className="pauta-ticket-amount text-center" dateTime={item.plannedAt}>
+              {item.plannedTime}
+            </time>
+            <span className="pauta-ticket-unit">prevista</span>
+          </div>
+        </article>
+      </li>
+    );
   }
   const pageTitle = panel === 'history' ? 'Historial y estadísticas' : 'Hoy';
   const pageSubtitle =
     panel === 'history'
       ? 'Consulta registros, resumen y exportación PDF.'
-      : 'Tú decides cuándo registrar cada toma.';
+      : PAUTA_DAILY_TAGLINE;
 
-  return <main className="w-full min-h-0 bg-base-200 p-4 pb-4"><div className="mx-auto w-full max-w-2xl space-y-5">
-    <header className="flex items-start justify-between gap-2">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-bold text-primary">{pageTitle}</h1>
-        <p className="text-sm text-base-content/80">{pageSubtitle}</p>
+  return <main className="w-full min-h-0 bg-base-200"><div className="pauta-page-wide space-y-5">
+    <header className="pauta-screen-header space-y-2">
+        <h1 className="pauta-text-screen-title">{pageTitle}</h1>
+        <p className="pauta-text-support">{pageSubtitle}</p>
         {showToday ? (
-          <p className="text-lg font-semibold capitalize text-base-content">{formatHeadingDate(day)}</p>
+          <p className="pauta-text-canvas-date capitalize">{formatHeadingDate(day)}</p>
         ) : null}
-      </div>
-      {onBack ? (
-        <button type="button" className="btn btn-ghost btn-sm" onClick={onBack}>Inicio</button>
-      ) : null}
     </header>
     {showToday ? (
-    <section className="space-y-3" aria-labelledby="daily-title"><div className="flex items-end justify-between gap-3"><h2 id="daily-title" className="text-xl font-semibold">Tomas del día</h2>
-      <label className="form-control"><span className="label-text">Fecha</span><input aria-label="Fecha del panel" type="date" className="input input-bordered input-sm" value={day} onChange={(event) => {
-        const date = event.target.value;
-        setSelection({ date: date === today ? null : date, reminder });
-        setEditingActual(null);
-      }} /></label></div>
-      {reminder ? <p role="status" className="alert alert-info">{reminder.notice}</p> : null}
-      {visibleDaily.length ? <>
-        <p id="daily-progress" className="text-sm">Progreso diario · {completedDaily} de {visibleDaily.length} tomas realizadas</p>
-        <progress aria-labelledby="daily-progress" className="progress progress-primary w-full" value={completedDaily} max={visibleDaily.length} />
-        <ul className="space-y-3">{visibleDaily.map((item) => intakeCard(item, true, 'daily'))}</ul>
-      </> : <p className="rounded-box border border-base-300 bg-base-100 p-4">No hay tomas planificadas para este día.</p>}
+    <section className="space-y-3" aria-labelledby="daily-title">
+      <div className="flex items-end justify-between gap-3">
+        <h2 id="daily-title">Tomas del día</h2>
+        <label className="flex min-w-0 flex-col gap-1">
+          <span className="pauta-text-canvas text-sm">Fecha</span>
+          <input
+            aria-label="Fecha del panel"
+            type="date"
+            className="pauta-input min-h-12 w-full min-w-[10.5rem]"
+            value={day}
+            onChange={(event) => {
+              const date = event.target.value;
+              setSelection({ date: date === today ? null : date, reminder });
+              setEditingActual(null);
+            }}
+          />
+        </label>
+      </div>
+      <div className="pauta-panel pauta-stack-4">
+        {reminder ? <p className="pauta-text-support" role="status">{reminder.notice}</p> : null}
+        {visibleDaily.length ? (
+          <>
+            <p id="daily-progress" className="pauta-text-support">
+              Progreso diario · {completedDaily} de {visibleDaily.length} tomas realizadas
+            </p>
+            <div className="pauta-progress-track" aria-labelledby="daily-progress">
+              <div
+                className="pauta-progress-fill"
+                style={{
+                  width: visibleDaily.length > 0 ? `${(completedDaily / visibleDaily.length) * 100}%` : '0%',
+                }}
+              />
+            </div>
+            <ul className="pauta-ticket-list">{visibleDaily.map((item) => intakeCard(item, true, 'daily'))}</ul>
+          </>
+        ) : (
+          <p className="pauta-text-support">No hay tomas planificadas para este día.</p>
+        )}
+      </div>
     </section>
     ) : null}
     {showDaySummaries ? (
-    <section className="space-y-3" aria-labelledby="summary-title"><h2 id="summary-title" className="text-xl font-semibold">Resumen visual</h2>
-      <div className="grid gap-3 sm:grid-cols-3">{summaryCard('Día', visibleSummaries.day)}{summaryCard('Semana', visibleSummaries.week)}{summaryCard('Mes', visibleSummaries.month)}</div></section>
+    <section className="space-y-3" aria-labelledby="summary-title">
+      <h2 id="summary-title">Resumen visual</h2>
+      <div className="grid gap-3 sm:grid-cols-3">
+        {summaryCard('Día', visibleSummaries.day)}
+        {summaryCard('Semana', visibleSummaries.week)}
+        {summaryCard('Mes', visibleSummaries.month)}
+      </div>
+    </section>
     ) : null}
     {showHistory ? (
-    <section className="space-y-3" aria-labelledby="history-title"><h2 id="history-title" className="text-xl font-semibold">Historial</h2>
-      <div className="card border border-base-300 bg-base-100"><div className="card-body grid gap-3 p-4 sm:grid-cols-2">
-        <label className="form-control"><span className="label-text">Desde</span><input type="date" className="input input-bordered" value={fromDate} onChange={(e) => setFromDate(e.target.value)} /></label>
-        <label className="form-control"><span className="label-text">Hasta</span><input type="date" className="input input-bordered" value={throughDate} onChange={(e) => setThroughDate(e.target.value)} /></label>
-        <label className="form-control sm:col-span-2"><span className="label-text">Producto (opcional)</span><select className="select select-bordered" value={productId} onChange={(e) => setProductId(e.target.value)}><option value="">Todos</option>{products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
-        <button className="btn btn-primary sm:col-span-2" type="button" onClick={applyHistoryFilter}>Filtrar historial</button>
+    <section className="space-y-3" aria-labelledby="history-title">
+      <h2 id="history-title">Historial</h2>
+      <div className="pauta-panel grid gap-3 sm:grid-cols-2">
+        <label className="pauta-field">
+          <span className="pauta-field-label">Desde</span>
+          <input type="date" className="pauta-input" value={fromDate} onChange={(e) => setFromDate(e.target.value)} />
+        </label>
+        <label className="pauta-field">
+          <span className="pauta-field-label">Hasta</span>
+          <input type="date" className="pauta-input" value={throughDate} onChange={(e) => setThroughDate(e.target.value)} />
+        </label>
+        <label className="pauta-field sm:col-span-2">
+          <span className="pauta-field-label">Producto (opcional)</span>
+          <select className="pauta-select" value={productId} onChange={(e) => setProductId(e.target.value)}>
+            <option value="">Todos</option>
+            {products.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button className="pauta-btn-primary sm:col-span-2" type="button" onClick={applyHistoryFilter}>
+          Filtrar historial
+        </button>
         {onBuildMedicationReport ? (
-          <button className="btn btn-outline btn-secondary sm:col-span-2" type="button" disabled={reportBusy || busy}
-            onClick={() => void openReportPreview()}>
+          <button
+            className="pauta-btn-secondary sm:col-span-2"
+            type="button"
+            disabled={reportBusy || busy}
+            onClick={() => void openReportPreview()}
+          >
             {reportBusy ? 'Generando informe…' : 'Exportar informe PDF'}
           </button>
         ) : null}
-      </div></div>
-      <ul className="space-y-3">{history.map((item) => intakeCard(item, true, 'history'))}</ul>{history.length === 0 ? <p className="text-sm">Sin resultados para esos filtros.</p> : null}
+      </div>
+      <ul className="pauta-ticket-list">{history.map((item) => intakeCard(item, true, 'history'))}</ul>
+      {history.length === 0 ? <p className="pauta-text-canvas">Sin resultados para esos filtros.</p> : null}
     </section>
     ) : null}
     {reportPreview ? (
@@ -505,7 +638,16 @@ export function IntakesScreen({
         onShare={() => void deliverReportPdf('share')}
       />
     ) : null}
-    {message ? <p role="status" className="text-sm">{message}</p> : null}{visibleError ? <p role="alert" className="alert alert-error">{intakePanelErrorMessage(visibleError)}</p> : null}
+    {message ? (
+      <p className="pauta-text-canvas" role="status">
+        {message}
+      </p>
+    ) : null}
+    {visibleError ? (
+      <p className="pauta-text-canvas text-error" role="alert">
+        {intakePanelErrorMessage(visibleError)}
+      </p>
+    ) : null}
   </div></main>;
 }
 

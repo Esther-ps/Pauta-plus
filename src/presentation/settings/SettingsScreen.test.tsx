@@ -4,6 +4,8 @@ import type { ComponentProps } from 'react';
 import { SettingsScreen } from './SettingsScreen.js';
 import {
   OPEN_PRIVACY_INFO_LABEL,
+  SETTINGS_SCAN_EVALUATION_IMAGE_HELP,
+  SETTINGS_SCAN_EVALUATION_IMAGE_TOGGLE,
   SETTINGS_SCAN_TELEMETRY_HELP,
   SETTINGS_SCAN_TELEMETRY_TOGGLE,
   WIPE_CONFIRM_MESSAGE,
@@ -13,6 +15,7 @@ import {
 function renderSettings(
   reminders?: ComponentProps<typeof SettingsScreen>['reminders'],
   scanTelemetryGranted = false,
+  scanEvaluationImage?: ComponentProps<typeof SettingsScreen>['scanEvaluationImage'],
 ) {
   return renderToStaticMarkup(
     <SettingsScreen
@@ -51,6 +54,7 @@ function renderSettings(
           },
         }),
       }}
+      scanEvaluationImage={scanEvaluationImage}
       reminders={reminders}
     />,
   );
@@ -111,11 +115,53 @@ describe('SettingsScreen', () => {
     const off = renderSettings();
     expect(off).toContain(SETTINGS_SCAN_TELEMETRY_TOGGLE);
     expect(off).toContain(SETTINGS_SCAN_TELEMETRY_HELP);
+    expect(off).toContain('PostHog');
     expect(off).toContain(WITHDRAW_CONSENT_LABEL);
     expect(off).not.toMatch(/<input[^>]*checked/);
+    for (const jargon of ['VITE_', 'attemptId', 'JPEG', 'data URL', 'build']) {
+      expect(off).not.toContain(jargon);
+    }
 
     const on = renderSettings(undefined, true);
     expect(on).toContain(WITHDRAW_CONSENT_LABEL);
     expect(on).toMatch(/<input[^>]*checked/);
+  });
+
+  it('oculta las fotos de evaluación si el build no está habilitado', () => {
+    const html = renderSettings();
+    expect(html).not.toContain(SETTINGS_SCAN_EVALUATION_IMAGE_TOGGLE);
+    expect(html).not.toContain(SETTINGS_SCAN_EVALUATION_IMAGE_HELP);
+  });
+
+  it('muestra las fotos de evaluación solo cuando el build las habilita', () => {
+    const html = renderSettings(undefined, false, {
+      granted: false,
+      onGrant: async () => ({
+        ok: true,
+        value: {
+          granted: true,
+          grantedAt: '2026-01-01T00:00:00.000Z',
+          purposeKey: 'scan-evaluation-image-v1',
+          withdrawnAt: null,
+        },
+      }),
+      onWithdraw: async () => ({
+        ok: true,
+        value: {
+          granted: false,
+          grantedAt: '2026-01-01T00:00:00.000Z',
+          purposeKey: 'scan-evaluation-image-v1',
+          withdrawnAt: '2026-01-02T00:00:00.000Z',
+        },
+      }),
+    });
+
+    expect(html).toContain(SETTINGS_SCAN_EVALUATION_IMAGE_TOGGLE);
+    expect(html).toContain(SETTINGS_SCAN_EVALUATION_IMAGE_HELP);
+    expect(html).toContain('PostHog');
+    expect(html).toMatch(/datos personales/i);
+    for (const jargon of ['VITE_', 'attemptId', 'JPEG', 'data URL']) {
+      expect(html).not.toContain(jargon);
+    }
   });
 });

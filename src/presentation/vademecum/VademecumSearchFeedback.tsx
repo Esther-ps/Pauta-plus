@@ -17,7 +17,7 @@ export function VademecumSearchFeedback({
 }: VademecumSearchFeedbackProps) {
   if (loading) {
     return (
-      <p className="text-sm text-base-content/80" role="status">
+      <p className="pauta-text-canvas" role="status">
         <span className="loading loading-spinner loading-sm mr-2" aria-hidden="true" />
         {SEARCH_LOADING_LABEL}
       </p>
@@ -34,7 +34,7 @@ export function VademecumSearchFeedback({
 
   if (empty) {
     return (
-      <p className="text-sm text-base-content/80" role="status">
+      <p className="pauta-text-canvas" role="status">
         {EMPTY_RESULTS_LABEL}
       </p>
     );

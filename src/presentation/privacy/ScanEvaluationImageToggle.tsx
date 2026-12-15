@@ -25,11 +25,9 @@ export function ScanEvaluationImageToggle({
 
   return (
     <section className="space-y-2" aria-labelledby="scan-evaluation-image-title">
-      <h2 id="scan-evaluation-image-title" className="text-lg font-semibold text-base-content">
-        {title}
-      </h2>
-      <p className="text-sm text-base-content/80">{body}</p>
-      {properties ? <p className="text-sm text-base-content/80">{properties}</p> : null}
+      <h2 id="scan-evaluation-image-title">{title}</h2>
+      <p className="pauta-text-support">{body}</p>
+      {properties ? <p className="pauta-text-support">{properties}</p> : null}
       <label className="flex items-start gap-3">
         <input
           type="checkbox"
@@ -42,7 +40,7 @@ export function ScanEvaluationImageToggle({
             void (next ? onGrant() : onWithdraw()).finally(() => setBusy(false));
           }}
         />
-        <span className="text-sm text-base-content">{toggleLabel}</span>
+        <span className="pauta-text-body">{toggleLabel}</span>
       </label>
     </section>
   );

@@ -1,5 +1,7 @@
 @import 'tailwindcss';
+@import './presentation/theme/pauta-fonts.css';
 @import './presentation/theme/pauta-daisyui.css';
+@import './presentation/theme/pauta-design-tokens.css';
 
 @layer base {
   html {
@@ -13,5 +15,21 @@
 
   #root {
     min-height: 100dvh;
+  }
+
+  [data-theme='pauta'] {
+    accent-color: #e8a317;
+  }
+
+  [data-theme='pauta'] input:where(
+      [type='date'],
+      [type='time'],
+      [type='datetime-local'],
+      [type='month'],
+      [type='week']
+    ),
+  [data-theme='pauta'] select {
+    color-scheme: light only;
+    accent-color: #e8a317;
   }
 }

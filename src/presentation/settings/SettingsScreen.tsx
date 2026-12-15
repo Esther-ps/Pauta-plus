@@ -63,23 +63,21 @@ export function SettingsScreen({
   const reminderStatus = reminders?.status?.ok ? reminders.status.value : null;
 
   return (
-    <main className="w-full min-h-0 bg-base-200 p-6 pb-4">
-      <article className="card mx-auto w-full max-w-md bg-base-100 shadow-sm border border-base-300">
-        <div className="card-body space-y-4">
-          <h1 className="card-title text-2xl text-primary">{SETTINGS_TITLE}</h1>
+    <main className="w-full min-h-0 bg-base-200">
+      <article className="pauta-page mx-auto space-y-4">
+        <header className="pauta-screen-header">
+          <h1 className="pauta-text-screen-title">{SETTINGS_TITLE}</h1>
+        </header>
 
-          <button
-            type="button"
-            className="btn btn-outline btn-secondary w-full"
-            onClick={onOpenPrivacyInfo}
-          >
+        <div className="pauta-panel pauta-stack-4">
+          <button type="button" className="pauta-btn-secondary w-full" onClick={onOpenPrivacyInfo}>
             {OPEN_PRIVACY_INFO_LABEL}
           </button>
 
-          {reminders && (
+          {reminders ? (
             <section className="space-y-2" aria-labelledby="reminders-title">
-              <h2 id="reminders-title" className="text-lg font-semibold">Recordatorios</h2>
-              <div className="space-y-2 text-sm text-base-content/80" role="status">
+              <h2 id="reminders-title">Recordatorios</h2>
+              <div className="pauta-text-support space-y-2" role="status">
                 {!reminders.status && <p>Comprobando los permisos de notificaciones…</p>}
                 {reminderStatus?.availability === 'unsupported' && (
                   <p>Los recordatorios de pauta+ están disponibles en Android.</p>
@@ -92,26 +90,26 @@ export function SettingsScreen({
                 )}
                 {reminderStatus?.availability === 'denied' && (
                   <p>
-                    Las notificaciones están desactivadas. Puedes activarlas en Ajustes de Android,
-                    en Aplicaciones → pauta+ → Notificaciones.
+                    Las notificaciones están desactivadas. Puedes activarlas en Ajustes de Android, en Aplicaciones →
+                    pauta+ → Notificaciones.
                   </p>
                 )}
-                {reminderStatus?.availability === 'enabled' && (
+                {reminderStatus?.availability === 'enabled' ? (
                   <>
                     <p>Notificaciones permitidas.</p>
-                    {!reminderStatus.exact && (
+                    {!reminderStatus.exact ? (
                       <p>
-                        Android puede retrasar los avisos. Puedes comprobar el permiso de alarmas
-                        exactas en Ajustes de Android.
+                        Android puede retrasar los avisos. Puedes comprobar el permiso de alarmas exactas en Ajustes de
+                        Android.
                       </p>
-                    )}
+                    ) : null}
                   </>
-                )}
+                ) : null}
               </div>
-              {reminderStatus?.availability === 'prompt' && (
+              {reminderStatus?.availability === 'prompt' ? (
                 <button
                   type="button"
-                  className="btn btn-outline btn-secondary w-full"
+                  className="pauta-btn-primary w-full"
                   disabled={requestingPermission}
                   onClick={() => {
                     setRequestingPermission(true);
@@ -120,9 +118,9 @@ export function SettingsScreen({
                 >
                   Permitir notificaciones
                 </button>
-              )}
+              ) : null}
             </section>
-          )}
+          ) : null}
 
           <ScanTelemetryToggle
             title={SETTINGS_SCAN_TELEMETRY_TITLE}
@@ -145,10 +143,10 @@ export function SettingsScreen({
           ) : null}
 
           <section className="space-y-2">
-            <p className="text-sm text-base-content/80">{WITHDRAW_CONSENT_HELP}</p>
+            <p className="pauta-text-support">{WITHDRAW_CONSENT_HELP}</p>
             <button
               type="button"
-              className="btn btn-outline btn-secondary w-full"
+              className="pauta-btn-secondary w-full"
               onClick={() => {
                 void (async () => {
                   const result = await onWithdrawConsent();
@@ -163,10 +161,10 @@ export function SettingsScreen({
           </section>
 
           <section className="space-y-2">
-            <p className="text-sm text-base-content/80">{WIPE_DATA_HELP}</p>
+            <p className="pauta-text-support">{WIPE_DATA_HELP}</p>
             <button
               type="button"
-              className="btn btn-error btn-outline w-full"
+              className="pauta-btn-danger w-full"
               onClick={() => {
                 if (!globalThis.confirm?.(WIPE_CONFIRM_MESSAGE)) {
                   return;
@@ -184,7 +182,7 @@ export function SettingsScreen({
           </section>
 
           {onBack ? (
-            <button type="button" className="btn btn-ghost w-full" onClick={onBack}>
+            <button type="button" className="pauta-btn-ghost w-full" onClick={onBack}>
               {backToPrivacy ? 'Volver a Privacidad' : BACK_HOME_LABEL}
             </button>
           ) : null}

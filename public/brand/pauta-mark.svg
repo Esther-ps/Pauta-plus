@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" role="img" aria-label="pauta+">
-  <path fill="#087F70" d="M26,26h56a10,10 0 0 1 10 10v36a10,10 0 0 1-10 10H26a10,10 0 0 1-10-10V36a10,10 0 0 1 10-10z"/>
-  <text x="39" y="73" font-family="Segoe UI, system-ui, Roboto, sans-serif" font-size="46" font-weight="700" fill="#FFFFFF">p</text>
-  <text x="63" y="49" font-family="Segoe UI, system-ui, Roboto, sans-serif" font-size="21" font-weight="700" fill="#22C55E">+</text>
+  <path fill="#0B1733" d="M26,26h56a10,10 0 0 1 10 10v36a10,10 0 0 1-10 10H26a10,10 0 0 1-10-10V36a10,10 0 0 1 10-10z"/>
+  <text x="39" y="73" font-family="IBM Plex Sans, Segoe UI, system-ui, sans-serif" font-size="46" font-weight="700" fill="#FFFFFF">p</text>
+  <text x="63" y="49" font-family="IBM Plex Sans, Segoe UI, system-ui, sans-serif" font-size="21" font-weight="700" fill="#E8A317">+</text>
 </svg>

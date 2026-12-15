@@ -17,16 +17,16 @@ export const WIPE_CONFIRM_MESSAGE =
 
 export const BACK_HOME_LABEL = 'Volver al inicio';
 
-export const SETTINGS_SCAN_TELEMETRY_TITLE = 'Métricas técnicas del escaneo';
+export const SETTINGS_SCAN_TELEMETRY_TITLE = 'Estadísticas del escaneo del envase';
 
 export const SETTINGS_SCAN_TELEMETRY_HELP =
-  'Opcional e independiente del consentimiento de privacidad. Si está activo, Android puede enviar a PostHog (Unión Europea) el inicio del escaneo, el resultado técnico de cada intento y el cierre de la sesión: duración del reconocimiento, campos del borrador con texto sobre cinco, cámara o galería, número de intento y códigos técnicos de fallo. No forman parte de ese envío el texto leído, los nombres, las imágenes, las pautas ni los datos del catálogo. Retirarlo aquí no limita el catálogo, las pautas, el panel, CIMA, el reconocimiento ni los recordatorios.';
+  'Opcional y aparte del consentimiento para guardar tu medicación en este dispositivo. Si lo activas en Android, enviamos a PostHog (Unión Europea) datos técnicos del funcionamiento del escáner para valorar si el reconocimiento termina y cuántos campos del borrador traen texto: duración, número de intento y si usaste cámara o galería. No enviamos el texto leído, nombres de medicamentos, fotos ni datos de tus pautas. Puedes desactivarlo aquí cuando quieras; el escaneo y el resto de la app siguen funcionando igual.';
 
-export const SETTINGS_SCAN_TELEMETRY_TOGGLE = 'Enviar métricas técnicas del escaneo';
+export const SETTINGS_SCAN_TELEMETRY_TOGGLE = 'Compartir estadísticas del escaneo';
 
-export const SETTINGS_SCAN_EVALUATION_IMAGE_TITLE = 'Imágenes de evaluación del escaneo';
+export const SETTINGS_SCAN_EVALUATION_IMAGE_TITLE = 'Fotos para revisar el escaneo';
 
 export const SETTINGS_SCAN_EVALUATION_IMAGE_HELP =
-  'Solo entornos de evaluación con fotos de prueba sin datos personales. Requiere build con VITE_SCAN_EVALUATION_IMAGES, PostHog EU configurado y métricas técnicas del escaneo activas. Envía una JPEG re-encodada por intento para inspección en PostHog enlazada al attemptId; no incluye texto OCR.';
+  'Necesitas tener activadas las estadísticas del escaneo. Si lo activas, Android envía a PostHog (Unión Europea) una fotografía del intento para revisar visualmente cómo ha ido el reconocimiento, sin el texto leído. Usa únicamente fotos de prueba que no contengan datos personales ni información que te identifique.';
 
-export const SETTINGS_SCAN_EVALUATION_IMAGE_TOGGLE = 'Compartir imágenes de evaluación del escaneo';
+export const SETTINGS_SCAN_EVALUATION_IMAGE_TOGGLE = 'Enviar fotos de prueba del escaneo';

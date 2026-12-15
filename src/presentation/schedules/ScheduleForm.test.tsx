@@ -60,7 +60,7 @@ describe('ScheduleForm', () => {
     expect(form).toMatch(/<option[^>]*value="supplement"/);
     expect(form).toMatch(/<option[^>]*value=""[^>]*selected/);
     expect(form).toMatch(/<input[^>]*inputMode="decimal"[^>]*value=""/i);
-    expect(form).toMatch(/Unidad de la dosis\s*<input[^>]*value=""/);
+    expect(form).toMatch(/Unidad de la dosis<\/span><input[^>]*value=""/);
     expect(form).toMatch(/<input[^>]*type="time"[^>]*value=""/);
     expect(form).toMatch(/<input[^>]*type="date"[^>]*value=""/);
     expect(form).toMatch(/<option[^>]*value="indefinite"[^>]*selected/);
@@ -86,11 +86,19 @@ describe('ScheduleForm', () => {
     const form = renderForm({ ...weekly, frequency: 'once', weekdays: [], endDate: null }, true, error);
 
     expect(form.match(/<input[^>]*type="date"/g)).toHaveLength(1);
-    expect(form).toMatch(/Fecha de toma\s*<input/);
+    expect(form).toMatch(/Fecha de toma<\/span><input/);
     expect(form).not.toContain('type="checkbox"');
     expect(form).not.toContain('value="temporary"');
     expect(form).toMatch(/<fieldset[^>]*disabled/);
     expect(form).toMatch(/<button[^>]*type="submit"[^>]*aria-busy="true"/);
     expect(form).toMatch(/role="alert"[^>]*>Error de prueba/);
+  });
+
+  it('permite quitar cualquier horario cuando hay más de uno, incluido el primero', () => {
+    const form = renderForm(weekly);
+
+    expect(form.match(/Quitar hora/g)?.length).toBe(2);
+    expect(form).toContain('Quitar hora 1');
+    expect(form).toContain('Quitar hora 2');
   });
 });

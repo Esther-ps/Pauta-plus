@@ -6,12 +6,13 @@ Arranque del cliente y comprobaciones (`pnpm run dev`, `build`, `test`): [README
 
 ## Marca y logotipo
 
-- Nombre en minúsculas: **pauta+**; **pauta** en verde hospital (`#087F70`) y el carácter **+** en verde positivo (`#22C55E`).
-- **Isotipo:** tile redondeado con **p** y **+** (fondo `#087F70`, **p** blanca, **+** positivo; variante sobre menta `#E5F5EF` con **p** hospital). Sin calendario, pastillas ni subrayados decorativos.
-- **Variantes:** `horizontal` y `compact` (wordmark), `mark` (isotipo), `stacked` (isotipo sobre wordmark, p. ej. splash).
-- **Implementación:** SVG canónicos en `public/brand/`: `pauta-logo-horizontal.svg` (cabecera), `pauta-logo-stacked.svg` (bienvenida), `pauta-mark.svg`, `pauta-wordmark.svg`. La UI referencia esos ficheros tal cual; el isotipo usa tipografía «p» + «+», no formas genéricas.
+- Nombre en minúsculas: **pauta+**; **pauta** en azul noche `#0B1733` y el carácter **+** en acento `#E8A317`.
+- **Isotipo:** tile redondeado con **p** y **+** (fondo `#0B1733`, **p** blanca, **+** ámbar). Sin calendario, pastillas ni subrayados decorativos.
+- **Variantes:** `horizontal` y `compact` (wordmark), `mark` (isotipo), `stacked` (isotipo + wordmark + frase diaria, p. ej. consentimiento y splash).
+- **Frase diaria:** «Tú decides cuándo registrar cada toma.» — constante `PAUTA_DAILY_TAGLINE` en `src/presentation/brand/brand-content.ts`; en el lockup apilado (`pauta-logo-stacked.svg`) y splash Android.
+- **Implementación:** SVG canónicos en `public/brand/`; tipografía **IBM Plex Sans** servida desde `public/fonts/ibm-plex-sans/` (OFL, sin Google Fonts). Colores en `src/presentation/brand/brand-colors.ts`.
 - **Favicon:** `public/favicon.svg`.
-- **Android (nativo):** icono adaptativo con fondo `#087F70` a sangre y primer plano solo **p** + **+** (`ic_launcher_foreground.xml`). El tile redondeado solo en splash (`ic_splash_foreground.xml` sobre fondo blanco). PNG en `mipmap-*` vía `scripts/generate-android-launcher-png.ps1`.
+- **Android (nativo):** icono adaptativo con fondo lienzo `#070F1F` y tile **p** + **+** ámbar (`drawable/ic_launcher_foreground.xml` y el mismo contenido en `drawable-v24/`, que Android prioriza en API 24+). Tras cambiar marca: `scripts/generate-android-launcher-png.ps1` y `generate-android-splash-composite.ps1`. Reinstalar la app para refrescar el icono del launcher.
 
 No uses la lámina de presentación completa como logotipo embebido ni símbolos de terceros u organismos oficiales.
 
@@ -20,26 +21,40 @@ No uses la lámina de presentación completa como logotipo embebido ni símbolos
 | Aspecto | Decisión |
 | --- | --- |
 | Nombre del tema daisyUI | `pauta` |
-| Modo | Claro fijado (`prefersdark: false`, `color-scheme: light`) |
+| Modo | Oscuro fijado (`prefersdark: true`, `color-scheme: dark`) |
 | Activación | `data-theme="pauta"` en `index.html` |
 | Configuración CSS | `src/presentation/theme/pauta-daisyui.css` importado desde `src/index.css` |
 | Referencia de tokens | `src/presentation/theme/pauta-palette.ts` (documentación y pruebas) |
 
-El tema no sigue el modo oscuro del sistema operativo en esta entrega.
+El tema no sigue el modo claro del sistema operativo en esta entrega.
 
-## Paleta de marca
+## Paleta de interfaz (Azul noche)
+
+Decisión de producto y tokens: [docs/design/DECISIONS.md](design/DECISIONS.md).
 
 | Token de producto | Hex | Uso en daisyUI / UI |
 | --- | --- | --- |
-| Verde hospital | `#087F70` | `primary` |
-| Verde profundo | `#075E54` | `secondary`, cabeceras de contraste |
-| Verde positivo | `#22C55E` | `accent`, `success` (realizadas), símbolo + |
-| Verde menta | `#E5F5EF` | `base-300` (elevaciones suaves) |
-| Blanco | `#FFFFFF` | `base-100` (tarjetas, superficies) |
-| Blanco neutro | `#F5F8F7` | `base-200` (lienzo de página) |
-| Verde oscuro | `#243D38` | `base-content`, textos |
+| Ámbar (acento) | `#E8A317` | `primary`, `accent`, Escanear, enlaces activos |
+| Azul noche | `#0B1733` | `secondary`, `neutral`, texto en tarjetas |
+| Lienzo | `#070F1F` | `base-200`, fondo de pantalla |
+| Elevación | `#0E1A30` | `base-300` |
+| Blanco | `#FFFFFF` | `base-100`, tarjetas y barra inferior |
+| Texto en tarjeta | `#0B1733` | `base-content` |
+| Texto en lienzo | `#F5F7FB` / `#A8B3C7` | títulos (`pauta-text-canvas-date`), apoyos (`pauta-text-canvas`) |
 
-Botones primarios: `btn btn-primary`. Acciones secundarias: `btn btn-outline btn-secondary`. Fondos de página: `bg-base-200`. Bloques elevados: `card bg-base-100` con borde `border-base-300` y `shadow-sm`.
+Componentes de UI: clases `pauta-*` en `pauta-design-tokens.css`. Listas: `pauta-ticket` (talón solo con cantidad de envase segura). Botón principal: `pauta-btn-primary` (ámbar). Secundario en lienzo: `pauta-btn-secondary` (blanco). Vademécum: primario único = Buscar.
+
+Campos `date`, `time` y `datetime-local` usan `pauta-input` / `pauta-select` sobre tarjeta blanca: `color-scheme: light only` y `accent-color` ámbar en web. En **Android**, los diálogos nativos del WebView siguen el tema `AppTheme.NoActionBar` (`colors.xml`: acento `#E8A317`); tras cambiar icono o tema, recompila e instala la app.
+
+## Contraste (AA)
+
+- Lienzo `#070F1F`: títulos `#F5F7FB`; apoyos `#A8B3C7` (≥ 4,5:1).
+- Tarjetas `#FFFFFF`: texto `#0B1733`; apoyos `base-content/75`.
+- Splash Android: wordmark «pauta» blanco, «+» `#E8A317` sobre fondo `#070F1F`.
+
+## Marca en logotipo (SVG)
+
+Wordmark, isotipo y lockup apilado en `public/brand/` usan la misma paleta Azul noche que la UI.
 
 ## Colores semánticos
 
@@ -61,10 +76,13 @@ Privacidad sin consentimiento y recordatorios del sistema quedan **fuera** de la
 
 Respetar `env(safe-area-inset-*)` en cabecera y barra inferior.
 
+Barra inferior: fondo blanco siempre; pestaña activa con isotipo en pastilla `#0B1733` y texto `#0B1733` legible (`pauta-bottom-nav-item`, sin `btn-ghost` que rellena la celda).
+
 ## Accesibilidad
 
-- Texto principal sobre fondos claros: `base-content` sobre `base-100` / `base-200`.
-- Contenido sobre `primary`: `primary-content` (blanco).
+- Texto en tarjetas y paneles blancos: `base-content` sobre `base-100`.
+- Texto en lienzo oscuro: `pauta-text-canvas`, `pauta-text-canvas-date`, `pauta-screen-header`.
+- Contenido sobre botón primario: `primary-content`.
 - Mensajes de error: `role="alert"` y `text-error`.
 - Confirmaciones: `text-success` y `role="status"` cuando proceda.
 - Targets táctiles cómodos (`btn`, `min-h-12` en navegación inferior).
@@ -73,7 +91,7 @@ Contrasta siempre con herramientas de accesibilidad al cambiar la paleta.
 
 ## Informes PDF
 
-Cabecera alineada con la marca (logotipo horizontal o wordmark), verde profundo y menta en tablas. Renderer: `src/infrastructure/reports/jspdf-medication-report-renderer.ts`.
+Cabecera con isotipo navy y wordmark **pauta+** (ámbar en «+»), línea `#070F1F` y cabeceras de tabla `#E8EDF5`. Colores: `src/infrastructure/reports/medication-report-brand-colors.ts`. Renderer: `jspdf-medication-report-renderer.ts`.
 
 ## Cómo extender
 
