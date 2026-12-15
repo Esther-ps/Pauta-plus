@@ -21,6 +21,7 @@ Fecha: **2026-12-15** · Issue [#45](https://github.com/Esther-ps/Pauta-plus/iss
 | Barra inferior sin cortar palabras | **Hecho** (código + captura estrecha) | Eliminado `truncate`; `whitespace-normal` + `leading-tight`. **No ejecutado:** gama completa de anchos Android. |
 | Márgenes seguros (notch / home) | **Parcial** | `viewport-fit=cover`, `safe-area-inset-*` en barra inferior y sticky actions. **No ejecutado:** dispositivo con notch. |
 | Teclado sobre formularios | **Parcial** | `env(keyboard-inset-height)` en `pauta-sticky-actions`. **No ejecutado:** teclado nativo Android/iOS en Pautas / escaneo. |
+| Informe PDF (Historial) | **Hecho** (código) | Marca y tablas con paleta Harbor en `jspdf-medication-report-renderer.ts`. **No ejecutado:** exportación PDF visual en dispositivo. |
 | Capturas pantallas definitivas | **Hecho** (web; 390×844 y prueba estrecha) | `docs/design/screenshots/harbor-*.png`. Consentimiento inicial no recapturado (base local ya consentida). `harbor-nav-320.png` muestra lista en ancho reducido; barra inferior validada en código (`whitespace-normal`, sin `truncate`). |
 | `pnpm test` / `check:boundaries` / `build` | **Hecho** | Registro en salida de la tarea. |
 

@@ -80,7 +80,7 @@ Contrasta siempre con herramientas de accesibilidad al cambiar la paleta.
 
 ## Informes PDF
 
-Cabecera alineada con la marca (logotipo horizontal o wordmark), verde profundo y menta en tablas. Renderer: `src/infrastructure/reports/jspdf-medication-report-renderer.ts`.
+Cabecera Harbor (isotipo + **pauta+**), línea `#163A47` y cabeceras de tabla `#DDE5E8`. Colores: `src/infrastructure/reports/medication-report-brand-colors.ts` (alineado con `pauta-palette.ts`). Renderer: `jspdf-medication-report-renderer.ts`.
 
 ## Cómo extender
 

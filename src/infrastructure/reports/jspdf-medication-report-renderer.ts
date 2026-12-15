@@ -8,12 +8,14 @@ import {
 import { intakeSummaryPlannedCount } from '../../domain/intakes/intake-summary.js';
 import type { MedicationReport } from '../../domain/intakes/medication-report.js';
 import type { MedicationReportRenderer } from '../../domain/reports/medication-report-renderer.js';
+import { MEDICATION_REPORT_BRAND } from './medication-report-brand-colors.js';
 
-const BRAND_RGB: [number, number, number] = [8, 127, 112];
-const DEEP_RGB: [number, number, number] = [7, 94, 84];
-const POSITIVE_RGB: [number, number, number] = [34, 197, 94];
-const INK_RGB: [number, number, number] = [36, 61, 56];
-const MINT_RGB: [number, number, number] = [229, 245, 239];
+const TILE_RGB = MEDICATION_REPORT_BRAND.tile;
+const DEEP_RGB = MEDICATION_REPORT_BRAND.deep;
+const MARK_ACCENT_RGB = MEDICATION_REPORT_BRAND.markAccent;
+const WORDMARK_ACCENT_RGB = MEDICATION_REPORT_BRAND.wordmarkAccent;
+const INK_RGB = MEDICATION_REPORT_BRAND.ink;
+const TABLE_HEADER_RGB = MEDICATION_REPORT_BRAND.tableHeader;
 const PAGE_MARGIN = 14;
 
 const PDF_MARK_MM = 11;
@@ -27,7 +29,7 @@ function drawBrandMarkTile(doc: jsPDF, originX: number, originY: number, markMm:
   const tileH = 56 * s;
   const radius = 10 * s;
 
-  doc.setFillColor(...BRAND_RGB);
+  doc.setFillColor(...TILE_RGB);
   doc.roundedRect(tileX, tileY, tileW, tileH, radius, radius, 'F');
 
   doc.setFont('helvetica', 'bold');
@@ -35,7 +37,7 @@ function drawBrandMarkTile(doc: jsPDF, originX: number, originY: number, markMm:
   doc.setTextColor(255, 255, 255);
   doc.text('p', tileX + 13 * s, tileY + 47 * s);
   doc.setFontSize(6.1 * (markMm / 11));
-  doc.setTextColor(...POSITIVE_RGB);
+  doc.setTextColor(...MARK_ACCENT_RGB);
   doc.text('+', tileX + 37 * s, tileY + 23 * s);
 }
 
@@ -47,10 +49,10 @@ function drawBrandLockup(doc: jsPDF, x: number, y: number): number {
   const wordmarkY = y + PDF_MARK_MM * 0.74;
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(16);
-  doc.setTextColor(...BRAND_RGB);
+  doc.setTextColor(...TILE_RGB);
   doc.text('pauta', wordmarkX, wordmarkY);
   const plusX = wordmarkX + doc.getTextWidth('pauta') + 0.6;
-  doc.setTextColor(...POSITIVE_RGB);
+  doc.setTextColor(...WORDMARK_ACCENT_RGB);
   doc.text('+', plusX, wordmarkY);
   return plusX + doc.getTextWidth('+');
 }
@@ -111,7 +113,7 @@ function renderSummary(doc: jsPDF, report: MedicationReport, startY: number): nu
     theme: 'grid',
     showHead: 'everyPage',
     styles: { fontSize: 9, cellPadding: 2 },
-    headStyles: { fillColor: MINT_RGB, textColor: INK_RGB[0] },
+    headStyles: { fillColor: TABLE_HEADER_RGB, textColor: INK_RGB[0] },
     margin: { left: PAGE_MARGIN, right: PAGE_MARGIN },
   });
   return (doc as jsPDF & { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 8;
@@ -142,7 +144,7 @@ function renderSchedules(doc: jsPDF, report: MedicationReport, startY: number): 
     theme: 'grid',
     showHead: 'everyPage',
     styles: { fontSize: 8, cellPadding: 2, overflow: 'linebreak' },
-    headStyles: { fillColor: MINT_RGB, textColor: INK_RGB[0] },
+    headStyles: { fillColor: TABLE_HEADER_RGB, textColor: INK_RGB[0] },
     columnStyles: { 0: { cellWidth: 38 } },
     margin: { left: PAGE_MARGIN, right: PAGE_MARGIN },
   });
@@ -180,7 +182,7 @@ function renderHistory(doc: jsPDF, report: MedicationReport, startY: number): nu
     theme: 'grid',
     showHead: 'everyPage',
     styles: { fontSize: 8, cellPadding: 2, overflow: 'linebreak' },
-    headStyles: { fillColor: MINT_RGB, textColor: INK_RGB[0] },
+    headStyles: { fillColor: TABLE_HEADER_RGB, textColor: INK_RGB[0] },
     margin: { left: PAGE_MARGIN, right: PAGE_MARGIN },
   });
   return (doc as jsPDF & { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 8;
