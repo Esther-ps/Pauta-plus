@@ -246,11 +246,11 @@ export function VademecumScreen({
           </h1>
         </header>
 
-        <p className="pauta-text-support">{OFFLINE_NOTICE}</p>
+        <p className="pauta-text-canvas">{OFFLINE_NOTICE}</p>
 
         <button
           type="button"
-          className="pauta-btn-primary w-full"
+          className="pauta-btn-secondary w-full"
           disabled={operationInFlight}
           onClick={() => setScanOpen(true)}
         >

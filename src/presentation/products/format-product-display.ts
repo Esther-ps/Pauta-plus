@@ -15,22 +15,154 @@ export type ProductPackQuantity = Readonly<{
   unitLabel: string;
 }>;
 
-const QUANTITY_PATTERN =
-  /(\d+)\s*(comprimidos?|c[aá]psulas?|sobres?|unidades?|ml|g|dosis|jeringas?)/i;
+const PACK_COUNT_UNIT_PATTERN =
+  /(?:^|[\s,(])(\d+(?:[.,]\d+)?)\s*(comprimidos?|c[aá]psulas?|capsulas?|sobres?|unidades?|dosis|jeringas?|viales?)\b/iu;
+
+const PACK_ML_PATTERN = /(?:^|[\s,(])(\d+(?:[.,]\d+)?)\s*ml\b/iu;
+
+const PACK_GRAM_PATTERN = /(?:^|[\s,(])(\d+(?:[.,]\d+)?)\s*g\b(?!\s*\/)/iu;
+
+const CONCENTRATION_IN_SEGMENT =
+  /\d+(?:[.,]\d+)?\s*(?:mg|mcg|µg|microgramos?|ui|iu)\b(?:\s*\/\s*ml)?/iu;
+
+function parseAmountNumber(amount: string): number {
+  return Number.parseFloat(amount.replace(',', '.'));
+}
+
+function formatAmountDisplay(amount: string): string {
+  const normalized = amount.trim().replace(/\s/g, '');
+  if (normalized.includes(',')) {
+    return normalized;
+  }
+  if (normalized.includes('.')) {
+    return normalized.replace('.', ',');
+  }
+  return normalized;
+}
+
+function packUnitLabel(amount: number, unitRaw: string): string {
+  const unit = unitRaw.toLowerCase();
+  if (unit.startsWith('comprimido')) {
+    return amount === 1 ? 'comprimido' : 'comprimidos';
+  }
+  if (unit.startsWith('cápsula') || unit.startsWith('capsula')) {
+    return amount === 1 ? 'cápsula' : 'cápsulas';
+  }
+  if (unit.startsWith('sobre')) {
+    return amount === 1 ? 'sobre' : 'sobres';
+  }
+  if (unit.startsWith('unidad')) {
+    return amount === 1 ? 'unidad' : 'unidades';
+  }
+  if (unit.startsWith('jeringa')) {
+    return amount === 1 ? 'jeringa' : 'jeringas';
+  }
+  if (unit.startsWith('vial')) {
+    return amount === 1 ? 'vial' : 'viales';
+  }
+  if (unit.startsWith('dosis')) {
+    return 'dosis';
+  }
+  if (unit === 'ml' || unit === 'g') {
+    return unit;
+  }
+  return unitRaw;
+}
+
+function packFromCountUnitMatch(match: RegExpMatchArray): ProductPackQuantity | null {
+  const amountRaw = match[1];
+  const amount = parseAmountNumber(amountRaw);
+  if (Number.isNaN(amount) || amount <= 0) {
+    return null;
+  }
+  return {
+    amount: formatAmountDisplay(amountRaw),
+    unitLabel: packUnitLabel(amount, match[2]),
+  };
+}
+
+function extractPackFromSegment(segment: string): ProductPackQuantity | null {
+  const text = segment.trim();
+  if (!text) {
+    return null;
+  }
+
+  if (/\d+(?:[.,]\d+)?\s*mg\s*\/\s*ml\b/iu.test(text)) {
+    return null;
+  }
+
+  const countUnitMatch = text.match(PACK_COUNT_UNIT_PATTERN);
+  if (countUnitMatch) {
+    const before = text.slice(0, countUnitMatch.index ?? 0);
+    if (CONCENTRATION_IN_SEGMENT.test(before) && !/,|\(/u.test(before.slice(-3))) {
+      return null;
+    }
+    return packFromCountUnitMatch(countUnitMatch);
+  }
+
+  if (CONCENTRATION_IN_SEGMENT.test(text) && !PACK_ML_PATTERN.test(text)) {
+    return null;
+  }
+
+  const mlMatch = text.match(PACK_ML_PATTERN);
+  if (mlMatch && !CONCENTRATION_IN_SEGMENT.test(text.replace(mlMatch[0], ''))) {
+    const amount = parseAmountNumber(mlMatch[1]);
+    if (!Number.isNaN(amount) && amount > 0) {
+      return { amount: formatAmountDisplay(mlMatch[1]), unitLabel: 'ml' };
+    }
+  }
+
+  if (/mg|mcg|µg|ui|iu|microgramos?/iu.test(text)) {
+    return null;
+  }
+
+  const gramMatch = text.match(PACK_GRAM_PATTERN);
+  if (gramMatch) {
+    const amount = parseAmountNumber(gramMatch[1]);
+    if (!Number.isNaN(amount) && amount > 0) {
+      return { amount: formatAmountDisplay(gramMatch[1]), unitLabel: 'g' };
+    }
+  }
+
+  return null;
+}
+
+function extractPackFromCatalogName(catalogName: string): ProductPackQuantity | null {
+  const commaIndex = catalogName.lastIndexOf(',');
+  if (commaIndex >= 0) {
+    const fromTail = extractPackFromSegment(catalogName.slice(commaIndex + 1));
+    if (fromTail) {
+      return fromTail;
+    }
+  }
+
+  const formMatch = catalogName.match(FORM_PATTERN);
+  if (!formMatch || formMatch.index === undefined) {
+    return null;
+  }
+
+  const tail = catalogName.slice(formMatch.index);
+  const packMatch = tail.match(PACK_PATTERN);
+  if (!packMatch?.[1]) {
+    return null;
+  }
+
+  return extractPackFromSegment(packMatch[1]);
+}
 
 /** Cantidad legible para el talón del ticket (solo presentación; no cambia datos). */
 export function extractProductPackQuantity(presentation: string, catalogName?: string): ProductPackQuantity | null {
-  for (const source of [presentation, catalogName ?? '']) {
-    const trimmed = source.trim();
-    if (!trimmed) {
-      continue;
-    }
-    const match = trimmed.match(QUANTITY_PATTERN);
-    if (match) {
-      return { amount: match[1], unitLabel: 'unidades' };
-    }
+  const presentationResult = extractPackFromSegment(presentation.trim());
+  if (presentationResult) {
+    return presentationResult;
   }
-  return null;
+
+  const catalog = catalogName?.trim() ?? '';
+  if (!catalog) {
+    return null;
+  }
+
+  return extractPackFromCatalogName(catalog);
 }
 
 function titleCasePhrase(value: string): string {

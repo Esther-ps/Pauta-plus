@@ -27,11 +27,16 @@ Implementación: `pauta-daisyui.css`, `pauta-design-tokens.css`, clases `pauta-*
 
 Atlas, Ledger y Harbor (pizarra `#1D4C5C`) fueron exploradas en ramas anteriores. Capturas en `screenshots/after-pase4-*.png` y `harbor-*.png`.
 
+## Talón de cantidad (tickets)
+
+- Solo se muestra si `extractProductPackQuantity` identifica cantidad y unidad del **envase** (comprimidos, cápsulas, ml, g, sobres, etc.).
+- No se muestra para concentraciones (mg, mg/ml), dosis ambiguas o textos sin cifra de envase.
+
 ## Pase 5
 
-Checklist: [PASS5-REVIEW.md](./PASS5-REVIEW.md) (pendiente actualizar capturas con Azul noche).
+Checklist cerrado: [PASS5-REVIEW.md](./PASS5-REVIEW.md).
 
 ## Capturas
 
 - Antes: commit `33a63c9`.
-- Azul noche: `pnpm run dev` → exportar según [screenshots/README.md](./screenshots/README.md).
+- Definitivo Azul noche: `docs/design/screenshots/azul-noche-*.png` (ver [screenshots/README.md](./screenshots/README.md)).

@@ -9,7 +9,7 @@ Arranque del cliente y comprobaciones (`pnpm run dev`, `build`, `test`): [README
 - Nombre en minúsculas: **pauta+**; **pauta** en azul noche `#0B1733` y el carácter **+** en acento `#E8A317`.
 - **Isotipo:** tile redondeado con **p** y **+** (fondo `#0B1733`, **p** blanca, **+** ámbar). Sin calendario, pastillas ni subrayados decorativos.
 - **Variantes:** `horizontal` y `compact` (wordmark), `mark` (isotipo), `stacked` (isotipo + wordmark + frase diaria, p. ej. consentimiento y splash).
-- **Frase diaria (Harbor):** «Tú decides cuándo registrar cada toma.» — constante `PAUTA_DAILY_TAGLINE` en `src/presentation/brand/brand-content.ts`; en el lockup apilado (`pauta-logo-stacked.svg`).
+- **Frase diaria:** «Tú decides cuándo registrar cada toma.» — constante `PAUTA_DAILY_TAGLINE` en `src/presentation/brand/brand-content.ts`; en el lockup apilado (`pauta-logo-stacked.svg`) y splash Android.
 - **Implementación:** SVG canónicos en `public/brand/`; tipografía **IBM Plex Sans** servida desde `public/fonts/ibm-plex-sans/` (OFL, sin Google Fonts). Colores en `src/presentation/brand/brand-colors.ts`.
 - **Favicon:** `public/favicon.svg`.
 - **Android (nativo):** icono adaptativo con fondo `#0B1733` y primer plano **p** + **+** (`ic_launcher_foreground.xml`). Splash: fondo `#070F1F`, lockup en PNG cuadrado 432×432 (`splash_composite_image.png`, `scripts/generate-android-splash-composite.ps1`). Regenerar PNGs tras cambiar la marca.
@@ -40,9 +40,15 @@ Decisión de producto y tokens: [docs/design/DECISIONS.md](design/DECISIONS.md).
 | Elevación | `#0E1A30` | `base-300` |
 | Blanco | `#FFFFFF` | `base-100`, tarjetas y barra inferior |
 | Texto en tarjeta | `#0B1733` | `base-content` |
-| Texto en lienzo | `#F5F7FB` | títulos de pantalla (`pauta-screen-header`) |
+| Texto en lienzo | `#F5F7FB` / `#A8B3C7` | títulos (`pauta-text-canvas-date`), apoyos (`pauta-text-canvas`) |
 
-Componentes de UI: clases `pauta-*` en `pauta-design-tokens.css`. Listas de medicación: `pauta-ticket`. Botón principal: `pauta-btn-primary` (ámbar). Añadir manual: `pauta-btn-secondary` (blanco).
+Componentes de UI: clases `pauta-*` en `pauta-design-tokens.css`. Listas: `pauta-ticket` (talón solo con cantidad de envase segura). Botón principal: `pauta-btn-primary` (ámbar). Secundario en lienzo: `pauta-btn-secondary` (blanco). Vademécum: primario único = Buscar.
+
+## Contraste (AA)
+
+- Lienzo `#070F1F`: títulos `#F5F7FB`; apoyos `#A8B3C7` (≥ 4,5:1).
+- Tarjetas `#FFFFFF`: texto `#0B1733`; apoyos `base-content/75`.
+- Splash Android: wordmark «pauta» blanco, «+» `#E8A317` sobre fondo `#070F1F`.
 
 ## Marca en logotipo (SVG)
 
@@ -70,8 +76,9 @@ Respetar `env(safe-area-inset-*)` en cabecera y barra inferior.
 
 ## Accesibilidad
 
-- Texto principal sobre fondos claros: `base-content` sobre `base-100` / `base-200`.
-- Contenido sobre `primary`: `primary-content` (blanco).
+- Texto en tarjetas y paneles blancos: `base-content` sobre `base-100`.
+- Texto en lienzo oscuro: `pauta-text-canvas`, `pauta-text-canvas-date`, `pauta-screen-header`.
+- Contenido sobre botón primario: `primary-content`.
 - Mensajes de error: `role="alert"` y `text-error`.
 - Confirmaciones: `text-success` y `role="status"` cuando proceda.
 - Targets táctiles cómodos (`btn`, `min-h-12` en navegación inferior).
@@ -80,7 +87,7 @@ Contrasta siempre con herramientas de accesibilidad al cambiar la paleta.
 
 ## Informes PDF
 
-Cabecera Harbor (isotipo + **pauta+**), línea `#163A47` y cabeceras de tabla `#DDE5E8`. Colores: `src/infrastructure/reports/medication-report-brand-colors.ts` (alineado con `pauta-palette.ts`). Renderer: `jspdf-medication-report-renderer.ts`.
+Cabecera con isotipo navy y wordmark **pauta+** (ámbar en «+»), línea `#070F1F` y cabeceras de tabla `#E8EDF5`. Colores: `src/infrastructure/reports/medication-report-brand-colors.ts`. Renderer: `jspdf-medication-report-renderer.ts`.
 
 ## Cómo extender
 

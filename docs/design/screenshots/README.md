@@ -1,29 +1,28 @@
-# Capturas antes / después
+# Capturas del diseño definitivo (Azul noche)
 
-## Antes (referencia)
+## Referencia histórica
 
-Commit `33a63c9` o archivos históricos `after-pase4-*.png` (comparativa Atlas / Ledger / Harbor).
+Commit `33a63c9` (antes del rediseño). Comparativas de pase 4: `after-pase4-*.png`. Iteración Harbor (descartada): `harbor-*.png`.
 
-## Después — Harbor definitivo (pase 5)
+## Definitivo — Azul noche (pase 5)
 
-Generación (PowerShell, raíz del repo):
+Generación local:
 
 ```powershell
 pnpm run dev
 ```
 
-Viewport recomendado: **390×844** (mobile). Sin dependencia de red para la fuente (IBM Plex local).
+Viewport recomendado: **390×844**. Fuente IBM Plex servida desde `public/fonts/ibm-plex-sans/`.
 
 | Archivo | Pantalla |
 | --- | --- |
-| `harbor-privacidad.png` | Consentimiento inicial (si la base local está limpia) |
-| `harbor-hoy.png` | Hoy |
-| `harbor-medicacion.png` | Medicamentos y suplementos |
-| `harbor-pautas.png` | Pautas |
-| `harbor-editar-pauta.png` | Formulario Editar / Añadir pauta |
-| `harbor-vademecum.png` | Vademécum |
-| `harbor-historial.png` | Historial y estadísticas |
-| `harbor-ajustes.png` | Ajustes |
-| `harbor-nav-320.png` | Barra inferior (viewport estrecho, p. ej. 320×640) |
+| `azul-noche-hoy.png` | Hoy |
+| `azul-noche-medicacion.png` | Medicamentos y suplementos |
+| `azul-noche-pautas.png` | Pautas |
+| `azul-noche-editar-pauta.png` | Formulario Editar / Añadir pauta |
+| `azul-noche-vademecum.png` | Vademécum |
+| `azul-noche-historial.png` | Historial y estadísticas |
+| `azul-noche-ajustes.png` | Ajustes |
+| `azul-noche-nav-320.png` | Barra inferior (viewport ~320×640) |
 
-Las capturas de esta carpeta con prefijo `harbor-` corresponden al diseño elegido en #45.
+Los archivos con prefijo `azul-noche-` son la identidad cerrada en la issue #45.

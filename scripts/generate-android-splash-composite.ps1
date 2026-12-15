@@ -8,7 +8,7 @@ Add-Type -AssemblyName System.Drawing
 $Tile = [System.Drawing.Color]::FromArgb(255, 11, 23, 51)
 $White = [System.Drawing.Color]::White
 $MarkPlus = [System.Drawing.Color]::FromArgb(255, 232, 163, 23)
-$Wordmark = $Tile
+$Wordmark = $White
 $WordmarkPlus = [System.Drawing.Color]::FromArgb(255, 232, 163, 23)
 $Tagline = [System.Drawing.Color]::FromArgb(182, 168, 179, 199)
 

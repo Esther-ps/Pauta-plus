@@ -37,6 +37,10 @@
     opacity: 1;
   }
 
+  .pauta-screen-header .pauta-text-support {
+    @apply text-[var(--color-pauta-canvas-muted)];
+  }
+
   .pauta-text-canvas-date {
     font-size: 2.5rem;
     line-height: 1.1;
@@ -73,12 +77,12 @@
     color: var(--color-pauta-canvas-muted);
   }
 
-  .pauta-page > .btn-ghost,
-  .pauta-page-wide > .btn-ghost {
+  .pauta-page .pauta-btn-ghost,
+  .pauta-page-wide .pauta-btn-ghost {
     color: #f5f7fb;
   }
 
-  .pauta-panel .btn-ghost {
+  .pauta-panel .pauta-btn-ghost {
     color: var(--color-base-content);
   }
 
