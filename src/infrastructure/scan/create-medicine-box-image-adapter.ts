@@ -313,7 +313,6 @@ export function createMedicineBoxImageAdapter(
             attemptId: recognitionMetrics.attemptId,
           });
         }
-        forgetHandle(handle);
         if (nativeRecognition) {
           void drainNativeRecognition(nativeRecognition).finally(() => {
             recognitionInFlight = false;

@@ -100,12 +100,19 @@ export type ScanTelemetryPostHogClient = {
   optInCapturing(): void;
 };
 
+export type EvaluationImageBatchTransport = (
+  project: { key: string; host: string },
+  payload: MedicineBoxScanEvaluationImagePayload,
+  distinctId: string,
+) => Promise<boolean>;
+
 export type CreateMedicineBoxScanTelemetryDeps = {
   env: ScanTelemetryEnv;
   isScanTelemetryConsentGranted: () => Promise<boolean>;
   isScanEvaluationImageConsentGranted?: () => Promise<boolean>;
   scanEvaluationImagesEnabled?: boolean;
   clientFactory?: () => ScanTelemetryPostHogClient;
+  evaluationBatchTransport?: EvaluationImageBatchTransport;
 };
 
 export type MedicineBoxScanTelemetryController = MedicineBoxScanTelemetryPort & {
@@ -204,6 +211,32 @@ export function sanitizeEvaluationCapture(event: CaptureResult): CaptureResult |
   };
 }
 
+async function defaultEvaluationImageBatchTransport(
+  project: { key: string; host: string },
+  payload: MedicineBoxScanEvaluationImagePayload,
+  distinctId: string,
+): Promise<boolean> {
+  const body = {
+    api_key: project.key,
+    batch: [
+      {
+        event: MEDICINE_BOX_SCAN_EVALUATION_IMAGE_EVENT,
+        properties: {
+          ...evaluationImagePayloadProperties(payload),
+          $geoip_disable: true,
+        },
+        distinct_id: distinctId,
+      },
+    ],
+  };
+  const response = await fetch(`${project.host.replace(/\/$/, '')}/batch/`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  return response.ok;
+}
+
 async function createDefaultPostHogClient(): Promise<ScanTelemetryPostHogClient> {
   const { default: posthog } = await import('posthog-js');
   return {
@@ -233,16 +266,14 @@ export function createMedicineBoxScanPostHogAdapters(
   const pendingEvaluation: MedicineBoxScanEvaluationImagePayload[] = [];
   let client: ScanTelemetryPostHogClient | null = null;
   let sendEnabled = false;
-  let evalSendEnabled = false;
   let generation = 0;
   let evalGeneration = 0;
+  let evaluationDistinctId: string | null = null;
+  const evaluationBatchTransport = deps.evaluationBatchTransport ?? defaultEvaluationImageBatchTransport;
 
   const beforeSend: BeforeSendFn = (event) => {
     if (EVALUATION_EVENT_SET.has(event.event)) {
-      if (!evalSendEnabled) {
-        return null;
-      }
-      return sanitizeEvaluationCapture(event);
+      return null;
     }
     if (!sendEnabled) {
       return null;
@@ -291,7 +322,14 @@ export function createMedicineBoxScanPostHogAdapters(
   function dropEvaluationPending(): void {
     evalGeneration += 1;
     pendingEvaluation.length = 0;
-    evalSendEnabled = false;
+    evaluationDistinctId = null;
+  }
+
+  function evaluationDistinctIdForSend(): string {
+    if (evaluationDistinctId === null) {
+      evaluationDistinctId = crypto.randomUUID();
+    }
+    return evaluationDistinctId;
   }
 
   async function evaluationSendAllowed(): Promise<boolean> {
@@ -312,7 +350,6 @@ export function createMedicineBoxScanPostHogAdapters(
       client?.optOutCapturing();
     } catch {
       sendEnabled = false;
-      evalSendEnabled = false;
     }
   }
 
@@ -327,23 +364,10 @@ export function createMedicineBoxScanPostHogAdapters(
 
   async function optOutEvaluationImage(): Promise<void> {
     dropEvaluationPending();
-    evalSendEnabled = false;
-    try {
-      if (!sendEnabled) {
-        client?.optOutCapturing();
-      }
-    } catch {
-      evalSendEnabled = false;
-    }
   }
 
   async function optInEvaluationImage(): Promise<void> {
-    evalSendEnabled = true;
-    try {
-      client?.optInCapturing();
-    } catch {
-      evalSendEnabled = true;
-    }
+    // Consent re-grant; transport stays separate from posthog-js metrics queue.
   }
 
   async function flush(project: { key: string; host: string }, generationAtStart: number) {
@@ -361,7 +385,6 @@ export function createMedicineBoxScanPostHogAdapters(
           sdk.optOutCapturing();
         } catch {
           sendEnabled = false;
-          evalSendEnabled = false;
         }
         return { ok: true as const, value: undefined };
       }
@@ -391,7 +414,6 @@ export function createMedicineBoxScanPostHogAdapters(
   }
 
   async function flushEvaluation(project: { key: string; host: string }, generationAtStart: number) {
-    const sdk = await ensureClient(project);
     while (pendingEvaluation.length > 0) {
       if (evalGeneration !== generationAtStart) {
         pendingEvaluation.length = 0;
@@ -405,33 +427,24 @@ export function createMedicineBoxScanPostHogAdapters(
       }
       if (!allowed || evalGeneration !== generationAtStart) {
         dropEvaluationPending();
-        if (!sendEnabled) {
-          try {
-            sdk.optOutCapturing();
-          } catch {
-            evalSendEnabled = false;
-          }
-        }
         return { ok: true as const, value: undefined };
       }
       const next = pendingEvaluation[0];
       if (!next) {
         break;
       }
-      evalSendEnabled = true;
-      sdk.optInCapturing();
-      let captureResult: CaptureResult | undefined;
+      const distinctId = evaluationDistinctIdForSend();
+      let delivered = false;
       try {
-        captureResult = sdk.capture(MEDICINE_BOX_SCAN_EVALUATION_IMAGE_EVENT, evaluationImagePayloadProperties(next));
+        delivered = await evaluationBatchTransport(project, next, distinctId);
       } catch {
         return technicalUnexpected;
       }
-      if (captureResult === undefined) {
-        return technicalUnexpected;
+      if (!delivered) {
+        return { ok: true as const, value: undefined };
       }
       if (evalGeneration !== generationAtStart) {
         pendingEvaluation.length = 0;
-        evalSendEnabled = false;
         return { ok: true as const, value: undefined };
       }
       pendingEvaluation.shift();
@@ -461,7 +474,6 @@ export function createMedicineBoxScanPostHogAdapters(
           client?.optOutCapturing();
         } catch {
           sendEnabled = false;
-          evalSendEnabled = false;
         }
         return { ok: true, value: undefined };
       }

@@ -340,6 +340,27 @@ describe('createMedicineBoxImageAdapter', () => {
     });
   });
 
+  it('calls native discard only from discard() after recognition, not during recognize()', async () => {
+    captureMedicineBoxPhoto.mockResolvedValue({
+      outcome: 'captured',
+      filePath: '/cache/discard-after.jpg',
+      previewUri: 'file://discard-after',
+    });
+    recognize.mockResolvedValue({ rawText: 'Producto X' });
+
+    const adapter = createMedicineBoxImageAdapter();
+    const captured = await adapter.capture('camera');
+    if (captured.outcome !== 'captured') {
+      throw new Error('expected capture');
+    }
+
+    await adapter.recognize(captured.value.handle);
+    expect(discard).not.toHaveBeenCalled();
+
+    await adapter.discard(captured.value.handle);
+    expect(discard).toHaveBeenCalledWith({ path: '/cache/discard-after.jpg' });
+  });
+
   it('maps native image too large to scan.image_too_large', async () => {
     captureMedicineBoxPhoto.mockResolvedValue({
       outcome: 'captured',

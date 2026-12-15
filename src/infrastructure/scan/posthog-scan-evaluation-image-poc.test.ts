@@ -50,11 +50,12 @@ describe('PostHog scan_evaluation_image PoC', () => {
   });
 
   it('no envía scan_evaluation_image sin ambos consentimientos ni en reintento de cola', async () => {
-    const captureCalls: string[] = [];
+    const sdkCaptureEvents: string[] = [];
+    const batchAttemptIds: string[] = [];
     const client: ScanTelemetryPostHogClient = {
       init() {},
       capture(event) {
-        captureCalls.push(event);
+        sdkCaptureEvents.push(event);
         return { uuid: '00000000-0000-4000-8000-000000000001', event, properties: {} };
       },
       optOutCapturing() {},
@@ -70,6 +71,10 @@ describe('PostHog scan_evaluation_image PoC', () => {
       isScanEvaluationImageConsentGranted: async () => imageGranted,
       scanEvaluationImagesEnabled: true,
       clientFactory: () => client,
+      evaluationBatchTransport: async (_project, payload) => {
+        batchAttemptIds.push(payload.attemptId);
+        return true;
+      },
     });
 
     const built = buildMedicineBoxScanEvaluationImagePayload({
@@ -84,90 +89,38 @@ describe('PostHog scan_evaluation_image PoC', () => {
 
     await adapters.evaluationImage.optIn();
     await adapters.evaluationImage.record(built);
-    expect(captureCalls).toEqual([]);
+    expect(batchAttemptIds).toEqual([]);
 
     imageGranted = true;
     await adapters.evaluationImage.record(built);
-    await vi.waitFor(() => expect(captureCalls).toEqual([MEDICINE_BOX_SCAN_EVALUATION_IMAGE_EVENT]));
+    await vi.waitFor(() => expect(batchAttemptIds).toEqual([built.attemptId]));
+    expect(sdkCaptureEvents).toEqual([]);
 
-    captureCalls.length = 0;
+    batchAttemptIds.length = 0;
     telemetryGranted = false;
     await adapters.evaluationImage.record(built);
-    expect(captureCalls).toEqual([]);
+    expect(batchAttemptIds).toEqual([]);
   });
 
-  it('retira la cola de scan_evaluation_image y llama optOutCapturing al retirar telemetría de escaneo', async () => {
-    const captureCalls: string[] = [];
-    let releaseCapture!: () => void;
-    const client = {
-      init() {},
-      capture(event: string) {
-        captureCalls.push(event);
-        void new Promise<void>((resolve) => {
-          releaseCapture = () => resolve();
-        });
-        return {
-          uuid: '00000000-0000-4000-8000-000000000002',
-          event,
-          properties: {},
-        };
-      },
-      optOutCapturing: vi.fn(),
-      optInCapturing() {},
-    } satisfies ScanTelemetryPostHogClient;
-
+  it('no bloquea record de evaluation mientras el batch HTTP sigue en curso', async () => {
+    let resolveBatch!: () => void;
     const adapters = createMedicineBoxScanPostHogAdapters({
       env: { VITE_POSTHOG_KEY: 'phc_test', VITE_POSTHOG_HOST: EU_HOST },
       isScanTelemetryConsentGranted: async () => true,
       isScanEvaluationImageConsentGranted: async () => true,
       scanEvaluationImagesEnabled: true,
-      clientFactory: () => client,
-    });
-
-    const built = buildMedicineBoxScanEvaluationImagePayload({
-      metrics: MEDICINE_BOX_RECOGNITION_METRICS_FIXTURE,
-      evaluationImageDataUrl: EVALUATION_IMAGE_TEST_JPEG_DATA_URL,
-      evaluationImageEncodedBytes: 512,
-      outcome: 'succeeded',
-    });
-    if ('kind' in built) {
-      throw built;
-    }
-
-    await adapters.evaluationImage.optIn();
-  const recordPromise = adapters.evaluationImage.record(built);
-    await vi.waitFor(() => expect(captureCalls).toEqual([MEDICINE_BOX_SCAN_EVALUATION_IMAGE_EVENT]));
-    await adapters.telemetry.optOut();
-    expect(client.optOutCapturing).toHaveBeenCalled();
-    releaseCapture();
-    await recordPromise;
-
-    captureCalls.length = 0;
-    await adapters.evaluationImage.record(built);
-    await Promise.resolve();
-    expect(captureCalls).toEqual([]);
-  });
-
-  it('no bloquea record en scan_evaluation_image mientras el envío a PostHog sigue en curso', async () => {
-    const client: ScanTelemetryPostHogClient = {
-      init() {},
-      capture() {
-        return {
-          uuid: '00000000-0000-4000-8000-000000000003',
-          event: MEDICINE_BOX_SCAN_EVALUATION_IMAGE_EVENT,
-          properties: {},
-        };
-      },
-      optOutCapturing() {},
-      optInCapturing() {},
-    };
-
-    const adapters = createMedicineBoxScanPostHogAdapters({
-      env: { VITE_POSTHOG_KEY: 'phc_test', VITE_POSTHOG_HOST: EU_HOST },
-      isScanTelemetryConsentGranted: async () => true,
-      isScanEvaluationImageConsentGranted: async () => true,
-      scanEvaluationImagesEnabled: true,
-      clientFactory: () => client,
+      clientFactory: () => ({
+        init() {},
+        capture() {
+          return { uuid: '3', event: 'session_started', properties: {} };
+        },
+        optOutCapturing() {},
+        optInCapturing() {},
+      }),
+      evaluationBatchTransport: () =>
+        new Promise<boolean>((resolve) => {
+          resolveBatch = () => resolve(true);
+        }),
     });
 
     const built = buildMedicineBoxScanEvaluationImagePayload({
@@ -182,6 +135,7 @@ describe('PostHog scan_evaluation_image PoC', () => {
 
     await adapters.evaluationImage.optIn();
     await expect(adapters.evaluationImage.record(built)).resolves.toEqual({ ok: true, value: undefined });
+    resolveBatch();
   });
 });
 
