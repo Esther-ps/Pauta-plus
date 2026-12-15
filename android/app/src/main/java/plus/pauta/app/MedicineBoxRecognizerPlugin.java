@@ -54,6 +54,7 @@ public class MedicineBoxRecognizerPlugin extends Plugin {
             return;
         }
 
+        File sourceFile = resolveFile(path);
         File workFile;
         try {
             workFile = prepareWorkFile(path);
@@ -84,7 +85,8 @@ public class MedicineBoxRecognizerPlugin extends Plugin {
         }
 
         recognitionCancelled.set(false);
-        final File fileToDelete = workFile;
+        final File workFileForMlKit = workFile;
+        final File originalFile = sourceFile;
         try {
             InputImage image = InputImage.fromFilePath(getContext(), android.net.Uri.fromFile(workFile));
             textRecognizer
@@ -99,7 +101,7 @@ public class MedicineBoxRecognizerPlugin extends Plugin {
                         result.put("rawText", joinLines(text));
                         call.resolve(result);
                     } finally {
-                        finishRecognition();
+                        finishRecognition(workFileForMlKit, originalFile);
                     }
                 })
                 .addOnFailureListener(error -> {
@@ -110,11 +112,11 @@ public class MedicineBoxRecognizerPlugin extends Plugin {
                             call.reject("Recognition failed");
                         }
                     } finally {
-                        finishRecognition();
+                        finishRecognition(workFileForMlKit, originalFile);
                     }
                 });
         } catch (Exception error) {
-            finishRecognition();
+            finishRecognition(workFileForMlKit, originalFile);
             call.reject("Could not read the image");
         }
     }
@@ -126,11 +128,25 @@ public class MedicineBoxRecognizerPlugin extends Plugin {
     }
 
     /**
-     * Clears the in-flight lock only. App-owned temporaries are removed from JS via {@link #discard}
-     * after optional evaluation JPEG preparation in the WebView.
+     * Clears the in-flight lock. Removes an internal ML Kit work copy when it is not the original
+     * path (gallery). Camera captures under app storage stay until JS {@link #discard}.
      */
-    private void finishRecognition() {
+    private void finishRecognition(File workFile, File originalFile) {
         recognitionInFlight.set(false);
+        if (isMlKitWorkCopyDistinctFromSource(workFile, originalFile)) {
+            deleteIfAppTemporary(workFile);
+        }
+    }
+
+    static boolean isMlKitWorkCopyDistinctFromSource(File workFile, File originalFile) {
+        if (workFile == null || originalFile == null) {
+            return false;
+        }
+        try {
+            return !workFile.getCanonicalPath().equals(originalFile.getCanonicalPath());
+        } catch (IOException ignored) {
+            return !workFile.equals(originalFile);
+        }
     }
 
     private static boolean isImageTooLargeError(IOException error) {
