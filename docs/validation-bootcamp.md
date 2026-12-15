@@ -16,13 +16,14 @@ Documento de evidencia y procedimientos para la entrega del proyecto final del b
 | Cierre | `73ef38c` (documentación), TASK-06 | `pnpm test`, `check:boundaries`, `build` re-ejecutados 2026-12-12 |
 | Auditoría documental | `ab47625` | `pnpm test` (62/244), `check:boundaries`, `build`, `cap:sync`, `assembleDebug`; `allowBackup=false` 2026-12-13 |
 | Corrección documentación compliance bootcamp | `da4775b` | 2026-12-14: `pnpm test` (62/244), `check:boundaries`, `build`, `node .agents/skills/setup-compliance/scripts/setup-compliance.mjs detect` (sin `cap:sync` ni Gradle en esa sesión) |
+| Guardrails OCR y retiro UI probe (#38) | `f3583b8`+ | 2026-12-15: `pnpm test` (71/292), `check:boundaries`, `build`, `cap:sync`, `assembleDebug` |
 
 Las filas de la tabla siguiente reflejan la evidencia acumulada; los recuentos de test/fronteras/build de la sesión 2026-12-14 coinciden con la auditoría documental salvo que se indique otra cosa en la fila.
 
 | Comprobación | Comando / artefacto | Resultado |
 | --- | --- | --- |
-| Suite unitaria e integración (Vitest) | `pnpm test` | **62** archivos de prueba, **244** tests, **todas superadas** |
-| Fronteras entre capas | `pnpm run check:boundaries` | **Sin violaciones** (**161** módulos analizados) |
+| Suite unitaria e integración (Vitest) | `pnpm test` | **71** archivos de prueba, **292** tests, **todas superadas** (última sesión 2026-12-15, guardrails OCR #38) |
+| Fronteras entre capas | `pnpm run check:boundaries` | **Sin violaciones** (**176** módulos analizados) |
 | Auditoría de dependencias | `pnpm audit` | **Sin vulnerabilidades** reportadas (salida limpia) |
 | Build web | `pnpm run build` | **Correcto**; advertencias conocidas por chunk grande de **sql.js** (esperado en build con SQL.js para navegador) |
 | Sincronización Capacitor | `pnpm run cap:sync` | **Correcto** |
@@ -130,7 +131,7 @@ Leyenda de **estado:**
 
 | Funcionalidad | Plataforma | Esperado | Obtenido | Estado | Incidencias |
 | --- | --- | --- | --- | --- | --- |
-| Suite Vitest | Node (CI/local) | 0 fallos | 244/244 OK, 62 archivos | Superada | — |
+| Suite Vitest | Node (CI/local) | 0 fallos | 292/292 OK, 71 archivos | Superada | Sesión 2026-12-15 (#38) |
 | Fronteras capas | Node | 0 violaciones | 161 módulos OK | Superada | — |
 | `pnpm audit` | Node | Sin hallazgos críticos | Limpio | Superada | — |
 | `pnpm run build` | Node | Build exitoso | OK con warnings sql.js chunk | Superada | Warning de tamaño de chunk sql.js; no bloquea APK |
@@ -212,7 +213,7 @@ Referencias de código (notificaciones y privacidad):
 
 | Área | Automatizado (tests / build) | Manual pendiente |
 | --- | --- | --- |
-| **MVP funcional** | Dominio, aplicación, gran parte de presentación e infraestructura vía 244 tests; APK debug compila | Navegador y emulador: flujos completos de catálogo, pautas, panel, CIMA, OCR, PDF, recordatorios |
+| **MVP funcional** | Dominio, aplicación, gran parte de presentación e infraestructura vía 292 tests; APK debug compila | Navegador y emulador: flujos completos de catálogo, pautas, panel, CIMA, OCR, PDF, recordatorios |
 | **Offline** | Repositorios locales, reconciliación, ausencia de backend | Modo avión en Android; persistencia navegador tras cierre |
 | **Privacidad** | Consentimiento `privacy-v2`, consentimiento `scan-telemetry-v1`, borrado local, textos en `privacy-content.ts`, cliente CIMA acotado, payload de telemetría acotado | Lock screen real; instalación limpia solo Android; adb verificado en emulador; envío real a PostHog y supresión de eventos al cerrar el bootcamp |
 

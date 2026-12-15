@@ -51,7 +51,6 @@ const detailStub: CimaMedicineDetail = {
   photos: [],
 };
 
-const noopAction = async () => ({ ok: true as const, value: { id: 1 } });
 
 const scanUnavailableProps = {
   recognitionAvailable: false,

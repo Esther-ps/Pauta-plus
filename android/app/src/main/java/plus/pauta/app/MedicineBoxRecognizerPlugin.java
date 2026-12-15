@@ -10,6 +10,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import com.google.mlkit.vision.common.InputImage;
 import com.google.mlkit.vision.text.Text;
 import com.google.mlkit.vision.text.TextRecognition;
+import com.google.mlkit.vision.text.TextRecognizer;
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions;
 import java.io.File;
 import java.io.FileInputStream;
@@ -23,6 +24,22 @@ public class MedicineBoxRecognizerPlugin extends Plugin {
     private static final long MAX_IMAGE_BYTES = 12L * 1024 * 1024;
     private static final int MAX_IMAGE_DIMENSION_PX = 4096;
     private final AtomicBoolean recognitionInFlight = new AtomicBoolean(false);
+    private final AtomicBoolean recognitionCancelled = new AtomicBoolean(false);
+    private TextRecognizer textRecognizer;
+
+    @Override
+    public void load() {
+        textRecognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS);
+    }
+
+    @Override
+    protected void handleOnDestroy() {
+        if (textRecognizer != null) {
+            textRecognizer.close();
+            textRecognizer = null;
+        }
+        super.handleOnDestroy();
+    }
 
     @PluginMethod
     public void recognize(PluginCall call) {
@@ -32,10 +49,19 @@ public class MedicineBoxRecognizerPlugin extends Plugin {
             return;
         }
 
+        if (textRecognizer == null) {
+            call.reject("Recognition failed");
+            return;
+        }
+
         File workFile;
         try {
             workFile = prepareWorkFile(path);
         } catch (IOException error) {
+            if (isImageTooLargeError(error)) {
+                call.reject("Image too large");
+                return;
+            }
             call.reject("Could not read the image");
             return;
         }
@@ -57,34 +83,56 @@ public class MedicineBoxRecognizerPlugin extends Plugin {
             return;
         }
 
+        recognitionCancelled.set(false);
         final File fileToDelete = workFile;
         try {
             InputImage image = InputImage.fromFilePath(getContext(), android.net.Uri.fromFile(workFile));
-            TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+            textRecognizer
                 .process(image)
                 .addOnSuccessListener(text -> {
                     try {
+                        if (recognitionCancelled.get()) {
+                            call.reject("Recognition cancelled");
+                            return;
+                        }
                         JSObject result = new JSObject();
                         result.put("rawText", joinLines(text));
                         call.resolve(result);
                     } finally {
-                        recognitionInFlight.set(false);
-                        deleteIfAppTemporary(fileToDelete);
+                        finishRecognition(fileToDelete);
                     }
                 })
                 .addOnFailureListener(error -> {
                     try {
-                        call.reject("Recognition failed");
+                        if (recognitionCancelled.get()) {
+                            call.reject("Recognition cancelled");
+                        } else {
+                            call.reject("Recognition failed");
+                        }
                     } finally {
-                        recognitionInFlight.set(false);
-                        deleteIfAppTemporary(fileToDelete);
+                        finishRecognition(fileToDelete);
                     }
                 });
         } catch (Exception error) {
-            recognitionInFlight.set(false);
-            deleteIfAppTemporary(fileToDelete);
+            finishRecognition(fileToDelete);
             call.reject("Could not read the image");
         }
+    }
+
+    @PluginMethod
+    public void cancelActiveRecognition(PluginCall call) {
+        recognitionCancelled.set(true);
+        recognitionInFlight.set(false);
+        call.resolve();
+    }
+
+    private void finishRecognition(File fileToDelete) {
+        recognitionInFlight.set(false);
+        deleteIfAppTemporary(fileToDelete);
+    }
+
+    private static boolean isImageTooLargeError(IOException error) {
+        return error.getMessage() != null && error.getMessage().contains("Image too large");
     }
 
     private boolean isImageWithinLimits(File file) {
@@ -127,16 +175,32 @@ public class MedicineBoxRecognizerPlugin extends Plugin {
     }
 
     private File copyToAppScanCache(File source) throws IOException {
+        long sourceLength = source.length();
+        if (sourceLength <= 0 || sourceLength > MAX_IMAGE_BYTES) {
+            throw new IOException("Image too large");
+        }
+
         File dir = new File(getContext().getCacheDir(), "medicine-box-scan");
         if (!dir.exists() && !dir.mkdirs()) {
             throw new IOException("Could not create scan cache directory");
         }
         File dest = new File(dir, "work-" + System.currentTimeMillis() + ".jpg");
+        boolean committed = false;
         try (FileInputStream in = new FileInputStream(source); FileOutputStream out = new FileOutputStream(dest)) {
             byte[] buffer = new byte[8192];
             int read;
+            long total = 0;
             while ((read = in.read(buffer)) != -1) {
+                total += read;
+                if (total > MAX_IMAGE_BYTES) {
+                    throw new IOException("Image too large");
+                }
                 out.write(buffer, 0, read);
+            }
+            committed = true;
+        } finally {
+            if (!committed && dest.exists()) {
+                dest.delete();
             }
         }
         return dest;

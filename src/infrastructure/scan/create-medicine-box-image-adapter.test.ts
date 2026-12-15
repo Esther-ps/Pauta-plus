@@ -1,11 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { getPlatform, captureMedicineBoxPhoto, recognize, discard } = vi.hoisted(() => ({
-  getPlatform: vi.fn(() => 'android'),
-  captureMedicineBoxPhoto: vi.fn(),
-  recognize: vi.fn(),
-  discard: vi.fn(),
-}));
+const { getPlatform, captureMedicineBoxPhoto, recognize, discard, cancelActiveRecognition } = vi.hoisted(
+  () => ({
+    getPlatform: vi.fn(() => 'android'),
+    captureMedicineBoxPhoto: vi.fn(),
+    recognize: vi.fn(),
+    discard: vi.fn(),
+    cancelActiveRecognition: vi.fn(async () => undefined),
+  }),
+);
 
 vi.mock('@capacitor/core', () => ({
   Capacitor: {
@@ -22,9 +25,11 @@ vi.mock('../../platform/scan/medicine-box-recognizer-plugin.js', () => ({
   MedicineBoxRecognizer: {
     recognize,
     discard,
+    cancelActiveRecognition,
   },
 }));
 
+import { MEDICINE_BOX_OCR_RECOGNITION_TIMEOUT_MS } from '../../domain/scan/medicine-box-ocr-guardrails.js';
 import { createMedicineBoxImageAdapter } from './create-medicine-box-image-adapter.js';
 
 describe('createMedicineBoxImageAdapter', () => {
@@ -33,6 +38,9 @@ describe('createMedicineBoxImageAdapter', () => {
     captureMedicineBoxPhoto.mockReset();
     recognize.mockReset();
     discard.mockReset();
+    cancelActiveRecognition.mockReset();
+    cancelActiveRecognition.mockResolvedValue(undefined);
+    vi.useRealTimers();
   });
 
   it('maps a native failure to scan.unavailable without the path', async () => {
@@ -102,6 +110,76 @@ describe('createMedicineBoxImageAdapter', () => {
     await expect(inFlight).resolves.toEqual({
       outcome: 'recognized',
       rawText: 'Producto A',
+    });
+  });
+
+  it('returns scan.recognition_timeout on js timeout and cancels native recognition', async () => {
+    vi.useFakeTimers();
+    captureMedicineBoxPhoto.mockResolvedValue({
+      outcome: 'captured',
+      filePath: '/cache/slow.jpg',
+      previewUri: 'file://slow',
+    });
+    recognize.mockImplementation(() => new Promise(() => undefined));
+
+    const adapter = createMedicineBoxImageAdapter();
+    const captured = await adapter.capture('camera');
+    if (captured.outcome !== 'captured') {
+      throw new Error('expected capture');
+    }
+
+    const pending = adapter.recognize(captured.value.handle);
+    await vi.advanceTimersByTimeAsync(MEDICINE_BOX_OCR_RECOGNITION_TIMEOUT_MS + 1);
+    const result = await pending;
+
+    expect(result).toEqual({
+      outcome: 'failed',
+      error: { kind: 'UNAVAILABLE', code: 'scan.recognition_timeout' },
+    });
+    expect(cancelActiveRecognition).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
+  });
+
+  it('maps native cancellation to scan.unavailable, not recognition_timeout', async () => {
+    captureMedicineBoxPhoto.mockResolvedValue({
+      outcome: 'captured',
+      filePath: '/cache/cancel.jpg',
+      previewUri: 'file://cancel',
+    });
+    recognize.mockRejectedValue(new Error('Recognition cancelled'));
+
+    const adapter = createMedicineBoxImageAdapter();
+    const captured = await adapter.capture('camera');
+    if (captured.outcome !== 'captured') {
+      throw new Error('expected capture');
+    }
+
+    const result = await adapter.recognize(captured.value.handle);
+    expect(result).toEqual({
+      outcome: 'failed',
+      error: { kind: 'UNAVAILABLE', code: 'scan.unavailable' },
+    });
+    expect(cancelActiveRecognition).not.toHaveBeenCalled();
+  });
+
+  it('maps native image too large to scan.image_too_large', async () => {
+    captureMedicineBoxPhoto.mockResolvedValue({
+      outcome: 'captured',
+      filePath: '/cache/big.jpg',
+      previewUri: 'file://big',
+    });
+    recognize.mockRejectedValue(new Error('Image too large'));
+
+    const adapter = createMedicineBoxImageAdapter();
+    const captured = await adapter.capture('camera');
+    if (captured.outcome !== 'captured') {
+      throw new Error('expected capture');
+    }
+
+    const result = await adapter.recognize(captured.value.handle);
+    expect(result).toEqual({
+      outcome: 'failed',
+      error: { kind: 'VALIDATION', code: 'scan.image_too_large' },
     });
   });
 });

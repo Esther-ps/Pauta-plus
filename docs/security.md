@@ -54,7 +54,7 @@ Constantes en `src/domain/scan/medicine-box-ocr-guardrails.ts`; aplicación en d
 | --- | --- | --- |
 | Texto OCR | Máx. 32 768 caracteres, 400 líneas, 512 caracteres por línea; sin caracteres de control salvo salto de línea | Evitar consumo de memoria y entradas anómalas; el texto no se ejecuta como instrucciones (no hay LLM) |
 | Reconocimientos simultáneos | Uno en vuelo por adaptador y por plugin nativo (`scan.busy`) | Evitar saturar ML Kit |
-| Tiempo de OCR | 45 s (`scan.recognition_timeout`) | Evitar bloqueos indefinidos |
+| Tiempo de OCR | 45 s (`scan.recognition_timeout`); al vencer, el cliente JS llama a `cancelActiveRecognition` en el plugin | Evitar bloqueos indefinidos y liberar mutex nativo |
 | Intentos por sesión | 30 (`scan.attempts_exceeded`) en `MedicineBoxScanSession` | Limitar reintentos en un mismo flujo |
 | Captura | Calidad 85, lado largo máx. 1920 px vía `@capacitor/camera` | Reducir tamaño antes del pipeline |
 | Fichero imagen (Android) | Máx. 12 MiB y 4096 px por lado (`scan.image_too_large`) | Rechazar entradas desproporcionadas antes de ML Kit |

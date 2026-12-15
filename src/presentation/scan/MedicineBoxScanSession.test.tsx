@@ -14,7 +14,9 @@ import {
   SCAN_CONFIRM_PREVIEW_LABEL,
   SCAN_SEARCH_CIMA_LABEL,
 } from './scan-content.js';
+import { scanMessageForCode } from './scan-messages.js';
 import { MedicineBoxScanSession, type MedicineBoxScanSessionProps } from './MedicineBoxScanSession.js';
+import { MEDICINE_BOX_OCR_MAX_SESSION_ATTEMPTS } from '../../application/scan/medicine-box-scan-session-telemetry.js';
 
 type Listener = (event: Event) => void;
 
@@ -629,6 +631,20 @@ describe('MedicineBoxScanSession', () => {
         succeededAttemptCount: 1,
       },
     ]);
+  });
+
+  it('bloquea nuevos intentos tras alcanzar el límite de la sesión', async () => {
+    const harness = await renderSession();
+    for (let index = 0; index < MEDICINE_BOX_OCR_MAX_SESSION_ATTEMPTS; index += 1) {
+      await failRecognition(harness, `fail-${index}`);
+    }
+    harness.captures.push(capturedImage('blocked'));
+    await act(async () => {
+      clickButton(harness.container, SCAN_CAMERA_LABEL);
+      await Promise.resolve();
+    });
+    expect(harness.container.textContent).toContain(scanMessageForCode('scan.attempts_exceeded'));
+    await closeSession(harness);
   });
 
   it('no registra observaciones cuando el reconocimiento no está disponible', async () => {

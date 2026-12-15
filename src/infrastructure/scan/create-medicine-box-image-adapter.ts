@@ -83,23 +83,39 @@ function mapNativeRecognitionError(error: unknown): MedicineBoxRecognizeResult {
   if (lowered.includes('too large') || lowered.includes('resolution too high')) {
     return { outcome: 'failed', error: scanImageTooLarge() };
   }
+  if (lowered.includes('recognition cancelled')) {
+    return { outcome: 'failed', error: scanUnavailable() };
+  }
   return { outcome: 'failed', error: scanUnavailable() };
+}
+
+const JS_RECOGNITION_TIMEOUT_MARKER = 'scan.recognition_timeout.js';
+
+async function abortNativeRecognitionAfterJsTimeout(): Promise<void> {
+  try {
+    await MedicineBoxRecognizer.cancelActiveRecognition();
+  } catch {
+    // Best-effort: libera mutex nativo si el timeout de JS disparó antes que ML Kit.
+  }
 }
 
 async function recognizeWithTimeout(path: string): Promise<{ rawText: string }> {
   let timeoutId: ReturnType<typeof setTimeout> | undefined;
+  let timedOut = false;
+  const nativeRecognition = MedicineBoxRecognizer.recognize({ path });
   try {
     return await Promise.race([
-      MedicineBoxRecognizer.recognize({ path }),
+      nativeRecognition,
       new Promise<never>((_, reject) => {
         timeoutId = setTimeout(() => {
-          reject(new Error('scan_recognition_timeout'));
+          timedOut = true;
+          reject(new Error(JS_RECOGNITION_TIMEOUT_MARKER));
         }, MEDICINE_BOX_OCR_RECOGNITION_TIMEOUT_MS);
       }),
     ]);
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    if (message.includes('scan_recognition_timeout')) {
+    if (timedOut) {
+      await abortNativeRecognitionAfterJsTimeout();
       throw scanRecognitionTimeout();
     }
     throw error;
