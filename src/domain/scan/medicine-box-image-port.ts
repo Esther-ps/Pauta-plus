@@ -1,4 +1,5 @@
 import type { DomainError } from '../errors/domain-error.js';
+import type { MedicineBoxRecognitionAttemptMetrics } from './medicine-box-image-quality.js';
 
 export type MedicineBoxCaptureSource = 'camera' | 'gallery';
 
@@ -17,8 +18,8 @@ export type MedicineBoxCaptureResult =
   | { outcome: 'denied'; error: DomainError };
 
 export type MedicineBoxRecognizeResult =
-  | { outcome: 'recognized'; rawText: string }
-  | { outcome: 'failed'; error: DomainError };
+  | { outcome: 'recognized'; rawText: string; metrics: MedicineBoxRecognitionAttemptMetrics }
+  | { outcome: 'failed'; error: DomainError; metrics?: MedicineBoxRecognitionAttemptMetrics };
 
 export type MedicineBoxImagePort = {
   recognitionAvailable(): boolean;

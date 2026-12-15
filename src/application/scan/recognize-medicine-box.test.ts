@@ -6,6 +6,7 @@ import type {
   MedicineBoxImagePort,
 } from '../../domain/scan/medicine-box-image-port.js';
 import { createFakeConsentRepository, grantedConsent } from '../products/test-fakes.js';
+import { MEDICINE_BOX_RECOGNITION_METRICS_FIXTURE } from '../../domain/scan/medicine-box-recognition-metrics-fixture.js';
 import { recognizeMedicineBox } from './recognize-medicine-box.js';
 
 const handle: MedicineBoxImageHandle = { id: 'capture-1' };
@@ -29,47 +30,12 @@ function createPort(
 }
 
 describe('recognizeMedicineBox', () => {
-  it('measures only the recognition call', async () => {
-    let now = 1_000;
-    const port = createPort(async () => {
-      now += 42;
-      return { outcome: 'recognized', rawText };
-    });
-
-    const result = await recognizeMedicineBox(
-      {
-        consent: createFakeConsentRepository(grantedConsent(PRIVACY_PURPOSE_VERSION)),
-        medicineBoxImage: port,
-        clock: () => new Date(now),
-      },
-      { handle },
-    );
-
-    expect(result).toMatchObject({ ok: true, value: { ocrDurationMs: 42 } });
-    expect(port.discardCalls).toEqual([handle]);
-  });
-
-  it('reports zero milliseconds when the clock moves backwards', async () => {
-    let now = 5_000;
-    const port = createPort(async () => {
-      now -= 80;
-      return { outcome: 'recognized', rawText };
-    });
-
-    const result = await recognizeMedicineBox(
-      {
-        consent: createFakeConsentRepository(grantedConsent(PRIVACY_PURPOSE_VERSION)),
-        medicineBoxImage: port,
-        clock: () => new Date(now),
-      },
-      { handle },
-    );
-
-    expect(result).toMatchObject({ ok: true, value: { ocrDurationMs: 0 } });
-  });
-
-  it('omits duration when recognition fails', async () => {
-    const port = createPort(async () => ({ outcome: 'failed', error: scanTextMissing() }));
+  it('uses ocr duration from adapter metrics only', async () => {
+    const port = createPort(async () => ({
+      outcome: 'recognized',
+      rawText,
+      metrics: { ...MEDICINE_BOX_RECOGNITION_METRICS_FIXTURE, ocrDurationMs: 42 },
+    }));
 
     const result = await recognizeMedicineBox(
       {
@@ -80,7 +46,32 @@ describe('recognizeMedicineBox', () => {
       { handle },
     );
 
-    expect(result).toEqual({ ok: false, kind: 'VALIDATION', code: 'scan.text_missing' });
+    expect(result).toMatchObject({ ok: true, value: { ocrDurationMs: 42 } });
+    expect(port.discardCalls).toEqual([handle]);
+  });
+
+  it('returns recognition metrics when recognition fails', async () => {
+    const port = createPort(async () => ({
+      outcome: 'failed',
+      error: scanTextMissing(),
+      metrics: MEDICINE_BOX_RECOGNITION_METRICS_FIXTURE,
+    }));
+
+    const result = await recognizeMedicineBox(
+      {
+        consent: createFakeConsentRepository(grantedConsent(PRIVACY_PURPOSE_VERSION)),
+        medicineBoxImage: port,
+        clock: () => new Date(1_000),
+      },
+      { handle },
+    );
+
+    expect(result).toEqual({
+      ok: false,
+      kind: 'VALIDATION',
+      code: 'scan.text_missing',
+      recognitionMetrics: MEDICINE_BOX_RECOGNITION_METRICS_FIXTURE,
+    });
     expect(port.discardCalls).toEqual([handle]);
   });
 });

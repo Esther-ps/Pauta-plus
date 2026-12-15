@@ -1,5 +1,6 @@
 import type { BeforeSendFn, CaptureResult, PostHogConfig } from 'posthog-js';
 import type { MedicineBoxScanTelemetryPort } from '../../domain/scan/medicine-box-scan-telemetry-port.js';
+import { RECOGNITION_ATTEMPT_METRIC_KEYS } from '../../domain/scan/medicine-box-image-quality.js';
 import {
   MEDICINE_BOX_SCAN_TELEMETRY_EVENTS,
   validateMedicineBoxScanObservation,
@@ -18,6 +19,7 @@ const ALLOWED_PROPERTY_KEYS = [
   'captureSource',
   'attemptCount',
   'succeededAttemptCount',
+  ...RECOGNITION_ATTEMPT_METRIC_KEYS,
 ] as const;
 
 const ALLOWED_PROPERTY_KEY_SET = new Set<string>(ALLOWED_PROPERTY_KEYS);

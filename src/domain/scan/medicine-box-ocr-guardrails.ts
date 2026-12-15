@@ -7,6 +7,9 @@ export const MEDICINE_BOX_OCR_MAX_LINE_CHARS = 512;
 export const MEDICINE_BOX_OCR_MAX_SESSION_ATTEMPTS = 30;
 export const MEDICINE_BOX_OCR_RECOGNITION_TIMEOUT_MS = 45_000;
 
+/** Tiempo máximo del análisis local de calidad de imagen antes de continuar con ML Kit. */
+export const MEDICINE_BOX_IMAGE_QUALITY_MEASUREMENT_TIMEOUT_MS = 10_000;
+
 export const MEDICINE_BOX_CAPTURE_MAX_WIDTH = 1_920;
 export const MEDICINE_BOX_CAPTURE_MAX_HEIGHT = 1_920;
 export const MEDICINE_BOX_CAPTURE_QUALITY = 85;
