@@ -40,7 +40,7 @@ Fuente: docs/CONSTITUTION.md; docs/THIRD_PARTY.md
 | T-06 | Secreto en repositorio | Tokens | `.env` en gitignore; constitución prohíbe commitear credenciales. |
 | T-OCR-01 | Reconocimiento incorrecto del medicamento (nombre comercial o principio activo) | Catálogo / pautas | Heurísticas en `buildMedicineBoxLabel` dejan campos en `null` si hay más de un candidato; pantalla «Revisa los datos leídos» con campos editables (`MedicineBoxScanSession`, `scan-content.ts`); búsqueda CIMA exige elegir fila (`SCAN_CIMA_RESULTS_HINT`). **Hueco:** no hay bloqueo automático si la persona guarda sin corregir. |
 | T-OCR-02 | Error en la dosis o concentración | Pautas | `uniqueConcentration` solo rellena si hay una coincidencia única del patrón mg/ml/etc.; concentración editable en revisión. **Hueco:** sin validación clínica de rangos de dosis. |
-| T-OCR-03 | Imagen de baja calidad (borrosa, reflejos) | OCR | Aviso en UI (`SCAN_INTRO_LIMITATIONS`); `scanTextMissing` si no hay líneas; repetir foto. **Hueco:** sin métrica de calidad de imagen antes de llamar a ML Kit. |
+| T-OCR-03 | Imagen de baja calidad (borrosa, reflejos) | OCR | Aviso en UI (`SCAN_INTRO_LIMITATIONS`); `scanTextMissing` si no hay líneas; repetir foto. Métricas técnicas locales (nitidez, luminosidad, contraste, sobreexposición) opcionales en PostHog con consentimiento `scan-telemetry-v1` para correlacionar con fallos; **sin bloqueo** automático por umbral hasta validación. |
 | T-OCR-04 | Identificación errónea del producto (código nacional o presentación) | Alta en catálogo | Código nacional y presentación solo si hay candidato único; elección manual en CIMA o «Registrar manualmente». **Hueco:** código nacional ambiguo o ausente no impide continuar con otros campos incorrectos. |
 | T-07 | Inclusión de datos de salud o de texto OCR en la telemetría del escaneo | Observaciones hacia PostHog | Consentimiento `scan-telemetry-v1` desactivado por defecto e independiente de `privacy-v2`; validación de dominio y `before_send` con lista cerrada de propiedades; sin texto OCR, nombres ni pautas. Langfuse no recibe el OCR. **Hueco:** las copias ya recibidas en PostHog sobreviven al borrado local; el acuerdo de encargado queda pendiente antes de usuarios reales. |
 
@@ -62,7 +62,7 @@ Constantes en `src/domain/scan/medicine-box-ocr-guardrails.ts`; aplicación en d
 
 Los textos con apariencia de «instrucciones» (p. ej. prompt injection) se tratan como texto plano del envase; no hay modelo generativo que las interprete (T-01).
 
-Pruebas automatizadas: `medicine-box-ocr-guardrails.test.ts`, `create-medicine-box-image-adapter.test.ts` (concurrencia), tests existentes de `build-medicine-box-label` y telemetría de escaneo.
+Pruebas automatizadas: `medicine-box-ocr-guardrails.test.ts`, `medicine-box-image-quality.test.ts`, `measure-medicine-box-image-quality.test.ts`, `create-medicine-box-image-adapter.test.ts` (concurrencia), tests existentes de `build-medicine-box-label` y telemetría de escaneo.
 
 > **Hueco:** cifrado SQLCipher o bloqueo biométrico de app si un despliegue con usuarios reales lo exige.
 

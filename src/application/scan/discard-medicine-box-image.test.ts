@@ -22,7 +22,21 @@ function createTrackingPort(): MedicineBoxImagePort & { discardCalls: MedicineBo
       };
     },
     async recognize() {
-      return { outcome: 'recognized', rawText: 'ASPIRINA C\n400 mg\n30 comprimidos' };
+      return {
+        outcome: 'recognized',
+        rawText: 'ASPIRINA C\n400 mg\n30 comprimidos',
+        metrics: {
+          attemptId: '22222222-2222-4222-8222-222222222222',
+          imageWidthPx: 1,
+          imageHeightPx: 1,
+          imageBytes: 1,
+          sharpnessScore: 0,
+          brightnessScore: 0,
+          contrastScore: 0,
+          overexposureScore: 0,
+          ocrLineCount: 3,
+        },
+      };
     },
     async discard(discardHandle) {
       discardCalls.push(discardHandle);

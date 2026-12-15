@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MEDICINE_BOX_DRAFT_FIELD_COUNT, fieldFillRate } from '../../domain/scan/count-recognized-medicine-box-fields.js';
+import { MEDICINE_BOX_RECOGNITION_METRICS_FIXTURE } from '../../domain/scan/medicine-box-recognition-metrics-fixture.js';
 import {
   createMedicineBoxScanTelemetry,
   sanitizeCapture,
@@ -18,6 +19,7 @@ const succeededAttempt = {
   expectedFieldCount: MEDICINE_BOX_DRAFT_FIELD_COUNT,
   fieldFillRate: fieldFillRate(3),
   captureSource: 'camera' as const,
+  ...MEDICINE_BOX_RECOGNITION_METRICS_FIXTURE,
 };
 
 describe('sanitizeCapture', () => {

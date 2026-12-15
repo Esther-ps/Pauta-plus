@@ -12,7 +12,8 @@ import {
   productDraftFromMedicineBoxLabel,
 } from '../../application/scan/medicine-box-label-view.js';
 import type { CaptureMedicineBoxImageResult } from '../../application/scan/capture-medicine-box-image.js';
-import type { RecognizeMedicineBoxSuccess } from '../../application/scan/recognize-medicine-box.js';
+import type { RecognizeMedicineBoxResult } from '../../application/scan/recognize-medicine-box.js';
+import type { MedicineBoxRecognitionAttemptMetrics } from '../../domain/scan/medicine-box-image-quality.js';
 import {
   MEDICINE_BOX_DRAFT_FIELD_COUNT,
   MEDICINE_BOX_OCR_MAX_SESSION_ATTEMPTS,
@@ -38,9 +39,7 @@ export type MedicineBoxScanSessionProps = Readonly<{
   onCaptureMedicineBoxImage: (
     source: MedicineBoxCaptureSource,
   ) => Promise<CaptureMedicineBoxImageResult>;
-  onRecognizeMedicineBox: (
-    handle: MedicineBoxImageHandle,
-  ) => Promise<Result<RecognizeMedicineBoxSuccess>>;
+  onRecognizeMedicineBox: (handle: MedicineBoxImageHandle) => Promise<RecognizeMedicineBoxResult>;
   onRecordScanTelemetry: (observation: MedicineBoxScanObservation) => Promise<Result<void>>;
   onDiscardMedicineBoxImage: (handle: MedicineBoxImageHandle) => Promise<Result<void>>;
   onFindCimaMedicinesForLabel: (
@@ -151,7 +150,10 @@ export function MedicineBoxScanSession({
     }
   }
 
-  function noteAttemptFailed(code: string): void {
+  function noteAttemptFailed(
+    code: string,
+    recognitionMetrics?: MedicineBoxRecognitionAttemptMetrics,
+  ): void {
     const errorCode = toMedicineBoxScanAttemptErrorCode(code);
     if (!errorCode) {
       return;
@@ -167,6 +169,7 @@ export function MedicineBoxScanSession({
       recognitionAvailable: true,
       attemptIndex,
       errorCode,
+      ...(recognitionMetrics ?? {}),
     });
   }
 
@@ -174,6 +177,7 @@ export function MedicineBoxScanSession({
     recognized: MedicineBoxLabel,
     ocrDurationMs: number,
     captureSource: MedicineBoxCaptureSource,
+    recognitionMetrics: MedicineBoxRecognitionAttemptMetrics,
   ): void {
     const stats = statsRef.current;
     const attemptIndex = stats.nextAttemptIndex;
@@ -194,6 +198,7 @@ export function MedicineBoxScanSession({
       expectedFieldCount: MEDICINE_BOX_DRAFT_FIELD_COUNT,
       fieldFillRate: fieldFillRate(recognizedFieldCount),
       captureSource,
+      ...recognitionMetrics,
     });
   }
 
@@ -338,14 +343,19 @@ export function MedicineBoxScanSession({
       setActiveHandle(null);
 
       if (!result.ok) {
-        noteAttemptFailed(result.code);
+        noteAttemptFailed(result.code, result.recognitionMetrics);
         setPreviewUri(null);
         setPhase('intro');
         setErrorCode(result.code);
         return;
       }
 
-      noteAttemptSucceeded(result.value.label, result.value.ocrDurationMs, captureSource);
+      noteAttemptSucceeded(
+        result.value.label,
+        result.value.ocrDurationMs,
+        captureSource,
+        result.value.recognitionMetrics,
+      );
       setLabel(result.value.label);
       setReviewFields(reviewFieldsFromLabel(result.value.label));
       setPreviewUri(null);

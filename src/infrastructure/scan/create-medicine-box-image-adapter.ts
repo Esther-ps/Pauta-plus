@@ -9,12 +9,18 @@ import {
 } from '../../domain/errors/catalog.js';
 import type { DomainError } from '../../domain/errors/domain-error.js';
 import {
+  buildMedicineBoxRecognitionAttemptMetrics,
+  countMedicineBoxOcrDetectedLines,
+  newMedicineBoxRecognitionAttemptId,
+} from '../../domain/scan/medicine-box-image-quality.js';
+import {
   MEDICINE_BOX_CAPTURE_MAX_HEIGHT,
   MEDICINE_BOX_CAPTURE_MAX_WIDTH,
   MEDICINE_BOX_CAPTURE_QUALITY,
   MEDICINE_BOX_OCR_RECOGNITION_TIMEOUT_MS,
   normalizeMedicineBoxOcrText,
 } from '../../domain/scan/medicine-box-ocr-guardrails.js';
+import { measureMedicineBoxImageQuality } from './measure-medicine-box-image-quality.js';
 import type {
   MedicineBoxCaptureResult,
   MedicineBoxCaptureSource,
@@ -181,19 +187,29 @@ export function createMedicineBoxImageAdapter(): MedicineBoxImagePort {
       }
 
       recognitionInFlight = true;
+      const attemptId = newMedicineBoxRecognitionAttemptId();
+      const qualitySnapshot = await measureMedicineBoxImageQuality(stored.filePath);
       const nativeRecognition = MedicineBoxRecognizer.recognize({ path: stored.filePath });
       try {
         const result = await recognizeWithTimeout(nativeRecognition);
+        const detectedLines = countMedicineBoxOcrDetectedLines(result.rawText);
+        const metrics = buildMedicineBoxRecognitionAttemptMetrics(attemptId, qualitySnapshot, detectedLines);
         const rawText = normalizeMedicineBoxOcrText(result.rawText);
         if (blankText(rawText)) {
-          return { outcome: 'failed', error: scanTextMissing() };
+          return { outcome: 'failed', error: scanTextMissing(), metrics };
         }
-        return { outcome: 'recognized', rawText };
+        return { outcome: 'recognized', rawText, metrics };
       } catch (error) {
+        const detectedLines = 0;
+        const metrics = buildMedicineBoxRecognitionAttemptMetrics(attemptId, qualitySnapshot, detectedLines);
         if (typeof error === 'object' && error !== null && 'kind' in error && 'code' in error) {
-          return { outcome: 'failed', error: error as DomainError };
+          return { outcome: 'failed', error: error as DomainError, metrics };
         }
-        return mapNativeRecognitionError(error);
+        const mapped = mapNativeRecognitionError(error);
+        if (mapped.outcome === 'failed') {
+          return { ...mapped, metrics };
+        }
+        return mapped;
       } finally {
         forgetHandle(handle);
         void drainNativeRecognition(nativeRecognition).finally(() => {

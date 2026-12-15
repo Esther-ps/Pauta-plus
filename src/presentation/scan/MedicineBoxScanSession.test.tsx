@@ -6,7 +6,8 @@ import type { CimaMedicineSummaryPage } from '../../application/cima/preview-cim
 import type { CaptureMedicineBoxImageResult } from '../../application/scan/capture-medicine-box-image.js';
 import type { MedicineBoxImageHandle } from '../../application/scan/medicine-box-handle-view.js';
 import type { MedicineBoxLabel } from '../../application/scan/medicine-box-label-view.js';
-import type { RecognizeMedicineBoxSuccess } from '../../application/scan/recognize-medicine-box.js';
+import type { RecognizeMedicineBoxResult } from '../../application/scan/recognize-medicine-box.js';
+import { MEDICINE_BOX_RECOGNITION_METRICS_FIXTURE } from '../../domain/scan/medicine-box-recognition-metrics-fixture.js';
 import type { MedicineBoxScanObservation } from '../../application/scan/record-medicine-box-scan-telemetry.js';
 import {
   SCAN_CAMERA_LABEL,
@@ -353,7 +354,7 @@ function findButtonOrNull(root: TestNode, label: string): TestElement | null {
 function mountHarness(recognitionAvailable = true) {
   const observations: MedicineBoxScanObservation[] = [];
   const captures: CaptureMedicineBoxImageResult[] = [];
-  const recognitions: Array<Result<RecognizeMedicineBoxSuccess>> = [];
+  const recognitions: RecognizeMedicineBoxResult[] = [];
   const searches: Array<Result<CimaMedicineSummaryPage>> = [];
   const container = testDocument.createElement('div');
   testDocument.body.appendChild(container);
@@ -423,8 +424,13 @@ function capturedImage(id: string): CaptureMedicineBoxImageResult {
   return { ok: true, value: { handle, previewUri: `file://${id}` } };
 }
 
-function textMissing(): Result<RecognizeMedicineBoxSuccess> {
-  return { ok: false, kind: 'VALIDATION', code: 'scan.text_missing' };
+function textMissing(): RecognizeMedicineBoxResult {
+  return {
+    ok: false,
+    kind: 'VALIDATION',
+    code: 'scan.text_missing',
+    recognitionMetrics: MEDICINE_BOX_RECOGNITION_METRICS_FIXTURE,
+  };
 }
 
 async function failRecognition(harness: ReturnType<typeof mountHarness>, id: string): Promise<void> {
@@ -462,12 +468,14 @@ describe('MedicineBoxScanSession', () => {
         recognitionAvailable: true,
         attemptIndex: 1,
         errorCode: 'scan.text_missing',
+        ...MEDICINE_BOX_RECOGNITION_METRICS_FIXTURE,
       },
       {
         event: 'attempt_failed',
         recognitionAvailable: true,
         attemptIndex: 2,
         errorCode: 'scan.text_missing',
+        ...MEDICINE_BOX_RECOGNITION_METRICS_FIXTURE,
       },
       {
         event: 'session_failed',
@@ -488,7 +496,11 @@ describe('MedicineBoxScanSession', () => {
     });
     harness.recognitions.push({
       ok: true,
-      value: { label: threeFieldLabel, ocrDurationMs: 40 },
+      value: {
+        label: threeFieldLabel,
+        ocrDurationMs: 40,
+        recognitionMetrics: MEDICINE_BOX_RECOGNITION_METRICS_FIXTURE,
+      },
     });
     await act(async () => {
       clickButton(harness.container, SCAN_CONFIRM_PREVIEW_LABEL);
@@ -507,6 +519,7 @@ describe('MedicineBoxScanSession', () => {
       expectedFieldCount: 5,
       fieldFillRate: 0.6,
       captureSource: 'camera',
+      ...MEDICINE_BOX_RECOGNITION_METRICS_FIXTURE,
     });
     expect((harness.observations[1] as { flowDurationMs?: number }).flowDurationMs).toEqual(
       expect.any(Number),
@@ -567,7 +580,11 @@ describe('MedicineBoxScanSession', () => {
     });
     harness.recognitions.push({
       ok: true,
-      value: { label: threeFieldLabel, ocrDurationMs: 12 },
+      value: {
+        label: threeFieldLabel,
+        ocrDurationMs: 12,
+        recognitionMetrics: MEDICINE_BOX_RECOGNITION_METRICS_FIXTURE,
+      },
     });
     await act(async () => {
       clickButton(harness.container, SCAN_CONFIRM_PREVIEW_LABEL);
@@ -612,7 +629,11 @@ describe('MedicineBoxScanSession', () => {
     });
     harness.recognitions.push({
       ok: true,
-      value: { label: threeFieldLabel, ocrDurationMs: 20 },
+      value: {
+        label: threeFieldLabel,
+        ocrDurationMs: 20,
+        recognitionMetrics: MEDICINE_BOX_RECOGNITION_METRICS_FIXTURE,
+      },
     });
     await act(async () => {
       clickButton(harness.container, SCAN_CONFIRM_PREVIEW_LABEL);

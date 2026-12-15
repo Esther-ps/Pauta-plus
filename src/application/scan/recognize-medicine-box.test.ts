@@ -6,6 +6,7 @@ import type {
   MedicineBoxImagePort,
 } from '../../domain/scan/medicine-box-image-port.js';
 import { createFakeConsentRepository, grantedConsent } from '../products/test-fakes.js';
+import { MEDICINE_BOX_RECOGNITION_METRICS_FIXTURE } from '../../domain/scan/medicine-box-recognition-metrics-fixture.js';
 import { recognizeMedicineBox } from './recognize-medicine-box.js';
 
 const handle: MedicineBoxImageHandle = { id: 'capture-1' };
@@ -33,7 +34,7 @@ describe('recognizeMedicineBox', () => {
     let now = 1_000;
     const port = createPort(async () => {
       now += 42;
-      return { outcome: 'recognized', rawText };
+      return { outcome: 'recognized', rawText, metrics: MEDICINE_BOX_RECOGNITION_METRICS_FIXTURE };
     });
 
     const result = await recognizeMedicineBox(
@@ -53,7 +54,7 @@ describe('recognizeMedicineBox', () => {
     let now = 5_000;
     const port = createPort(async () => {
       now -= 80;
-      return { outcome: 'recognized', rawText };
+      return { outcome: 'recognized', rawText, metrics: MEDICINE_BOX_RECOGNITION_METRICS_FIXTURE };
     });
 
     const result = await recognizeMedicineBox(
@@ -69,7 +70,11 @@ describe('recognizeMedicineBox', () => {
   });
 
   it('omits duration when recognition fails', async () => {
-    const port = createPort(async () => ({ outcome: 'failed', error: scanTextMissing() }));
+    const port = createPort(async () => ({
+      outcome: 'failed',
+      error: scanTextMissing(),
+      metrics: MEDICINE_BOX_RECOGNITION_METRICS_FIXTURE,
+    }));
 
     const result = await recognizeMedicineBox(
       {
@@ -80,7 +85,12 @@ describe('recognizeMedicineBox', () => {
       { handle },
     );
 
-    expect(result).toEqual({ ok: false, kind: 'VALIDATION', code: 'scan.text_missing' });
+    expect(result).toEqual({
+      ok: false,
+      kind: 'VALIDATION',
+      code: 'scan.text_missing',
+      recognitionMetrics: MEDICINE_BOX_RECOGNITION_METRICS_FIXTURE,
+    });
     expect(port.discardCalls).toEqual([handle]);
   });
 });

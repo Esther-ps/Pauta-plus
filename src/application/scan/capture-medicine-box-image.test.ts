@@ -3,6 +3,7 @@ import type { MedicineBoxImagePort } from '../../domain/scan/medicine-box-image-
 import { scanPermissionDenied } from '../../domain/errors/catalog.js';
 import { PRIVACY_PURPOSE_VERSION } from '../consent/privacy-purpose.js';
 import { createFakeConsentRepository, grantedConsent } from '../products/test-fakes.js';
+import { MEDICINE_BOX_RECOGNITION_METRICS_FIXTURE } from '../../domain/scan/medicine-box-recognition-metrics-fixture.js';
 import { captureMedicineBoxImage } from './capture-medicine-box-image.js';
 
 function createPort(overrides: Partial<MedicineBoxImagePort> = {}): MedicineBoxImagePort {
@@ -14,7 +15,9 @@ function createPort(overrides: Partial<MedicineBoxImagePort> = {}): MedicineBoxI
         outcome: 'captured',
         value: { handle: { id: 'h1' }, previewUri: 'file://preview' },
       })),
-    recognize: overrides.recognize ?? (async () => ({ outcome: 'recognized', rawText: 'text' })),
+    recognize:
+      overrides.recognize ??
+      (async () => ({ outcome: 'recognized', rawText: 'text', metrics: MEDICINE_BOX_RECOGNITION_METRICS_FIXTURE })),
     discard: overrides.discard ?? vi.fn(async () => undefined),
   };
 }

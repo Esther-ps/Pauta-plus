@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SCAN_TELEMETRY_PURPOSE_KEY } from '../consent/scan-telemetry-purpose.js';
 import { MEDICINE_BOX_DRAFT_FIELD_COUNT, fieldFillRate } from './count-recognized-medicine-box-fields.js';
+import { MEDICINE_BOX_RECOGNITION_METRICS_FIXTURE } from './medicine-box-recognition-metrics-fixture.js';
 import { validateMedicineBoxScanObservation } from './medicine-box-scan-telemetry.js';
 
 describe('validateMedicineBoxScanObservation', () => {
@@ -46,8 +47,30 @@ describe('validateMedicineBoxScanObservation', () => {
         expectedFieldCount: MEDICINE_BOX_DRAFT_FIELD_COUNT,
         fieldFillRate: fieldFillRate(0),
         captureSource: 'gallery',
+        ...MEDICINE_BOX_RECOGNITION_METRICS_FIXTURE,
       }),
     ).toEqual({ kind: 'VALIDATION', code: 'scan.telemetry_invalid' });
+  });
+
+  it('acepta attempt_succeeded con métricas de calidad de imagen', () => {
+    expect(
+      validateMedicineBoxScanObservation({
+        event: 'attempt_succeeded',
+        recognitionAvailable: true,
+        attemptIndex: 1,
+        ocrDurationMs: 40,
+        flowDurationMs: 120,
+        recognizedFieldCount: 2,
+        expectedFieldCount: MEDICINE_BOX_DRAFT_FIELD_COUNT,
+        fieldFillRate: fieldFillRate(2),
+        captureSource: 'camera',
+        ...MEDICINE_BOX_RECOGNITION_METRICS_FIXTURE,
+      }),
+    ).toMatchObject({
+      event: 'attempt_succeeded',
+      attemptId: MEDICINE_BOX_RECOGNITION_METRICS_FIXTURE.attemptId,
+      ocrLineCount: MEDICINE_BOX_RECOGNITION_METRICS_FIXTURE.ocrLineCount,
+    });
   });
 
   it('acepta session_failed tras intentos fallidos sin revisión', () => {

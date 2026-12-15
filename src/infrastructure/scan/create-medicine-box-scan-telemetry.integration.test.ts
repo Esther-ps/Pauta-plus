@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CaptureResult, PostHogConfig } from 'posthog-js';
 import { MEDICINE_BOX_DRAFT_FIELD_COUNT, fieldFillRate } from '../../domain/scan/count-recognized-medicine-box-fields.js';
+import { MEDICINE_BOX_RECOGNITION_METRICS_FIXTURE } from '../../domain/scan/medicine-box-recognition-metrics-fixture.js';
 import {
   createMedicineBoxScanTelemetry,
   type ScanTelemetryPostHogClient,
@@ -18,6 +19,7 @@ const succeededAttempt = {
   expectedFieldCount: MEDICINE_BOX_DRAFT_FIELD_COUNT,
   fieldFillRate: fieldFillRate(3),
   captureSource: 'camera' as const,
+  ...MEDICINE_BOX_RECOGNITION_METRICS_FIXTURE,
 };
 
 function recordingClient(): {
@@ -80,6 +82,7 @@ describe('createMedicineBoxScanTelemetry payload', () => {
           expectedFieldCount: 5,
           fieldFillRate: 0.6,
           captureSource: 'camera',
+          ...MEDICINE_BOX_RECOGNITION_METRICS_FIXTURE,
         },
       },
     ]);

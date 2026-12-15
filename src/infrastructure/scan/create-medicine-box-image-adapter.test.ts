@@ -29,6 +29,18 @@ vi.mock('../../platform/scan/medicine-box-recognizer-plugin.js', () => ({
   },
 }));
 
+vi.mock('./measure-medicine-box-image-quality.js', () => ({
+  measureMedicineBoxImageQuality: vi.fn(async () => ({
+    imageWidthPx: 640,
+    imageHeightPx: 480,
+    imageBytes: 12_000,
+    sharpnessScore: 800,
+    brightnessScore: 4200,
+    contrastScore: 2500,
+    overexposureScore: 100,
+  })),
+}));
+
 import { MEDICINE_BOX_OCR_RECOGNITION_TIMEOUT_MS } from '../../domain/scan/medicine-box-ocr-guardrails.js';
 import { createMedicineBoxImageAdapter } from './create-medicine-box-image-adapter.js';
 
@@ -58,9 +70,10 @@ describe('createMedicineBoxImageAdapter', () => {
     }
 
     const result = await adapter.recognize(captured.value.handle);
-    expect(result).toEqual({
+    expect(result).toMatchObject({
       outcome: 'failed',
       error: { kind: 'UNAVAILABLE', code: 'scan.unavailable' },
+      metrics: expect.objectContaining({ ocrLineCount: 0 }),
     });
     expect(JSON.stringify(result)).not.toContain('/secret/data');
     expect(JSON.stringify(result)).not.toContain('scan.jpg');
@@ -107,9 +120,10 @@ describe('createMedicineBoxImageAdapter', () => {
     });
 
     releaseFirst();
-    await expect(inFlight).resolves.toEqual({
+    await expect(inFlight).resolves.toMatchObject({
       outcome: 'recognized',
       rawText: 'Producto A',
+      metrics: expect.objectContaining({ ocrLineCount: expect.any(Number) }),
     });
   });
 
@@ -145,9 +159,10 @@ describe('createMedicineBoxImageAdapter', () => {
 
     const firstRecognition = adapter.recognize(firstCapture.value.handle);
     await vi.advanceTimersByTimeAsync(MEDICINE_BOX_OCR_RECOGNITION_TIMEOUT_MS + 1);
-    await expect(firstRecognition).resolves.toEqual({
+    await expect(firstRecognition).resolves.toMatchObject({
       outcome: 'failed',
       error: { kind: 'UNAVAILABLE', code: 'scan.recognition_timeout' },
+      metrics: expect.objectContaining({ ocrLineCount: 0 }),
     });
     expect(cancelActiveRecognition).toHaveBeenCalledTimes(1);
 
@@ -160,9 +175,10 @@ describe('createMedicineBoxImageAdapter', () => {
     settleFirst({ rawText: 'Producto A tardío' });
   await vi.waitFor(async () => {
       const afterDrain = await adapter.recognize(secondCapture.value.handle);
-      expect(afterDrain).toEqual({
+      expect(afterDrain).toMatchObject({
         outcome: 'recognized',
         rawText: 'Producto B',
+        metrics: expect.objectContaining({ ocrLineCount: expect.any(Number) }),
       });
     });
     vi.useRealTimers();
@@ -187,9 +203,10 @@ describe('createMedicineBoxImageAdapter', () => {
     await vi.advanceTimersByTimeAsync(MEDICINE_BOX_OCR_RECOGNITION_TIMEOUT_MS + 1);
     const result = await pending;
 
-    expect(result).toEqual({
+    expect(result).toMatchObject({
       outcome: 'failed',
       error: { kind: 'UNAVAILABLE', code: 'scan.recognition_timeout' },
+      metrics: expect.objectContaining({ ocrLineCount: 0 }),
     });
     expect(cancelActiveRecognition).toHaveBeenCalledTimes(1);
     vi.useRealTimers();
@@ -210,9 +227,10 @@ describe('createMedicineBoxImageAdapter', () => {
     }
 
     const result = await adapter.recognize(captured.value.handle);
-    expect(result).toEqual({
+    expect(result).toMatchObject({
       outcome: 'failed',
       error: { kind: 'UNAVAILABLE', code: 'scan.unavailable' },
+      metrics: expect.objectContaining({ ocrLineCount: 0 }),
     });
     expect(cancelActiveRecognition).not.toHaveBeenCalled();
   });
@@ -232,9 +250,10 @@ describe('createMedicineBoxImageAdapter', () => {
     }
 
     const result = await adapter.recognize(captured.value.handle);
-    expect(result).toEqual({
+    expect(result).toMatchObject({
       outcome: 'failed',
       error: { kind: 'VALIDATION', code: 'scan.image_too_large' },
+      metrics: expect.objectContaining({ ocrLineCount: 0 }),
     });
   });
 });
