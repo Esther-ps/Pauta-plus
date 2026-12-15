@@ -51,7 +51,6 @@ const detailStub: CimaMedicineDetail = {
   photos: [],
 };
 
-const noopAction = async () => ({ ok: true as const, value: { id: 1 } });
 
 const scanUnavailableProps = {
   recognitionAvailable: false,
@@ -163,11 +162,7 @@ describe('VademecumDetailPanel', () => {
 describe('HomeScreen vademécum', () => {
   it('muestra el acceso al vademécum en la navegación principal', () => {
     const html = renderToStaticMarkup(
-      <HomeScreen
-        onScheduleProbe={noopAction}
-        onCancelProbe={noopAction}
-        onOpenVademecum={() => undefined}
-      />,
+      <HomeScreen onOpenVademecum={() => undefined} />,
     );
 
     expect(html).toContain(OPEN_VADEMECUM_LABEL);

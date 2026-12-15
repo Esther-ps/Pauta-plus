@@ -124,6 +124,22 @@ export function scanTextMissing(): DomainError {
   return { kind: 'VALIDATION', code: `${SCAN_LABEL}.text_missing` };
 }
 
+export function scanBusy(): DomainError {
+  return { kind: 'CONFLICT', code: `${SCAN_LABEL}.busy` };
+}
+
+export function scanImageTooLarge(): DomainError {
+  return { kind: 'VALIDATION', code: `${SCAN_LABEL}.image_too_large` };
+}
+
+export function scanRecognitionTimeout(): DomainError {
+  return { kind: 'UNAVAILABLE', code: `${SCAN_LABEL}.recognition_timeout` };
+}
+
+export function scanAttemptsExceeded(): DomainError {
+  return { kind: 'VALIDATION', code: `${SCAN_LABEL}.attempts_exceeded` };
+}
+
 export function scanTelemetryInvalid(): DomainError {
   return { kind: 'VALIDATION', code: `${SCAN_LABEL}.telemetry_invalid` };
 }

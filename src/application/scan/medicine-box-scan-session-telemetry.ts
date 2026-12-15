@@ -3,6 +3,7 @@ import {
   countRecognizedMedicineBoxFields,
   fieldFillRate,
 } from '../../domain/scan/count-recognized-medicine-box-fields.js';
+import { MEDICINE_BOX_OCR_MAX_SESSION_ATTEMPTS } from '../../domain/scan/medicine-box-ocr-guardrails.js';
 import {
   MEDICINE_BOX_SCAN_ATTEMPT_ERROR_CODES,
   type MedicineBoxScanAttemptErrorCode,
@@ -13,6 +14,7 @@ export type { MedicineBoxScanAttemptErrorCode };
 
 export {
   MEDICINE_BOX_DRAFT_FIELD_COUNT,
+  MEDICINE_BOX_OCR_MAX_SESSION_ATTEMPTS,
   countRecognizedMedicineBoxFields,
   fieldFillRate,
 };

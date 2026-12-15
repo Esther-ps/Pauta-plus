@@ -2,6 +2,11 @@ import { App } from '@capacitor/app';
 import { Camera, CameraResultType, CameraSource, type Photo } from '@capacitor/camera';
 import { Capacitor } from '@capacitor/core';
 import type { MedicineBoxCaptureSource } from '../../domain/scan/medicine-box-image-port.js';
+export type MedicineBoxCameraCaptureLimits = Readonly<{
+  width: number;
+  height: number;
+  quality: number;
+}>;
 
 export type MedicineBoxCameraCapture = Readonly<{
   outcome: 'captured';
@@ -49,6 +54,7 @@ function isUserCancel(message: string): boolean {
 
 export async function captureMedicineBoxPhoto(
   source: MedicineBoxCaptureSource,
+  limits: MedicineBoxCameraCaptureLimits,
 ): Promise<MedicineBoxCameraCaptureResult> {
   if (Capacitor.getPlatform() !== 'android') {
     return { outcome: 'unavailable' };
@@ -72,7 +78,9 @@ export async function captureMedicineBoxPhoto(
     const photo = await Camera.getPhoto({
       source: toCameraSource(source),
       resultType: CameraResultType.Uri,
-      quality: 90,
+      quality: limits.quality,
+      width: limits.width,
+      height: limits.height,
     });
     return toCaptureValue(photo);
   } catch (error: unknown) {

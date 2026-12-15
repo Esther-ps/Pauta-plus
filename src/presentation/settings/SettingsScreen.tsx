@@ -2,10 +2,8 @@ import { useState } from 'react';
 import type { Result } from '../../application/result.js';
 import type { ConsentStatusView } from '../../application/consent/consent-view.js';
 import type { ReminderStatus } from '../../application/notifications/reconcile-schedule-reminders.js';
-import type { ProbeAction } from '../home/HomeScreen.js';
 import type { ScanTelemetryConsentView } from '../../application/consent/scan-telemetry-consent-view.js';
 import { ScanTelemetryToggle } from '../privacy/ScanTelemetryToggle.js';
-import { NotificationProbePanel } from './NotificationProbePanel.js';
 import {
   BACK_HOME_LABEL,
   OPEN_PRIVACY_INFO_LABEL,
@@ -32,10 +30,6 @@ export type SettingsScreenProps = {
     status: Result<ReminderStatus> | null;
     onRequest: () => Promise<void>;
   };
-  notificationProbe?: {
-    onScheduleProbe: ProbeAction;
-    onCancelProbe: ProbeAction;
-  };
   scanTelemetry: {
     granted: boolean;
     onGrant: () => Promise<Result<ScanTelemetryConsentView>>;
@@ -52,7 +46,6 @@ export function SettingsScreen({
   onConsentWithdrawn,
   onDataWiped,
   reminders,
-  notificationProbe,
   scanTelemetry,
 }: SettingsScreenProps) {
   const [requestingPermission, setRequestingPermission] = useState(false);
@@ -167,13 +160,6 @@ export function SettingsScreen({
               {WIPE_DATA_LABEL}
             </button>
           </section>
-
-          {notificationProbe ? (
-            <NotificationProbePanel
-              onScheduleProbe={notificationProbe.onScheduleProbe}
-              onCancelProbe={notificationProbe.onCancelProbe}
-            />
-          ) : null}
 
           {onBack ? (
             <button type="button" className="btn btn-ghost w-full" onClick={onBack}>

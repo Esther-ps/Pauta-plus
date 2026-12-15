@@ -96,6 +96,17 @@ describe('SettingsScreen', () => {
     }
   });
 
+  it('no muestra la herramienta de prueba de notificaciones', () => {
+    const html = renderSettings({
+      status: { ok: true, value: { availability: 'prompt' } },
+      onRequest: async () => undefined,
+    });
+
+    expect(html).not.toContain('Herramientas técnicas');
+    expect(html).not.toContain('notificación de prueba');
+    expect(html).toMatch(/Permitir notificaciones/);
+  });
+
   it('permite retirar la telemetría sin retirar el consentimiento local', () => {
     const off = renderSettings();
     expect(off).toContain(SETTINGS_SCAN_TELEMETRY_TOGGLE);
