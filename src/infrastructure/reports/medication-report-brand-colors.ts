@@ -1,5 +1,5 @@
 /**
- * Colores Harbor para informes PDF (mismos hex que `src/presentation/theme/pauta-palette.ts`).
+ * Colores de marca para informes PDF (mismos hex que `src/presentation/theme/pauta-palette.ts`).
  * Duplicado aquí para no importar capa presentation desde infrastructure.
  */
 
@@ -10,10 +10,10 @@ function hexToRgb(hex: string): [number, number, number] {
 }
 
 export const MEDICATION_REPORT_BRAND = {
-  tile: hexToRgb('#1D4C5C'),
-  deep: hexToRgb('#163A47'),
-  markAccent: hexToRgb('#8CBFD0'),
-  wordmarkAccent: hexToRgb('#5A9AAC'),
-  tableHeader: hexToRgb('#DDE5E8'),
-  ink: hexToRgb('#1A2E35'),
+  tile: hexToRgb('#0B1733'),
+  deep: hexToRgb('#070F1F'),
+  markAccent: hexToRgb('#E8A317'),
+  wordmarkAccent: hexToRgb('#E8A317'),
+  tableHeader: hexToRgb('#E8EDF5'),
+  ink: hexToRgb('#0B1733'),
 } as const;

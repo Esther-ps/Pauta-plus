@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatProductDisplay } from './format-product-display.js';
+import { extractProductPackQuantity, formatProductDisplay } from './format-product-display.js';
 
 describe('formatProductDisplay', () => {
   it('formats typical CIMA catalog name', () => {
@@ -28,5 +28,18 @@ describe('formatProductDisplay', () => {
   it('does not title-case manual names that lack catalog form keywords', () => {
     const result = formatProductDisplay('PARACETAMOL CASA', 'medication', 'sobres');
     expect(result.title).toBe('PARACETAMOL CASA');
+  });
+});
+
+describe('extractProductPackQuantity', () => {
+  it('reads count from presentation', () => {
+    expect(extractProductPackQuantity('18 comprimidos')).toEqual({ amount: '18', unitLabel: 'unidades' });
+  });
+
+  it('falls back to catalog name tail', () => {
+    expect(extractProductPackQuantity('', 'ALMAX 500 mg COMPRIMIDOS,18 comprimidos')).toEqual({
+      amount: '18',
+      unitLabel: 'unidades',
+    });
   });
 });

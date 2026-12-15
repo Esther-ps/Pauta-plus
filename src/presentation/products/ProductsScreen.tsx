@@ -33,7 +33,7 @@ import {
 } from './product-content.js';
 import { productMessageForCode } from './product-messages.js';
 import { useProductsUiStore } from './products-ui-store.js';
-import { formatProductDisplay } from './format-product-display.js';
+import { extractProductPackQuantity, formatProductDisplay } from './format-product-display.js';
 import { PanelCloseButton } from '../ui/PanelCloseButton.js';
 import { RowActionsMenu } from '../ui/RowActionsMenu.js';
 
@@ -193,47 +193,59 @@ export function ProductsScreen({
 
   function renderProductRow(item: ProductView) {
     const lines = formatProductDisplay(item.name, item.productType, item.presentation);
-  return (
-      <li key={item.id} className="pauta-row">
-        <div className="min-w-0 flex-1">
-          <p className="pauta-text-name wrap-anywhere">{lines.title}</p>
-          <p className="pauta-text-support mt-0.5 wrap-anywhere">{lines.subtitle}</p>
-          {!item.active ? (
-            <p className="pauta-text-support mt-1 text-base-content/55">{INACTIVE_STATUS_LABEL}</p>
-          ) : null}
-        </div>
-        <RowActionsMenu
-          items={[
-            {
-              id: 'edit',
-              label: EDIT_LABEL,
-              onSelect: () => openEditForm(item),
-              disabled: operationInFlight,
-            },
-            ...(item.active
-              ? [
-                  {
-                    id: 'deactivate',
-                    label: DEACTIVATE_LABEL,
-                    onSelect: () => void runMutation(() => onDeactivateProduct({ id: item.id })),
-                    disabled: operationInFlight,
+    const pack = extractProductPackQuantity(item.presentation, item.name);
+
+    return (
+      <li key={item.id}>
+        <article className="pauta-ticket">
+          <div className="pauta-ticket-main">
+            <div className="min-w-0 flex-1">
+              <p className="pauta-text-name wrap-anywhere">{lines.title}</p>
+              <p className="pauta-text-support mt-0.5 wrap-anywhere">{lines.subtitle}</p>
+              {!item.active ? (
+                <p className="pauta-text-support mt-1">{INACTIVE_STATUS_LABEL}</p>
+              ) : null}
+            </div>
+            <RowActionsMenu
+              items={[
+                {
+                  id: 'edit',
+                  label: EDIT_LABEL,
+                  onSelect: () => openEditForm(item),
+                  disabled: operationInFlight,
+                },
+                ...(item.active
+                  ? [
+                      {
+                        id: 'deactivate',
+                        label: DEACTIVATE_LABEL,
+                        onSelect: () => void runMutation(() => onDeactivateProduct({ id: item.id })),
+                        disabled: operationInFlight,
+                      },
+                    ]
+                  : []),
+                {
+                  id: 'delete',
+                  label: DELETE_LABEL,
+                  tone: 'danger' as const,
+                  onSelect: () => {
+                    if (!globalThis.confirm?.(DELETE_CONFIRM_MESSAGE)) {
+                      return;
+                    }
+                    void runMutation(() => onDeleteProduct({ id: item.id }));
                   },
-                ]
-              : []),
-            {
-              id: 'delete',
-              label: DELETE_LABEL,
-              tone: 'danger' as const,
-              onSelect: () => {
-                if (!globalThis.confirm?.(DELETE_CONFIRM_MESSAGE)) {
-                  return;
-                }
-                void runMutation(() => onDeleteProduct({ id: item.id }));
-              },
-              disabled: operationInFlight,
-            },
-          ]}
-        />
+                  disabled: operationInFlight,
+                },
+              ]}
+            />
+          </div>
+          {pack ? (
+            <div className="pauta-ticket-stub" aria-label={`${pack.amount} ${pack.unitLabel}`}>
+              <span className="pauta-ticket-amount">{pack.amount}</span>
+              <span className="pauta-ticket-unit">{pack.unitLabel}</span>
+            </div>
+          ) : null}
+        </article>
       </li>
     );
   }
@@ -344,7 +356,7 @@ export function ProductsScreen({
             {activeItems.length > 0 ? (
               <>
                 <p className="pauta-section-label">{ACTIVE_STATUS_LABEL}</p>
-                <ul>{activeItems.map((item) => renderProductRow(item))}</ul>
+                <ul className="pauta-ticket-list">{activeItems.map((item) => renderProductRow(item))}</ul>
               </>
             ) : (
               <p className="pauta-text-support py-6">No hay productos activos registrados.</p>
@@ -353,7 +365,7 @@ export function ProductsScreen({
             {inactiveItems.length > 0 ? (
               <>
                 <p className="pauta-section-label">{INACTIVE_STATUS_LABEL}</p>
-                <ul>{inactiveItems.map((item) => renderProductRow(item))}</ul>
+                <ul className="pauta-ticket-list">{inactiveItems.map((item) => renderProductRow(item))}</ul>
               </>
             ) : null}
           </div>
@@ -365,7 +377,7 @@ export function ProductsScreen({
           <div className="pauta-sticky-actions-inner">
             <button
               type="button"
-              className="pauta-btn-primary w-full"
+              className="pauta-btn-secondary w-full"
               disabled={operationInFlight}
               onClick={() => openCreateForm()}
             >
@@ -373,7 +385,7 @@ export function ProductsScreen({
             </button>
             <button
               type="button"
-              className="pauta-btn-secondary w-full"
+              className="pauta-btn-primary w-full"
               disabled={operationInFlight}
               onClick={() => setScanOpen(true)}
             >
@@ -404,7 +416,7 @@ export function ProductsScreen({
 
 function ChevronIcon() {
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden className="shrink-0 text-base-content/45">
+    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden className="shrink-0 text-base-content/40">
       <path fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" d="M9 6l6 6-6 6" />
     </svg>
   );

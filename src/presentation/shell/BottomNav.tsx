@@ -20,12 +20,14 @@ export function BottomNav({ active, onSelect }: BottomNavProps) {
               <button
                 type="button"
                 className={`btn btn-ghost btn-sm flex h-auto min-h-12 w-full flex-col gap-0.5 rounded-none px-0 pauta-text-nav ${
-                  selected ? 'text-primary font-medium' : 'text-base-content/70 font-normal'
+                  selected ? 'font-medium text-base-content' : 'font-normal text-base-content/65'
                 }`}
                 aria-current={selected ? 'page' : undefined}
                 onClick={() => onSelect(item.tab)}
               >
-                <NavGlyph tab={item.tab} active={selected} />
+                <span className="pauta-nav-glyph-wrap" data-active={selected ? 'true' : 'false'}>
+                  <NavGlyph tab={item.tab} />
+                </span>
                 <span className="max-w-full px-0.5 text-center leading-tight whitespace-normal">{item.shortLabel}</span>
               </button>
             </li>
@@ -36,11 +38,11 @@ export function BottomNav({ active, onSelect }: BottomNavProps) {
   );
 }
 
-function NavGlyph({ tab, active }: { tab: AppTab; active: boolean }) {
-  const stroke = active ? 'currentColor' : 'currentColor';
+function NavGlyph({ tab }: { tab: AppTab }) {
+  const stroke = 'currentColor';
   const common = { fill: 'none', stroke, strokeWidth: 2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
   return (
-    <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden className={active ? 'text-primary' : 'text-base-content/60'}>
+    <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden>
       {tab === 'today' ? (
         <>
           <rect x="3" y="5" width="18" height="16" rx="2" {...common} />

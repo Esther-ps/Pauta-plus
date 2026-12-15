@@ -56,10 +56,10 @@ export type PrivacyConsentScreenProps =
 export function PrivacyConsentScreen(props: PrivacyConsentScreenProps) {
   return (
     <main className="min-h-dvh bg-base-200 flex flex-col items-center justify-center p-6">
-      <div className="mb-6">
-        <PautaLogo variant="stacked" />
-      </div>
       <article className="w-full max-w-md space-y-4 rounded-[var(--radius-pauta)] bg-base-100 p-5">
+          <div className="flex justify-center pb-2">
+            <PautaLogo variant="stacked" />
+          </div>
           <h1 className="pauta-text-screen-title text-base-content">{PRIVACY_TITLE}</h1>
           <p className="pauta-text-body">{PRIVACY_INTRO}</p>
           <p className="pauta-text-body">{PRIVACY_INTAKES}</p>

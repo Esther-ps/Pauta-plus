@@ -10,6 +10,29 @@ export type ProductDisplayLines = Readonly<{
   subtitle: string;
 }>;
 
+export type ProductPackQuantity = Readonly<{
+  amount: string;
+  unitLabel: string;
+}>;
+
+const QUANTITY_PATTERN =
+  /(\d+)\s*(comprimidos?|c[aá]psulas?|sobres?|unidades?|ml|g|dosis|jeringas?)/i;
+
+/** Cantidad legible para el talón del ticket (solo presentación; no cambia datos). */
+export function extractProductPackQuantity(presentation: string, catalogName?: string): ProductPackQuantity | null {
+  for (const source of [presentation, catalogName ?? '']) {
+    const trimmed = source.trim();
+    if (!trimmed) {
+      continue;
+    }
+    const match = trimmed.match(QUANTITY_PATTERN);
+    if (match) {
+      return { amount: match[1], unitLabel: 'unidades' };
+    }
+  }
+  return null;
+}
+
 function titleCasePhrase(value: string): string {
   const titled = value
     .toLocaleLowerCase('es')

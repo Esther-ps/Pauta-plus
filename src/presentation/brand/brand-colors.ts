@@ -1,11 +1,11 @@
 import { PAUTA_PALETTE } from '../theme/pauta-palette.js';
 
-/** Colores de marca Harbor (referencia; en UI usar tokens daisyUI). */
+/** Colores de marca Azul noche (referencia; en UI usar tokens daisyUI). */
 export const PAUTA_BRAND_COLORS = {
-  tile: PAUTA_PALETTE.primary,
-  deep: PAUTA_PALETTE.deep,
-  markAccent: '#8CBFD0',
-  wordmarkAccent: '#5A9AAC',
+  tile: PAUTA_PALETTE.deep,
+  deep: PAUTA_PALETTE.background,
+  markAccent: PAUTA_PALETTE.primary,
+  wordmarkAccent: PAUTA_PALETTE.primary,
   positive: PAUTA_PALETTE.positive,
   surface: PAUTA_PALETTE.surface,
   background: PAUTA_PALETTE.background,

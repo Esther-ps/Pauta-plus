@@ -8,7 +8,7 @@ describe('tema pauta', () => {
 
   it('centraliza la paleta acordada en el tema daisyUI', () => {
     expect(themeCss).toContain(`name: 'pauta'`);
-    expect(themeCss).toContain('prefersdark: false');
+    expect(themeCss).toContain('prefersdark: true');
     expect(themeCss).toContain(PAUTA_PALETTE.primary.toLowerCase());
     expect(themeCss).toContain(PAUTA_PALETTE.secondary.toLowerCase());
     expect(themeCss).toContain(PAUTA_PALETTE.positive.toLowerCase());
@@ -19,7 +19,7 @@ describe('tema pauta', () => {
     expect(themeCss).toContain('--color-success');
   });
 
-  it('fija el tema claro en el documento', () => {
+  it('fija el tema pauta en el documento', () => {
     expect(indexHtml).toContain(`data-theme="${PAUTA_PALETTE.themeName}"`);
     expect(indexHtml).toContain('/favicon.svg');
   });

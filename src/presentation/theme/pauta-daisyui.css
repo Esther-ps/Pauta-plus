@@ -1,4 +1,4 @@
-/* Tema daisyUI «pauta»: identidad Harbor (ver docs/STYLE.md y docs/design/DECISIONS.md). */
+/* Tema daisyUI «pauta»: identidad Azul noche + tickets (issue #45). */
 
 @plugin 'daisyui' {
   themes: pauta --default;
@@ -7,30 +7,29 @@
 @plugin 'daisyui/theme' {
   name: 'pauta';
   default: true;
-  prefersdark: false;
-  color-scheme: light;
+  prefersdark: true;
+  color-scheme: dark;
 
-  --color-primary: #1d4c5c;
-  --color-primary-content: #f0f9fb;
-  --color-secondary: #163a47;
-  --color-secondary-content: #f0f9fb;
-  --color-accent: #1d4c5c;
-  --color-accent-content: #f0f9fb;
-  --color-neutral: #1a2e35;
-  --color-neutral-content: #f0f9fb;
+  --color-primary: #e8a317;
+  --color-primary-content: #1a1200;
+  --color-secondary: #0b1733;
+  --color-secondary-content: #f5f7fb;
+  --color-accent: #e8a317;
+  --color-accent-content: #1a1200;
+  --color-neutral: #0b1733;
+  --color-neutral-content: #f5f7fb;
 
   --color-base-100: #ffffff;
-  --color-base-200: #f2f5f6;
-  --color-base-300: #dde5e8;
-  --color-base-content: #1a2e35;
+  --color-base-200: #070f1f;
+  --color-base-300: #0e1a30;
+  --color-base-content: #0b1733;
 
-  /* Semánticos (alineados con daisyUI light; no sustituyen el significado de estado) */
   --color-info: #3abff8;
   --color-info-content: #042e49;
   --color-success: #15803d;
   --color-success-content: #f0fdf4;
-  --color-warning: #fbbd23;
-  --color-warning-content: #422006;
+  --color-warning: #e8a317;
+  --color-warning-content: #1a1200;
   --color-error: #dc2626;
   --color-error-content: #450a0a;
 

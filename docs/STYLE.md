@@ -6,13 +6,13 @@ Arranque del cliente y comprobaciones (`pnpm run dev`, `build`, `test`): [README
 
 ## Marca y logotipo
 
-- Nombre en minúsculas: **pauta+**; **pauta** en Harbor primary (`#1D4C5C`) y el carácter **+** en acento `#5A9AAC` (wordmark) o `#8CBFD0` (isotipo sobre tile).
-- **Isotipo:** tile redondeado con **p** y **+** (fondo `#1D4C5C`, **p** blanca, **+** acento claro). Sin calendario, pastillas ni subrayados decorativos.
+- Nombre en minúsculas: **pauta+**; **pauta** en azul noche `#0B1733` y el carácter **+** en acento `#E8A317`.
+- **Isotipo:** tile redondeado con **p** y **+** (fondo `#0B1733`, **p** blanca, **+** ámbar). Sin calendario, pastillas ni subrayados decorativos.
 - **Variantes:** `horizontal` y `compact` (wordmark), `mark` (isotipo), `stacked` (isotipo + wordmark + frase diaria, p. ej. consentimiento y splash).
 - **Frase diaria (Harbor):** «Tú decides cuándo registrar cada toma.» — constante `PAUTA_DAILY_TAGLINE` en `src/presentation/brand/brand-content.ts`; en el lockup apilado (`pauta-logo-stacked.svg`).
 - **Implementación:** SVG canónicos en `public/brand/`; tipografía **IBM Plex Sans** servida desde `public/fonts/ibm-plex-sans/` (OFL, sin Google Fonts). Colores en `src/presentation/brand/brand-colors.ts`.
 - **Favicon:** `public/favicon.svg`.
-- **Android (nativo):** icono adaptativo con fondo `#1D4C5C` y primer plano **p** + **+** (`ic_launcher_foreground.xml`). Splash: fondo `#F2F5F6`, lockup en PNG cuadrado 432×432 (`splash_composite_image.png`, `scripts/generate-android-splash-composite.ps1`) para que el sistema no recorte el animated icon. PNG de launcher en `mipmap-*` vía `scripts/generate-android-launcher-png.ps1`.
+- **Android (nativo):** icono adaptativo con fondo `#0B1733` y primer plano **p** + **+** (`ic_launcher_foreground.xml`). Splash: fondo `#070F1F`, lockup en PNG cuadrado 432×432 (`splash_composite_image.png`, `scripts/generate-android-splash-composite.ps1`). Regenerar PNGs tras cambiar la marca.
 
 No uses la lámina de presentación completa como logotipo embebido ni símbolos de terceros u organismos oficiales.
 
@@ -21,32 +21,32 @@ No uses la lámina de presentación completa como logotipo embebido ni símbolos
 | Aspecto | Decisión |
 | --- | --- |
 | Nombre del tema daisyUI | `pauta` |
-| Modo | Claro fijado (`prefersdark: false`, `color-scheme: light`) |
+| Modo | Oscuro fijado (`prefersdark: true`, `color-scheme: dark`) |
 | Activación | `data-theme="pauta"` en `index.html` |
 | Configuración CSS | `src/presentation/theme/pauta-daisyui.css` importado desde `src/index.css` |
 | Referencia de tokens | `src/presentation/theme/pauta-palette.ts` (documentación y pruebas) |
 
-El tema no sigue el modo oscuro del sistema operativo en esta entrega.
+El tema no sigue el modo claro del sistema operativo en esta entrega.
 
-## Paleta de interfaz (Harbor)
+## Paleta de interfaz (Azul noche)
 
 Decisión de producto y tokens: [docs/design/DECISIONS.md](design/DECISIONS.md).
 
 | Token de producto | Hex | Uso en daisyUI / UI |
 | --- | --- | --- |
-| Pizarra (acento) | `#1D4C5C` | `primary`, `accent`, franja `pauta-screen-header` |
-| Pizarra profunda | `#163A47` | `secondary` |
-| Éxito (estado) | `#15803D` | `success` (realizadas), sin acento de marca en botones |
-| Neutro elevado | `#DDE5E8` | `base-300` |
-| Blanco | `#FFFFFF` | `base-100` |
-| Lienzo | `#F2F5F6` | `base-200` |
-| Texto | `#1A2E35` | `base-content` |
+| Ámbar (acento) | `#E8A317` | `primary`, `accent`, Escanear, enlaces activos |
+| Azul noche | `#0B1733` | `secondary`, `neutral`, texto en tarjetas |
+| Lienzo | `#070F1F` | `base-200`, fondo de pantalla |
+| Elevación | `#0E1A30` | `base-300` |
+| Blanco | `#FFFFFF` | `base-100`, tarjetas y barra inferior |
+| Texto en tarjeta | `#0B1733` | `base-content` |
+| Texto en lienzo | `#F5F7FB` | títulos de pantalla (`pauta-screen-header`) |
 
-Componentes de UI: clases `pauta-*` en `pauta-design-tokens.css`. Botón principal: `pauta-btn-primary`. Secundario: `pauta-btn-secondary`. Fondo de página: `bg-base-200`. Agrupar con espacio antes que tarjetas con sombra.
+Componentes de UI: clases `pauta-*` en `pauta-design-tokens.css`. Listas de medicación: `pauta-ticket`. Botón principal: `pauta-btn-primary` (ámbar). Añadir manual: `pauta-btn-secondary` (blanco).
 
 ## Marca en logotipo (SVG)
 
-Wordmark, isotipo y lockup apilado en `public/brand/` usan la misma paleta Harbor que la UI.
+Wordmark, isotipo y lockup apilado en `public/brand/` usan la misma paleta Azul noche que la UI.
 
 ## Colores semánticos
 

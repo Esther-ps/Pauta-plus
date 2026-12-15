@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 248" role="img" aria-label="pauta+">
   <g transform="translate(106,0)">
-    <path fill="#1D4C5C" d="M26,26h56a10,10 0 0 1 10 10v36a10,10 0 0 1-10 10H26a10,10 0 0 1-10-10V36a10,10 0 0 1 10-10z"/>
+    <path fill="#0B1733" d="M26,26h56a10,10 0 0 1 10 10v36a10,10 0 0 1-10 10H26a10,10 0 0 1-10-10V36a10,10 0 0 1 10-10z"/>
     <text x="39" y="73" font-family="IBM Plex Sans, Segoe UI, system-ui, sans-serif" font-size="46" font-weight="700" fill="#FFFFFF">p</text>
-    <text x="63" y="49" font-family="IBM Plex Sans, Segoe UI, system-ui, sans-serif" font-size="21" font-weight="700" fill="#8CBFD0">+</text>
+    <text x="63" y="49" font-family="IBM Plex Sans, Segoe UI, system-ui, sans-serif" font-size="21" font-weight="700" fill="#E8A317">+</text>
   </g>
-  <text x="160" y="165" text-anchor="middle" font-family="IBM Plex Sans, Segoe UI, system-ui, sans-serif" font-size="36" font-weight="700" letter-spacing="-0.03em" fill="#1D4C5C">pauta<tspan fill="#5A9AAC" dx="2">+</tspan></text>
+  <text x="160" y="165" text-anchor="middle" font-family="IBM Plex Sans, Segoe UI, system-ui, sans-serif" font-size="36" font-weight="700" letter-spacing="-0.03em" fill="#0B1733">pauta<tspan fill="#E8A317" dx="2">+</tspan></text>
   <text x="160" y="208" text-anchor="middle" font-family="IBM Plex Sans, Segoe UI, system-ui, sans-serif" font-size="15" font-weight="400" fill="#1A2E35" fill-opacity="0.72">Tú decides cuándo registrar cada toma.</text>
 </svg>
