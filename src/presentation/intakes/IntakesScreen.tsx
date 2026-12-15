@@ -63,7 +63,12 @@ function statusLabel(item: Intake, now: Date): string {
 function formatHeadingDate(isoDay: string): string {
   const date = new Date(`${isoDay}T12:00:00`);
   if (Number.isNaN(date.getTime())) return isoDay;
-  return new Intl.DateTimeFormat('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }).format(date);
+  return new Intl.DateTimeFormat('es-ES', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).format(date);
 }
 export function intakePanelErrorMessage(code: string): string {
   if (code === 'consent.required') return 'El consentimiento de privacidad no está activo. Consulta Privacidad antes de usar el panel.';
@@ -523,19 +528,19 @@ export function IntakesScreen({
         <h1 className="pauta-text-screen-title">{pageTitle}</h1>
         <p className="pauta-text-support">{pageSubtitle}</p>
         {showToday ? (
-          <p className="pauta-text-header-meta capitalize font-medium">{formatHeadingDate(day)}</p>
+          <p className="pauta-text-canvas-date capitalize">{formatHeadingDate(day)}</p>
         ) : null}
     </header>
     {showToday ? (
     <section className="space-y-3" aria-labelledby="daily-title">
-      <h2 id="daily-title">Tomas del día</h2>
-      <div className="pauta-panel pauta-stack-4">
-        <label className="pauta-field">
-          <span className="pauta-field-label">Fecha</span>
+      <div className="flex items-end justify-between gap-3">
+        <h2 id="daily-title">Tomas del día</h2>
+        <label className="flex min-w-0 flex-col gap-1">
+          <span className="pauta-text-canvas text-sm">Fecha</span>
           <input
             aria-label="Fecha del panel"
             type="date"
-            className="pauta-input"
+            className="pauta-input min-h-12 w-full min-w-[10.5rem]"
             value={day}
             onChange={(event) => {
               const date = event.target.value;
@@ -544,6 +549,8 @@ export function IntakesScreen({
             }}
           />
         </label>
+      </div>
+      <div className="pauta-panel pauta-stack-4">
         {reminder ? <p className="pauta-text-support" role="status">{reminder.notice}</p> : null}
         {visibleDaily.length ? (
           <>

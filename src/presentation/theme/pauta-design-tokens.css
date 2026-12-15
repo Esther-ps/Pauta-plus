@@ -37,6 +37,13 @@
     opacity: 1;
   }
 
+  .pauta-text-canvas-date {
+    font-size: 2.5rem;
+    line-height: 1.1;
+    font-weight: 500;
+    color: #f5f7fb;
+  }
+
   .pauta-page {
     @apply mx-auto w-full max-w-md px-5 pb-24 pt-4;
   }
