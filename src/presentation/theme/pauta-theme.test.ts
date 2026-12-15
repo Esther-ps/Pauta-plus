@@ -4,6 +4,7 @@ import { PAUTA_PALETTE } from './pauta-palette.js';
 
 describe('tema pauta', () => {
   const themeCss = readFileSync('src/presentation/theme/pauta-daisyui.css', 'utf8');
+  const tokensCss = readFileSync('src/presentation/theme/pauta-design-tokens.css', 'utf8');
   const indexHtml = readFileSync('index.html', 'utf8');
 
   it('centraliza la paleta acordada en el tema daisyUI', () => {
@@ -22,5 +23,11 @@ describe('tema pauta', () => {
   it('fija el tema pauta en el documento', () => {
     expect(indexHtml).toContain(`data-theme="${PAUTA_PALETTE.themeName}"`);
     expect(indexHtml).toContain('/favicon.svg');
+  });
+
+  it('alinea desplegables nativos de fecha y hora con campos blancos y acento ámbar', () => {
+    expect(tokensCss).toContain('color-scheme: light');
+    expect(tokensCss).toContain('accent-color: var(--color-primary)');
+    expect(tokensCss).toContain("type='datetime-local'");
   });
 });

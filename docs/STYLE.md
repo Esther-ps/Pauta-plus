@@ -44,6 +44,8 @@ Decisión de producto y tokens: [docs/design/DECISIONS.md](design/DECISIONS.md).
 
 Componentes de UI: clases `pauta-*` en `pauta-design-tokens.css`. Listas: `pauta-ticket` (talón solo con cantidad de envase segura). Botón principal: `pauta-btn-primary` (ámbar). Secundario en lienzo: `pauta-btn-secondary` (blanco). Vademécum: primario único = Buscar.
 
+Campos `date`, `time` y `datetime-local` usan `pauta-input` / `pauta-select` sobre tarjeta blanca: `color-scheme: light` y `accent-color` primario para que calendarios y ruedas nativos no hereden el lienzo oscuro ni colores de iteraciones anteriores.
+
 ## Contraste (AA)
 
 - Lienzo `#070F1F`: títulos `#F5F7FB`; apoyos `#A8B3C7` (≥ 4,5:1).

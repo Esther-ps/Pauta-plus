@@ -207,6 +207,13 @@
     @apply text-base-content/80;
   }
 
+  .pauta-input,
+  .pauta-select,
+  .pauta-textarea {
+    color-scheme: light;
+    accent-color: var(--color-primary);
+  }
+
   .pauta-input {
     @apply min-h-[3.25rem] w-full rounded-[var(--radius-pauta)] border border-base-content/15 bg-base-100 px-3 py-2 text-base text-base-content;
   }
@@ -217,6 +224,13 @@
 
   .pauta-textarea {
     @apply min-h-24 w-full rounded-[var(--radius-pauta)] border border-base-content/15 bg-base-100 px-3 py-2 text-base text-base-content;
+  }
+
+  .pauta-input[type='date']::-webkit-calendar-picker-indicator,
+  .pauta-input[type='time']::-webkit-calendar-picker-indicator,
+  .pauta-input[type='datetime-local']::-webkit-calendar-picker-indicator {
+    opacity: 0.85;
+    filter: none;
   }
 
   .pauta-row {
