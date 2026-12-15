@@ -27,6 +27,6 @@ export const SETTINGS_SCAN_TELEMETRY_TOGGLE = 'Compartir estadísticas del escan
 export const SETTINGS_SCAN_EVALUATION_IMAGE_TITLE = 'Fotos para revisar el escaneo';
 
 export const SETTINGS_SCAN_EVALUATION_IMAGE_HELP =
-  'Solo aparece en versiones de prueba internas. Necesitas tener activadas las estadísticas del escaneo. Si lo activas, Android envía a PostHog (Unión Europea) una fotografía del intento para revisar visualmente cómo ha ido el reconocimiento, sin el texto leído. Usa únicamente fotos de prueba que no contengan datos personales ni información que te identifique.';
+  'Necesitas tener activadas las estadísticas del escaneo. Si lo activas, Android envía a PostHog (Unión Europea) una fotografía del intento para revisar visualmente cómo ha ido el reconocimiento, sin el texto leído. Usa únicamente fotos de prueba que no contengan datos personales ni información que te identifique.';
 
 export const SETTINGS_SCAN_EVALUATION_IMAGE_TOGGLE = 'Enviar fotos de prueba del escaneo';
