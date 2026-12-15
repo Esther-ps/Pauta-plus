@@ -13,6 +13,7 @@ Fecha: 2026-12-14.
 | Código y artefactos de build | Repositorio y CI | Integridad del producto |
 | Consultas CIMA-AEMPS | Red HTTPS | Términos de búsqueda e IP visibles para el operador del servicio |
 | Observaciones técnicas del escaneo | Red HTTPS hacia PostHog, si hay consentimiento y proyecto configurado | Payload acotado; un fallo de filtrado podría ampliar el dato que sale del dispositivo |
+| JPEG de evaluación del intento (`scan_evaluation_image`) | PostHog EU, cola `/batch/` separada | Puede mostrar el envase; requiere doble consentimiento y build habilitado |
 
 Fuente: docs/CONSTITUTION.md; docs/ARCHITECTURE.md; README.md
 
@@ -24,7 +25,7 @@ Fuente: docs/CONSTITUTION.md; docs/ARCHITECTURE.md; README.md
 | Atacante con acceso físico al móvil | SO / almacenamiento | Lectura o extracción de datos |
 | Proveedor CIMA-AEMPS | Tráfico HTTP de búsqueda | Operación del servicio público |
 | Google (ML Kit) | Posible telemetría documentada en términos | Operación del SDK |
-| PostHog (región EU) | Eventos del escaneo cuando el consentimiento y las variables lo permiten | Operación del proyecto de métricas |
+| PostHog (región EU) | Métricas y, opcionalmente, imágenes de evaluación del escaneo | Observabilidad del flujo OCR/ML Kit en el producto |
 
 Fuente: docs/CONSTITUTION.md; docs/THIRD_PARTY.md
 
@@ -43,6 +44,7 @@ Fuente: docs/CONSTITUTION.md; docs/THIRD_PARTY.md
 | T-OCR-03 | Imagen de baja calidad (borrosa, reflejos) | OCR | Aviso en UI (`SCAN_INTRO_LIMITATIONS`); `scanTextMissing` si no hay líneas; repetir foto. Métricas técnicas locales (nitidez, luminosidad, contraste, sobreexposición) opcionales en PostHog con consentimiento `scan-telemetry-v2` para correlacionar con fallos; estado `unavailable` si la medición falla; **sin bloqueo** automático por umbral hasta validación. |
 | T-OCR-04 | Identificación errónea del producto (código nacional o presentación) | Alta en catálogo | Código nacional y presentación solo si hay candidato único; elección manual en CIMA o «Registrar manualmente». **Hueco:** código nacional ambiguo o ausente no impide continuar con otros campos incorrectos. |
 | T-07 | Inclusión de datos de salud o de texto OCR en la telemetría del escaneo | Observaciones hacia PostHog | Consentimiento `scan-telemetry-v2` desactivado por defecto e independiente de `privacy-v2`; validación de dominio y `before_send` con lista cerrada de propiedades; sin texto OCR, nombres ni pautas. Langfuse no recibe el OCR. **Hueco:** las copias ya recibidas en PostHog sobreviven al borrado local; el acuerdo de encargado queda pendiente antes de usuarios reales. |
+| T-08 | Fuga de imagen identificable del envase en evaluación visual | JPEG hacia PostHog | Consentimiento `scan-evaluation-image-v1` separado; exige además `scan-telemetry-v2` y `VITE_SCAN_EVALUATION_IMAGES`; re-encodado y topes en dominio (`EVALUATION_IMAGE_*`); UI advierte fotos de prueba sin datos personales; retirada vacía cola en memoria. **Hueco:** la persona puede activar el envío con una foto real; eventos ya recibidos no se borran al retirar consentimiento; supresión en PostHog depende del operador del proyecto. |
 
 Fuente: docs/CONSTITUTION.md (7.5); docs/THIRD_PARTY.md; `src/domain/scan/build-medicine-box-label.ts`; `src/presentation/scan/scan-content.ts`; `src/presentation/scan/MedicineBoxScanSession.tsx`
 

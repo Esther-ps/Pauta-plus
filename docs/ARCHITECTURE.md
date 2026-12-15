@@ -8,7 +8,7 @@ Estas rutas son la referencia válida para ubicar archivos. El stack del cliente
 
 | Estado | Ámbito |
 | --- | --- |
-| **Implementado** | Desarrollo **funcional** del MVP acordado y **acabado visual** (tema `pauta`, barra inferior Hoy / Medicación / Vademécum / Historial / Ajustes); capas bajo `src/`; SQLite/SQL.js; CIMA REST; ML Kit en Android; recordatorios con aplazamiento; consentimiento `privacy-v2`; OCR con revisión humana; **informe PDF** local; telemetría técnica opcional del escaneo (PostHog, consentimiento `scan-telemetry-v2`). |
+| **Implementado** | Desarrollo **funcional** del MVP acordado y **acabado visual** (tema `pauta`, barra inferior Hoy / Medicación / Vademécum / Historial / Ajustes); capas bajo `src/`; SQLite/SQL.js; CIMA REST; ML Kit en Android; recordatorios con aplazamiento; consentimiento `privacy-v2`; OCR con revisión humana; **informe PDF** local; observabilidad opcional del escaneo en PostHog (métricas `scan-telemetry-v2`; imágenes de evaluación `scan-evaluation-image-v1` si el build lo habilita). |
 | **Pendiente** | Validación sistemática en **dispositivo Android físico** (recordatorios en background, OCR, modo avión, etc.). |
 | **Fuera de alcance** | Cliente **iOS** en esta entrega; backend/sincronización; diario de síntomas. |
 
@@ -146,6 +146,18 @@ En Android, con reconocimiento disponible, la sesión puede registrar observacio
 - **Composición:** `src/app-bootstrap.ts` crea el adaptador con el entorno Vite y la lectura del consentimiento.
 
 La lista cerrada de propiedades, «Discard client IP data» en el proyecto PostHog y los límites de borrado están en [CONSTITUTION.md](CONSTITUTION.md) y [THIRD_PARTY.md](THIRD_PARTY.md). Langfuse no recibe estas observaciones.
+
+### Imágenes de evaluación del escaneo (PostHog)
+
+Canal **opcional** y distinto de las métricas anteriores: evento `scan_evaluation_image` hacia el endpoint `/batch/` de PostHog (no pasa por la cola de `posthog-js` ni por `before_send` de métricas; el SDK bloquea ese nombre de evento en `before_send`).
+
+- **Condiciones:** Android; `VITE_SCAN_EVALUATION_IMAGES` en el build; consentimientos `scan-telemetry-v2` y `scan-evaluation-image-v1`; proyecto EU con clave y host.
+- **Dominio** (`medicine-box-scan-evaluation-image.ts`): payload con `attemptId`, esquema versionado, data URL JPEG acotado, bytes codificados, `outcome`, `errorCode` y `captureSource` opcional; límites de lado, calidad, tiempo de preparación y tamaño del data URL (`EVALUATION_IMAGE_*`).
+- **Aplicación** (`enqueue-medicine-box-scan-evaluation-image.ts`, casos de uso de consentimiento): encola solo si los consentimientos y el build lo permiten.
+- **Infraestructura** (`create-medicine-box-scan-telemetry.ts`, adaptador de evaluación): cola en memoria separada; `optOut` de telemetría vacía métricas e imágenes; retirar solo `scan-evaluation-image-v1` vacía la cola de imágenes sin desactivar métricas; reintento tras pérdida de red solo si ambos consentimientos siguen activos.
+- **Presentación:** mismos interruptores en Privacidad y Ajustes (etiquetas en `privacy-content.ts` y `settings-content.ts`).
+
+Fuente de propiedades, conservación en PostHog y riesgos: [THIRD_PARTY.md](THIRD_PARTY.md).
 
 ## Exportación de informe PDF
 

@@ -16,7 +16,7 @@ Herramienta de **organización personal e información documental**: no diagnost
 
 | | |
 | --- | --- |
-| **Incluye** | Catálogo, pautas, panel diario, historial, resumen, PDF local del historial, consentimiento y borrado, vademécum CIMA-AEMPS, recordatorios Android con aplazamiento, OCR de envase (ML Kit) en Android, métricas técnicas opcionales de ese escaneo (PostHog en la UE, consentimiento aparte). |
+| **Incluye** | Catálogo, pautas, panel diario, historial, resumen, PDF local del historial, consentimiento y borrado, vademécum CIMA-AEMPS, recordatorios Android con aplazamiento, OCR de envase (ML Kit) en Android, observabilidad opcional del escaneo en PostHog (UE): métricas técnicas y, en builds habilitados, evaluación visual del intento con doble consentimiento. |
 | **Pendiente** | Validación sistemática en dispositivo Android físico. |
 | **Fuera de alcance** | Cliente iOS en esta entrega; backend, nube, auth; diario de síntomas; escritorio. |
 
@@ -55,7 +55,7 @@ copy .env.example .env
 
 `FORGE_TOKEN` en `.env` si usas delivery-workflow. No subas `.env`.
 
-`VITE_POSTHOG_KEY` y `VITE_POSTHOG_HOST` van comentadas en `.env.example`. Sirven para las métricas técnicas del escaneo en Android: consentimiento aparte y host de la región EU (por ejemplo `https://eu.i.posthog.com`). Si quedan vacías, la app no envía esas métricas y el escaneo sigue igual. En desarrollo y pruebas usa datos ficticios.
+`VITE_POSTHOG_KEY` y `VITE_POSTHOG_HOST` van comentadas en `.env.example`. Sirven para la observabilidad del escaneo en Android (métricas técnicas; consentimiento aparte; host EU, por ejemplo `https://eu.i.posthog.com`). `VITE_SCAN_EVALUATION_IMAGES` habilita en el build el envío opcional de fotografías de prueba del intento (`scan_evaluation_image`), con un tercer consentimiento y con las métricas ya activas. Si faltan clave o host, no hay envío a PostHog y el escaneo sigue igual.
 
 ### 3. Navegador
 
