@@ -84,6 +84,14 @@ cd android
 
 Más comandos (`test`, `audit`, comprobación completa): [docs/COMMANDS.md](docs/COMMANDS.md).
 
+## Android: disponibilidad e instalación con APK
+
+El cliente **completo** (SQLite, recordatorios, OCR con ML Kit) está pensado para **Android**. El navegador sirve para desarrollo y pruebas funcionales sin reconocimiento de envase.
+
+Para obtener un **APK debug** en tu máquina, sigue el flujo documentado en [docs/COMMANDS.md](docs/COMMANDS.md#build-android-desde-consola): `pnpm run build`, `pnpm run cap:sync`, Gradle `assembleDebug` y salida en `android/app/build/outputs/apk/debug/app-debug.apk`. El binario **no** se versiona en git.
+
+Instala el APK en un dispositivo o emulador copiando el fichero o con `adb install` (detalle en [docs/COMMANDS.md](docs/COMMANDS.md#build-android-desde-consola) y uso en [docs/USAGE.md](docs/USAGE.md#plataformas)). No hay enlace de descarga publicado en este repositorio.
+
 ## Cuando algo falla
 
 | Síntoma | Qué hacer |

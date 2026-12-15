@@ -46,12 +46,21 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/generate-android-spl
 
 ## Build Android desde consola
 
-Con JDK y SDK configurados:
+Con JDK del Android Studio (`JAVA_HOME` apuntando al JBR) y SDK configurados, **desde la raíz del repositorio**:
 
 ```powershell
+pnpm install --frozen-lockfile
+pnpm run build
+pnpm run cap:sync
 cd android
 .\gradlew.bat assembleDebug
 ```
+
+**Salida:** `android/app/build/outputs/apk/debug/app-debug.apk`. No commitees artefactos bajo `android/app/build/`.
+
+**Instalación (APK debug):** copia el fichero al dispositivo y ábrelo con permiso de orígenes desconocidos, o `adb install -r android/app/build/outputs/apk/debug/app-debug.apk` con depuración USB activa.
+
+Atajo previo al Gradle: `pnpm run android:prepare` equivale a `build` + `cap:sync`.
 
 ## Comprobación local completa
 
