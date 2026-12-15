@@ -15,6 +15,7 @@ import type { CaptureMedicineBoxImageResult } from '../../application/scan/captu
 import type { RecognizeMedicineBoxSuccess } from '../../application/scan/recognize-medicine-box.js';
 import {
   MEDICINE_BOX_DRAFT_FIELD_COUNT,
+  MEDICINE_BOX_OCR_MAX_SESSION_ATTEMPTS,
   buildMedicineBoxScanSessionOutcome,
   countRecognizedMedicineBoxFields,
   fieldFillRate,
@@ -264,7 +265,15 @@ export function MedicineBoxScanSession({
     onClose();
   }
 
+  function sessionAttemptsExceeded(): boolean {
+    return statsRef.current.attemptCount >= MEDICINE_BOX_OCR_MAX_SESSION_ATTEMPTS;
+  }
+
   async function capture(source: MedicineBoxCaptureSource): Promise<void> {
+    if (sessionAttemptsExceeded()) {
+      setErrorCode('scan.attempts_exceeded');
+      return;
+    }
     setBusy(true);
     busyRef.current = true;
     setErrorCode(null);
@@ -312,6 +321,10 @@ export function MedicineBoxScanSession({
 
   async function confirmPreview(): Promise<void> {
     if (!activeHandle) {
+      return;
+    }
+    if (sessionAttemptsExceeded()) {
+      setErrorCode('scan.attempts_exceeded');
       return;
     }
     setBusy(true);

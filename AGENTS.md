@@ -14,9 +14,8 @@ Normas del proyecto, stack aprobado, límites sanitarios y datos personales: [do
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): mapa de capas, rutas bajo `src/` y decisiones técnicas estables.
 - [docs/STYLE.md](docs/STYLE.md): tema daisyUI, paleta e identidad visual.
 - [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md): metodología SDD, delivery-workflow, simple mode y requisitos del entorno.
-- [docs/validation-bootcamp.md](docs/validation-bootcamp.md): evidencia y procedimientos de entrega bootcamp.
 - [docs/ai-act.md](docs/ai-act.md): clasificación orientativa según AI Act.
-- [docs/dpia.md](docs/dpia.md): DPIA orientativa (bootcamp).
+- [docs/dpia.md](docs/dpia.md): DPIA orientativa.
 - [docs/security.md](docs/security.md): amenazas y mitigaciones.
 - [docs/system-card.md](docs/system-card.md): ficha de sistema y despliegue.
 

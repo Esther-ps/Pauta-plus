@@ -1,5 +1,3 @@
-import { cancelProbeNotification } from './application/notifications/cancel-probe-notification.js';
-import { scheduleProbeNotification } from './application/notifications/schedule-probe-notification.js';
 import { findScheduleReminderDetail } from './application/notifications/find-schedule-reminder-detail.js';
 import { postponeReminderOccurrence } from './application/notifications/postpone-reminder-occurrence.js';
 import {
@@ -355,8 +353,6 @@ export function createAppRootProps(persistence: AppPersistence): AppRootProps {
     onListenForReminderOpen: notifications.listenForReminderOpen,
     onFindReminderDetail: (scheduleId) =>
       runLocalWork(() => findScheduleReminderDetail(reminderDeps, scheduleId)),
-    onScheduleProbe: () => scheduleProbeNotification({ notifications, clock }),
-    onCancelProbe: () => cancelProbeNotification({ notifications }),
     medicineBoxRecognitionAvailable: medicineBoxImage.recognitionAvailable(),
     onCaptureMedicineBoxImage: (source) => captureMedicineBoxImage(medicineBoxScanDeps, { source }),
     onRecognizeMedicineBox: (handle) =>

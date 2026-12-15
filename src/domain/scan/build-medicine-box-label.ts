@@ -1,6 +1,7 @@
 import type { DomainError } from '../errors/domain-error.js';
 import { scanTextMissing } from '../errors/catalog.js';
 import type { MedicineBoxLabel } from './medicine-box-label.js';
+import { normalizeMedicineBoxOcrText } from './medicine-box-ocr-guardrails.js';
 
 const NATIONAL_CODE_PATTERN = /(?<!\d)\d{6}(?!\d)/g;
 const CONCENTRATION_PATTERN = /\d+(?:[.,]\d+)?\s*(?:mg|mcg|µg|ui|ml|g)\b/gi;
@@ -117,7 +118,7 @@ function uniqueCommercialName(
 }
 
 export function buildMedicineBoxLabel(rawText: string): MedicineBoxLabel | DomainError {
-  const lines = splitLines(rawText);
+  const lines = splitLines(normalizeMedicineBoxOcrText(rawText));
   if (lines.length === 0) {
     return scanTextMissing();
   }

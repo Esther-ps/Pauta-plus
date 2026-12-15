@@ -46,7 +46,25 @@ Fuente: docs/CONSTITUTION.md; docs/THIRD_PARTY.md
 
 Fuente: docs/CONSTITUTION.md (7.5); docs/THIRD_PARTY.md; `src/domain/scan/build-medicine-box-label.ts`; `src/presentation/scan/scan-content.ts`; `src/presentation/scan/MedicineBoxScanSession.tsx`
 
-> **Hueco:** cifrado SQLCipher o bloqueo biométrico de app si el bootcamp o el despliegue lo exigen.
+## Guardrails OCR (ML Kit on-device)
+
+Constantes en `src/domain/scan/medicine-box-ocr-guardrails.ts`; aplicación en dominio (`normalizeMedicineBoxOcrText`, `buildMedicineBoxLabel`), adaptador web (`create-medicine-box-image-adapter.ts`), cámara Capacitor y plugin Android `MedicineBoxRecognizerPlugin`.
+
+| Control | Límite / comportamiento | Motivo |
+| --- | --- | --- |
+| Texto OCR | Máx. 32 768 caracteres, 400 líneas, 512 caracteres por línea; sin caracteres de control salvo salto de línea | Evitar consumo de memoria y entradas anómalas; el texto no se ejecuta como instrucciones (no hay LLM) |
+| Reconocimientos simultáneos | Uno en vuelo por adaptador y por plugin nativo (`scan.busy`) | Evitar saturar ML Kit |
+| Tiempo de OCR | 45 s (`scan.recognition_timeout`); al vencer, el cliente JS llama a `cancelActiveRecognition` (marca cancelación; el mutex nativo se libera solo cuando ML Kit termina) y el adaptador espera el cierre del reconocimiento en curso antes de admitir otro | Evitar bloqueos indefinidos y solapamiento de reconocimientos |
+| Intentos por sesión | 30 (`scan.attempts_exceeded`) en `MedicineBoxScanSession` | Limitar reintentos en un mismo flujo |
+| Captura | Calidad 85, lado largo máx. 1920 px vía `@capacitor/camera` | Reducir tamaño antes del pipeline |
+| Fichero imagen (Android) | Máx. 12 MiB y 4096 px por lado (`scan.image_too_large`) | Rechazar entradas desproporcionadas antes de ML Kit |
+| Supervisión humana | Pantalla de revisión editable; heurísticas conservadoras en `buildMedicineBoxLabel` | Mitigar errores de OCR (T-OCR-01–04) |
+
+Los textos con apariencia de «instrucciones» (p. ej. prompt injection) se tratan como texto plano del envase; no hay modelo generativo que las interprete (T-01).
+
+Pruebas automatizadas: `medicine-box-ocr-guardrails.test.ts`, `create-medicine-box-image-adapter.test.ts` (concurrencia), tests existentes de `build-medicine-box-label` y telemetría de escaneo.
+
+> **Hueco:** cifrado SQLCipher o bloqueo biométrico de app si un despliegue con usuarios reales lo exige.
 
 ## Riesgo residual
 

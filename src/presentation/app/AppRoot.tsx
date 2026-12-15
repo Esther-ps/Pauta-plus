@@ -21,7 +21,6 @@ import type { OpenedScheduleReminder } from '../../domain/notifications/notifica
 import type { IntakeSummary, SummaryPeriod } from '../../domain/intakes/intake-summary.js';
 import type { MedicationReport } from '../../domain/intakes/medication-report.js';
 import type { IntakeHistoryQuery } from '../../application/intakes/find-intake-history.js';
-import type { ProbeAction } from '../home/HomeScreen.js';
 import { useAppScreenStore } from '../navigation/app-screen-store.js';
 import { AppShell } from '../shell/AppShell.js';
 import { AppHeader } from '../shell/AppHeader.js';
@@ -76,8 +75,6 @@ export type AppRootProps = ScheduleActions & {
   onWatchReminderStatus: (listener: (status: Result<ReminderStatus>) => void) => () => void;
   onListenForReminderOpen: (listener: (reminder: OpenedScheduleReminder) => void) => Promise<() => Promise<void>>;
   onFindReminderDetail: (scheduleId: string) => Promise<Result<ScheduleReminderDetail>>;
-  onScheduleProbe: ProbeAction;
-  onCancelProbe: ProbeAction;
   medicineBoxRecognitionAvailable: boolean;
   onCaptureMedicineBoxImage: (
     source: MedicineBoxCaptureSource,
@@ -377,10 +374,6 @@ export function AppRoot(props: AppRootProps) {
             onDataWiped={finishLocalWipe}
             scanTelemetry={scanTelemetry}
             reminders={{ status: reminderStatus, onRequest: props.onRequestReminderPermission }}
-            notificationProbe={{
-              onScheduleProbe: props.onScheduleProbe,
-              onCancelProbe: props.onCancelProbe,
-            }}
           />,
         )
       : withReminderStatus(
