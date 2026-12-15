@@ -34,10 +34,15 @@ import { findSchedules } from './application/schedules/find-schedules.js';
 import { pauseSchedule } from './application/schedules/pause-schedule.js';
 import { registerSchedule } from './application/schedules/register-schedule.js';
 import { resumeSchedule } from './application/schedules/resume-schedule.js';
+import { findScanEvaluationImageConsent } from './application/consent/find-scan-evaluation-image-consent.js';
 import { findScanTelemetryConsent } from './application/consent/find-scan-telemetry-consent.js';
+import { grantScanEvaluationImageConsent } from './application/consent/grant-scan-evaluation-image-consent.js';
 import { grantScanTelemetryConsent } from './application/consent/grant-scan-telemetry-consent.js';
+import { withdrawScanEvaluationImageConsent } from './application/consent/withdraw-scan-evaluation-image-consent.js';
 import { withdrawScanTelemetryConsent } from './application/consent/withdraw-scan-telemetry-consent.js';
+import { scanEvaluationImagesEnabledFromVite } from './application/scan/scan-evaluation-image-env.js';
 import { recordMedicineBoxScanTelemetry } from './application/scan/record-medicine-box-scan-telemetry.js';
+import { submitMedicineBoxEvaluationImageFromCapture } from './application/scan/submit-medicine-box-evaluation-image-from-capture.js';
 import type { ConsentRepository } from './domain/consent/consent-repository.js';
 import type { OptionalConsentRepository } from './domain/consent/optional-consent-repository.js';
 import type { LocalDataWiper } from './domain/local-data/local-data-wiper.js';
@@ -67,9 +72,10 @@ import { discardMedicineBoxImage } from './application/scan/discard-medicine-box
 import { findCimaMedicinesForLabel } from './application/scan/find-cima-medicines-for-label.js';
 import { recognizeMedicineBox } from './application/scan/recognize-medicine-box.js';
 import {
-  createMedicineBoxScanTelemetry,
+  createMedicineBoxScanPostHogAdapters,
   type ScanTelemetryEnv,
 } from './infrastructure/scan/create-medicine-box-scan-telemetry.js';
+import { prepareMedicineBoxEvaluationImage } from './infrastructure/scan/prepare-medicine-box-evaluation-image.js';
 import {
   adoptMedicineBoxRestoredCapture,
   createMedicineBoxImageAdapter,
@@ -90,7 +96,7 @@ import { openCapacitorSqlite } from './platform/sqlite/capacitor-sqlite-database
 import { openIndexedDbSqlite } from './platform/sqlite/indexeddb-sqlite-database.js';
 import { technicalUnexpected } from './application/result.js';
 
-const medicineBoxImage: MedicineBoxImagePort = createMedicineBoxImageAdapter();
+let medicineBoxImage: MedicineBoxImagePort = createMedicineBoxImageAdapter();
 listenForMedicineBoxCameraRestore();
 
 export function getMedicineBoxImagePort(): MedicineBoxImagePort {
@@ -185,17 +191,48 @@ export function createAppRootProps(persistence: AppPersistence): AppRootProps {
   const productDeps = { products: persistence.products };
   const cima = getCimaMedicinesClient();
   const cimaDeps = { cima };
+  const scanEvaluationImagesEnabled = scanEvaluationImagesEnabledFromVite();
+  const isScanTelemetryConsentGranted = async () => {
+    const status = await findScanTelemetryConsent({ consent: persistence.optionalConsent });
+    return status.ok && status.value.granted;
+  };
+  const isScanEvaluationImageConsentGranted = async () => {
+    const status = await findScanEvaluationImageConsent({ consent: persistence.optionalConsent });
+    return status.ok && status.value.granted;
+  };
+
+  const medicineBoxScanPostHog = createMedicineBoxScanPostHogAdapters({
+    env: scanTelemetryEnvFromVite(),
+    isScanTelemetryConsentGranted,
+    isScanEvaluationImageConsentGranted,
+    scanEvaluationImagesEnabled,
+  });
+  const medicineBoxScanTelemetry = medicineBoxScanPostHog.telemetry;
+
+  const evaluationImageSubmitDeps = {
+    evaluationImage: medicineBoxScanPostHog.evaluationImage,
+    scanEvaluationImagesEnabled,
+    isScanTelemetryConsentGranted,
+    isScanEvaluationImageConsentGranted,
+    prepareEvaluationImage: prepareMedicineBoxEvaluationImage,
+  };
+
+  medicineBoxImage = createMedicineBoxImageAdapter({
+    onRecognitionEvaluationNotice: async (notice) => {
+      void submitMedicineBoxEvaluationImageFromCapture(evaluationImageSubmitDeps, {
+        filePath: notice.filePath,
+        metrics: notice.metrics,
+        outcome: notice.outcome,
+        errorCode: notice.errorCode,
+        captureSource: notice.captureSource,
+      });
+    },
+  });
+
   const medicineBoxScanDeps = {
     medicineBoxImage,
     consent: persistence.consent,
   };
-  const medicineBoxScanTelemetry = createMedicineBoxScanTelemetry({
-    env: scanTelemetryEnvFromVite(),
-    isScanTelemetryConsentGranted: async () => {
-      const status = await findScanTelemetryConsent({ consent: persistence.optionalConsent });
-      return status.ok && status.value.granted;
-    },
-  });
   const consentDeps = { consent: persistence.consent, clock };
   const intakeDeps = {
     consent: persistence.consent,
@@ -260,6 +297,7 @@ export function createAppRootProps(persistence: AppPersistence): AppRootProps {
         const wiped = await wipeLocalData({ wiper: persistence.wiper });
         if (wiped.ok) {
           await medicineBoxScanTelemetry.optOut();
+          await medicineBoxScanPostHog.evaluationImage.optOut();
         }
         return wiped;
       }),
@@ -277,6 +315,21 @@ export function createAppRootProps(persistence: AppPersistence): AppRootProps {
         clock,
         optOutScanTelemetry: () => medicineBoxScanTelemetry.optOut(),
       }),
+    onFindScanEvaluationImageConsent: () =>
+      findScanEvaluationImageConsent({ consent: persistence.optionalConsent }),
+    onGrantScanEvaluationImageConsent: () =>
+      grantScanEvaluationImageConsent({
+        consent: persistence.optionalConsent,
+        clock,
+        optInScanEvaluationImage: () => medicineBoxScanPostHog.evaluationImage.optIn(),
+      }),
+    onWithdrawScanEvaluationImageConsent: () =>
+      withdrawScanEvaluationImageConsent({
+        consent: persistence.optionalConsent,
+        clock,
+        optOutScanEvaluationImage: () => medicineBoxScanPostHog.evaluationImage.optOut(),
+      }),
+    scanEvaluationImagesBuildEnabled: scanEvaluationImagesEnabled,
     onFindProducts: () => findProducts(productDeps),
     onFindDailyIntakes: (date?: string) => runLocalWork(() => findDailyIntakes(intakeDeps, date)),
     onFindReminderIntakeByToken: (token: string) => runLocalWork(() => findReminderIntakeByToken(intakeDeps, token)),

@@ -144,6 +144,10 @@ export function scanTelemetryInvalid(): DomainError {
   return { kind: 'VALIDATION', code: `${SCAN_LABEL}.telemetry_invalid` };
 }
 
+export function scanEvaluationImageInvalid(): DomainError {
+  return { kind: 'VALIDATION', code: `${SCAN_LABEL}.evaluation_image_invalid` };
+}
+
 const CONSENT_LABEL = 'consent';
 
 export function consentRequired(): DomainError {

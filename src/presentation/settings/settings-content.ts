@@ -23,3 +23,10 @@ export const SETTINGS_SCAN_TELEMETRY_HELP =
   'Opcional e independiente del consentimiento de privacidad. Si está activo, Android puede enviar a PostHog (Unión Europea) el inicio del escaneo, el resultado técnico de cada intento y el cierre de la sesión: duración del reconocimiento, campos del borrador con texto sobre cinco, cámara o galería, número de intento y códigos técnicos de fallo. No forman parte de ese envío el texto leído, los nombres, las imágenes, las pautas ni los datos del catálogo. Retirarlo aquí no limita el catálogo, las pautas, el panel, CIMA, el reconocimiento ni los recordatorios.';
 
 export const SETTINGS_SCAN_TELEMETRY_TOGGLE = 'Enviar métricas técnicas del escaneo';
+
+export const SETTINGS_SCAN_EVALUATION_IMAGE_TITLE = 'Imágenes de evaluación del escaneo';
+
+export const SETTINGS_SCAN_EVALUATION_IMAGE_HELP =
+  'Solo entornos de evaluación con fotos de prueba sin datos personales. Requiere build con VITE_SCAN_EVALUATION_IMAGES, PostHog EU configurado y métricas técnicas del escaneo activas. Envía una JPEG re-encodada por intento para inspección en PostHog enlazada al attemptId; no incluye texto OCR.';
+
+export const SETTINGS_SCAN_EVALUATION_IMAGE_TOGGLE = 'Compartir imágenes de evaluación del escaneo';

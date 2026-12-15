@@ -68,6 +68,8 @@ Desde **Medicación** o **Vademécum**, lectura **local** con **Google ML Kit** 
 
 Para **contrastar calidad de imagen y resultado del OCR**, repite el mismo conjunto de fotos de prueba (ficticias o de caja de medicamento de laboratorio) en el emulador o dispositivo con telemetría activada y revisa en PostHog los eventos `attempt_succeeded` y `attempt_failed` agrupados por `attemptId` y por las puntuaciones de imagen. La app no rechaza fotos por umbral de calidad.
 
+**Evaluación visual (solo entornos de prueba):** con `VITE_SCAN_EVALUATION_IMAGES=true` en el build, PostHog EU configurado, consentimiento de métricas técnicas y un tercer interruptor **Compartir imágenes de evaluación del escaneo**, Android puede enviar además el evento `scan_evaluation_image` con una JPEG re-encodada en la propiedad `evaluationImageDataUrl` (data URL `data:image/jpeg;base64,...`, sin EXIF). En PostHog, abre **Actividad**, filtra por `scan_evaluation_image` y por `attemptId`, expande el evento y comprueba que la imagen se renderiza (no basta con base64 suelto). Correlaciona con `attempt_succeeded` / `attempt_failed` del mismo `attemptId`. Usa solo fotografías de prueba sin datos personales. PoC automatizada de tamaño: `posthog-scan-evaluation-image-poc.test.ts`; ingestión real opcional con `RUN_POSTHOG_EVALUATION_POC=1` y las variables PostHog en el entorno.
+
 ## Consultar CIMA-AEMPS
 
 1. Pestaña **Vademécum**.

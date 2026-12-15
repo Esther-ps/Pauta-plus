@@ -30,3 +30,13 @@ export const PRIVACY_SCAN_TELEMETRY_PROPERTIES =
   'Esas métricas pueden incluir el inicio de la sesión de escaneo, cada intento fallido con un código técnico (permiso, indisponible, sin texto, consentimiento de datos locales o error inesperado) y, cuando hubo reconocimiento sobre una foto, un identificador aleatorio del intento junto con medidas técnicas de la imagen (nitidez, luminosidad, contraste, sobreexposición, dimensiones, tamaño del fichero y líneas de texto detectadas), cada intento que llega a revisión (duración del reconocimiento, campos con texto sobre cinco, cámara o galería y número de intento, con las mismas medidas de imagen cuando aplica) y un cierre de sesión con el número de intentos y, si aplica, el último código técnico. Quedan fuera el texto leído, los nombres de medicamentos, las imágenes, las pautas y cualquier identificador de persona.';
 
 export const PRIVACY_SCAN_TELEMETRY_TOGGLE = 'Enviar métricas técnicas del escaneo';
+
+export const PRIVACY_SCAN_EVALUATION_IMAGE_TITLE = 'Imágenes de evaluación del escaneo';
+
+export const PRIVACY_SCAN_EVALUATION_IMAGE_BODY =
+  'Solo para entornos de evaluación con fotografías de prueba sin datos personales. Es opcional, independiente de las métricas técnicas y del consentimiento de privacidad local, y requiere además tener activadas las métricas técnicas del escaneo. Si lo activas, Android puede enviar a PostHog (Unión Europea) una fotografía re-encodada del intento, enlazada por un identificador aleatorio del intento, para inspección visual junto a los códigos técnicos. No se envía el texto leído ni los nombres del borrador. Puedes retirarlo en Ajustes sin desactivar las métricas técnicas si no quieres.';
+
+export const PRIVACY_SCAN_EVALUATION_IMAGE_PROPERTIES =
+  'El envío incluye el identificador del intento, un resultado técnico (éxito o fallo), el código de error si aplica, cámara o galería cuando corresponda y una imagen JPEG sin metadatos EXIF en un data URL que PostHog puede mostrar para revisión. El modo solo se activa si el build incluye la variable VITE_SCAN_EVALUATION_IMAGES.';
+
+export const PRIVACY_SCAN_EVALUATION_IMAGE_TOGGLE = 'Compartir imágenes de evaluación del escaneo';

@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type { Result } from '../../application/result.js';
 import type { ConsentStatusView } from '../../application/consent/consent-view.js';
+import type { ScanEvaluationImageConsentView } from '../../application/consent/scan-evaluation-image-consent-view.js';
 import type { ScanTelemetryConsentView } from '../../application/consent/scan-telemetry-consent-view.js';
 import type { ProductView } from '../../application/products/product-view.js';
 import type { FindCimaMedicineCommand } from '../../application/cima/find-cima-medicine.js';
@@ -46,6 +47,10 @@ export type AppRootProps = ScheduleActions & {
   onFindScanTelemetryConsent: () => Promise<Result<ScanTelemetryConsentView>>;
   onGrantScanTelemetryConsent: () => Promise<Result<ScanTelemetryConsentView>>;
   onWithdrawScanTelemetryConsent: () => Promise<Result<ScanTelemetryConsentView>>;
+  onFindScanEvaluationImageConsent: () => Promise<Result<ScanEvaluationImageConsentView>>;
+  onGrantScanEvaluationImageConsent: () => Promise<Result<ScanEvaluationImageConsentView>>;
+  onWithdrawScanEvaluationImageConsent: () => Promise<Result<ScanEvaluationImageConsentView>>;
+  scanEvaluationImagesBuildEnabled: boolean;
   onFindProducts: () => Promise<Result<ProductView[]>>;
   onFindDailyIntakes?: (date?: string) => Promise<Result<DailyIntakeRow[]>>;
   onPostponeReminderOccurrence?: (
@@ -106,6 +111,7 @@ export function AppRoot(props: AppRootProps) {
   const [bootstrapped, setBootstrapped] = useState(false);
   const [hasCurrentConsent, setHasCurrentConsent] = useState(false);
   const [scanTelemetryGranted, setScanTelemetryGranted] = useState(false);
+  const [scanEvaluationImageGranted, setScanEvaluationImageGranted] = useState(false);
   const [reminderStatus, setReminderStatus] = useState<Result<ReminderStatus> | null>(null);
   const [reminderDetail, setReminderDetail] = useState<ScheduleReminderDetail | null>(null);
   const [intakeReminder, setIntakeReminder] = useState<IntakeReminderView | null>(null);
@@ -114,13 +120,17 @@ export function AppRoot(props: AppRootProps) {
   useEffect(() => {
     let active = true;
     void (async () => {
-      const [status, telemetryStatus] = await Promise.all([
+      const [status, telemetryStatus, evaluationStatus] = await Promise.all([
         props.onFindConsentStatus(),
         props.onFindScanTelemetryConsent(),
+        props.scanEvaluationImagesBuildEnabled ? props.onFindScanEvaluationImageConsent() : Promise.resolve(null),
       ]);
       if (!active) return;
       if (telemetryStatus.ok) {
         setScanTelemetryGranted(telemetryStatus.value.granted);
+      }
+      if (evaluationStatus?.ok) {
+        setScanEvaluationImageGranted(evaluationStatus.value.granted);
       }
       if (status.ok && status.value.granted) {
         setHasCurrentConsent(true);
@@ -132,7 +142,14 @@ export function AppRoot(props: AppRootProps) {
       setBootstrapped(true);
     })();
     return () => { active = false; };
-  }, [props.onFindConsentStatus, props.onFindScanTelemetryConsent, openToday, openPrivacy]);
+  }, [
+    props.onFindConsentStatus,
+    props.onFindScanTelemetryConsent,
+    props.onFindScanEvaluationImageConsent,
+    props.scanEvaluationImagesBuildEnabled,
+    openToday,
+    openPrivacy,
+  ]);
 
   useEffect(() => {
     if (!bootstrapped) return;
@@ -221,8 +238,25 @@ export function AppRoot(props: AppRootProps) {
     },
   };
 
+  const scanEvaluationImage = props.scanEvaluationImagesBuildEnabled
+    ? {
+        granted: scanEvaluationImageGranted,
+        onGrant: async () => {
+          const result = await props.onGrantScanEvaluationImageConsent();
+          if (result.ok) setScanEvaluationImageGranted(result.value.granted);
+          return result;
+        },
+        onWithdraw: async () => {
+          const result = await props.onWithdrawScanEvaluationImageConsent();
+          if (result.ok) setScanEvaluationImageGranted(result.value.granted);
+          return result;
+        },
+      }
+    : null;
+
   function finishLocalWipe() {
     setScanTelemetryGranted(false);
+    setScanEvaluationImageGranted(false);
     returnToConsent();
   }
 
@@ -298,13 +332,19 @@ export function AppRoot(props: AppRootProps) {
         }}
         onOpenSettings={openSettings}
         scanTelemetry={scanTelemetry}
+        scanEvaluationImage={scanEvaluationImage}
       />
     );
   }
 
   if (screen === 'privacy-info') {
     return withReminderStatus(
-      <PrivacyConsentScreen mode="info" onBack={openSettings} scanTelemetry={scanTelemetry} />,
+      <PrivacyConsentScreen
+        mode="info"
+        onBack={openSettings}
+        scanTelemetry={scanTelemetry}
+        scanEvaluationImage={scanEvaluationImage}
+      />,
     );
   }
 
@@ -371,6 +411,7 @@ export function AppRoot(props: AppRootProps) {
             onConsentWithdrawn={returnToConsent}
             onDataWiped={finishLocalWipe}
             scanTelemetry={scanTelemetry}
+        scanEvaluationImage={scanEvaluationImage}
             reminders={{ status: reminderStatus, onRequest: props.onRequestReminderPermission }}
           />,
         )
@@ -384,6 +425,7 @@ export function AppRoot(props: AppRootProps) {
             onConsentWithdrawn={returnToConsent}
             onDataWiped={finishLocalWipe}
             scanTelemetry={scanTelemetry}
+        scanEvaluationImage={scanEvaluationImage}
           />,
         );
   }

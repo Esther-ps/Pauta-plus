@@ -24,6 +24,7 @@ import {
   normalizeMedicineBoxOcrText,
 } from '../../domain/scan/medicine-box-ocr-guardrails.js';
 import { measureMedicineBoxImageQualityBounded } from './measure-medicine-box-image-quality.js';
+import type { MedicineBoxRecognitionAttemptMetrics } from '../../domain/scan/medicine-box-image-quality.js';
 import type {
   MedicineBoxCaptureResult,
   MedicineBoxCaptureSource,
@@ -31,6 +32,20 @@ import type {
   MedicineBoxImagePort,
   MedicineBoxRecognizeResult,
 } from '../../domain/scan/medicine-box-image-port.js';
+import {
+  MEDICINE_BOX_SCAN_ATTEMPT_ERROR_CODES,
+  type MedicineBoxScanAttemptErrorCode,
+} from '../../domain/scan/medicine-box-scan-telemetry.js';
+
+const ATTEMPT_ERROR_CODE_SET = new Set<string>(MEDICINE_BOX_SCAN_ATTEMPT_ERROR_CODES);
+
+function toAttemptErrorCode(code: string): MedicineBoxScanAttemptErrorCode {
+  if (ATTEMPT_ERROR_CODE_SET.has(code)) {
+    return code as MedicineBoxScanAttemptErrorCode;
+  }
+  return 'technical.unexpected';
+}
+import type { MedicineBoxScanEvaluationOutcome } from '../../domain/scan/medicine-box-scan-evaluation-image.js';
 import {
   captureMedicineBoxPhoto,
   isMedicineBoxCameraCaptureError,
@@ -41,6 +56,15 @@ import { MedicineBoxRecognizer } from '../../platform/scan/medicine-box-recogniz
 type StoredCapture = Readonly<{
   filePath: string;
   previewUri: string;
+  captureSource: MedicineBoxCaptureSource;
+}>;
+
+export type MedicineBoxRecognitionEvaluationNotice = Readonly<{
+  filePath: string;
+  captureSource: MedicineBoxCaptureSource;
+  metrics: MedicineBoxRecognitionAttemptMetrics;
+  outcome: MedicineBoxScanEvaluationOutcome;
+  errorCode?: MedicineBoxScanAttemptErrorCode;
 }>;
 
 const captureByHandleId = new Map<string, StoredCapture>();
@@ -49,6 +73,7 @@ export type CreateMedicineBoxImageAdapterDeps = Readonly<{
   measureQuality?: (filePath: string) => Promise<MedicineBoxImageQualityMeasureResult>;
   qualityMeasurementTimeoutMs?: number;
   now?: () => number;
+  onRecognitionEvaluationNotice?: (notice: MedicineBoxRecognitionEvaluationNotice) => Promise<void>;
 }>;
 
 function newHandleId(): string {
@@ -57,19 +82,27 @@ function newHandleId(): string {
 
 export function adoptMedicineBoxRestoredCapture(
   capture: Pick<MedicineBoxCameraCapture, 'filePath' | 'previewUri'>,
+  captureSource: MedicineBoxCaptureSource = 'camera',
 ): MedicineBoxCaptureResult {
-  return registerCapture({
-    outcome: 'captured',
-    filePath: capture.filePath,
-    previewUri: capture.previewUri,
-  });
+  return registerCapture(
+    {
+      outcome: 'captured',
+      filePath: capture.filePath,
+      previewUri: capture.previewUri,
+    },
+    captureSource,
+  );
 }
 
-function registerCapture(capture: MedicineBoxCameraCapture): MedicineBoxCaptureResult {
+function registerCapture(
+  capture: MedicineBoxCameraCapture,
+  captureSource: MedicineBoxCaptureSource,
+): MedicineBoxCaptureResult {
   const handle: MedicineBoxImageHandle = { id: newHandleId() };
   captureByHandleId.set(handle.id, {
     filePath: capture.filePath,
     previewUri: capture.previewUri,
+    captureSource,
   });
   return {
     outcome: 'captured',
@@ -210,7 +243,7 @@ export function createMedicineBoxImageAdapter(
             return { outcome: 'denied', error: scanUnavailable() };
         }
       }
-      return registerCapture(result);
+      return registerCapture(result, source);
     },
 
     async recognize(handle: MedicineBoxImageHandle): Promise<MedicineBoxRecognizeResult> {
@@ -230,6 +263,7 @@ export function createMedicineBoxImageAdapter(
       recognitionInFlight = true;
       const attemptId = newMedicineBoxRecognitionAttemptId();
       let nativeRecognition: Promise<{ rawText: string }> | undefined;
+      let evaluationNotice: MedicineBoxRecognitionEvaluationNotice | undefined;
 
       try {
         const qualityMeasure = await measureQualitySafe(stored.filePath, measureQuality, qualityTimeoutMs);
@@ -248,8 +282,21 @@ export function createMedicineBoxImageAdapter(
           });
           const rawText = normalizeMedicineBoxOcrText(result.rawText);
           if (blankText(rawText)) {
+            evaluationNotice = {
+              filePath: stored.filePath,
+              captureSource: stored.captureSource,
+              metrics,
+              outcome: 'failed',
+              errorCode: toAttemptErrorCode(scanTextMissing().code),
+            };
             return { outcome: 'failed', error: scanTextMissing(), metrics };
           }
+          evaluationNotice = {
+            filePath: stored.filePath,
+            captureSource: stored.captureSource,
+            metrics,
+            outcome: 'succeeded',
+          };
           return { outcome: 'recognized', rawText, metrics };
         } catch (error) {
           const ocrDurationMs = elapsedMs(ocrStartedAt, now());
@@ -260,15 +307,37 @@ export function createMedicineBoxImageAdapter(
             ocrDurationMs,
           });
           if (typeof error === 'object' && error !== null && 'kind' in error && 'code' in error) {
-            return { outcome: 'failed', error: error as DomainError, metrics };
+            const domainError = error as DomainError;
+            evaluationNotice = {
+              filePath: stored.filePath,
+              captureSource: stored.captureSource,
+              metrics,
+              outcome: 'failed',
+              errorCode: toAttemptErrorCode(domainError.code),
+            };
+            return { outcome: 'failed', error: domainError, metrics };
           }
           const mapped = mapNativeRecognitionError(error);
           if (mapped.outcome === 'failed') {
+            evaluationNotice = {
+              filePath: stored.filePath,
+              captureSource: stored.captureSource,
+              metrics,
+              outcome: 'failed',
+              errorCode: toAttemptErrorCode(mapped.error.code),
+            };
             return { ...mapped, metrics };
           }
           return mapped;
         }
       } finally {
+        if (evaluationNotice && deps.onRecognitionEvaluationNotice) {
+          try {
+            await deps.onRecognitionEvaluationNotice(evaluationNotice);
+          } catch {
+            // Best-effort: no bloquea OCR ni descarte del fichero.
+          }
+        }
         forgetHandle(handle);
         if (nativeRecognition) {
           void drainNativeRecognition(nativeRecognition).finally(() => {
