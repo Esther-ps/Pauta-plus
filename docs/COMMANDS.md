@@ -58,7 +58,11 @@ cd android
 
 **Salida:** `android/app/build/outputs/apk/debug/app-debug.apk`. No commitees artefactos bajo `android/app/build/`.
 
-**Instalación (APK debug):** copia el fichero al dispositivo y ábrelo con permiso de orígenes desconocidos, o `adb install -r android/app/build/outputs/apk/debug/app-debug.apk` con depuración USB activa.
+**Instalación (APK debug):** copia el fichero al dispositivo y ábrelo con permiso de orígenes desconocidos. Con depuración USB activa, ejecuta `adb install` **desde la raíz del repositorio** (no desde `android/`), porque la ruta del APK es relativa a esa raíz:
+
+```powershell
+adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+```
 
 Atajo previo al Gradle: `pnpm run android:prepare` equivale a `build` + `cap:sync`.
 

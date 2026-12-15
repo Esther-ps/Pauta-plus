@@ -116,7 +116,7 @@ En Android, el catálogo y el vademécum leen el texto de la caja en el disposit
 - **Presentación** (`src/presentation/scan/`): `MedicineBoxScanSession.tsx` orquesta el flujo desde `ProductsScreen` y `VademecumScreen`; revisión y UI. Recibe callbacks desde `src/app-bootstrap.ts` y no importa dominio, infraestructura ni platform.
 - **Nativo:** `MedicineBoxRecognizerPlugin` en `android/app/src/main/java/plus/pauta/app/`, registrado en `MainActivity`. La dependencia es `com.google.mlkit:text-recognition` 16.0.1, modelo latino empaquetado en el APK, sin descarga de Play Services.
 
-La imagen sirve para el reconocimiento y se borra al reconocer, al repetir, al cancelar o al salir. No queda en SQLite ni sale hacia CIMA como imagen. Las fronteras entre capas se comprueban con `pnpm run check:boundaries`.
+La imagen del intento sirve al reconocimiento local (ML Kit y, si aplica, medición de calidad en canvas muestreado) y se descarta del flujo de producto al reconocer, repetir, cancelar o salir. No persiste en SQLite ni se envía a CIMA como imagen. **Excepción:** si el build habilita `VITE_SCAN_EVALUATION_IMAGES`, el proyecto PostHog EU está configurado y los consentimientos `scan-telemetry-v2` y `scan-evaluation-image-v1` están activos, una JPEG re-encodada del intento puede encolarse hacia PostHog (`scan_evaluation_image`); sin esas condiciones, no hay salida de fotografía hacia pauta+. Las fronteras entre capas se comprueban con `pnpm run check:boundaries`.
 
 ### Guardrails de recursos y seguridad (OCR)
 
@@ -149,7 +149,7 @@ La lista cerrada de propiedades, «Discard client IP data» en el proyecto PostH
 
 ### Imágenes de evaluación del escaneo (PostHog)
 
-Canal **opcional** y distinto de las métricas anteriores: evento `scan_evaluation_image` hacia el endpoint `/batch/` de PostHog (no pasa por la cola de `posthog-js` ni por `before_send` de métricas; el SDK bloquea ese nombre de evento en `before_send`).
+Canal **opcional** y distinto de las métricas anteriores: evento `scan_evaluation_image` hacia el endpoint `/batch/` de PostHog (no pasa por la cola de `posthog-js` ni por `before_send` de métricas; el SDK bloquea ese nombre de evento en `before_send`). Por defecto la imagen del escaneo solo se procesa y descarta en dispositivo; la subida a PostHog ocurre únicamente cuando se cumplen las condiciones de esta sección.
 
 - **Condiciones:** Android; `VITE_SCAN_EVALUATION_IMAGES` en el build; consentimientos `scan-telemetry-v2` y `scan-evaluation-image-v1`; proyecto EU con clave y host.
 - **Dominio** (`medicine-box-scan-evaluation-image.ts`): payload con `attemptId`, esquema versionado, data URL JPEG acotado, bytes codificados, `outcome`, `errorCode` y `captureSource` opcional; límites de lado, calidad, tiempo de preparación y tamaño del data URL (`EVALUATION_IMAGE_*`).
