@@ -1,16 +1,16 @@
-﻿# Splash Android: lockup Harbor en canvas cuadrado (zona segura del animated icon ~432px).
+﻿# Splash Android: lockup Azul noche en canvas cuadrado (zona segura del animated icon ~432px).
 param(
     [string]$RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 )
 
 Add-Type -AssemblyName System.Drawing
 
-$Tile = [System.Drawing.Color]::FromArgb(255, 29, 76, 92)
+$Tile = [System.Drawing.Color]::FromArgb(255, 11, 23, 51)
 $White = [System.Drawing.Color]::White
-$MarkPlus = [System.Drawing.Color]::FromArgb(255, 140, 191, 208)
+$MarkPlus = [System.Drawing.Color]::FromArgb(255, 232, 163, 23)
 $Wordmark = $Tile
-$WordmarkPlus = [System.Drawing.Color]::FromArgb(255, 90, 154, 172)
-$Tagline = [System.Drawing.Color]::FromArgb(182, 26, 46, 53)
+$WordmarkPlus = [System.Drawing.Color]::FromArgb(255, 232, 163, 23)
+$Tagline = [System.Drawing.Color]::FromArgb(182, 168, 179, 199)
 
 $TaglineText = "Tú decides cuándo registrar cada toma."
 

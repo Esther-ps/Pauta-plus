@@ -63,7 +63,7 @@ export function VademecumDetailPanel({
 }: VademecumDetailPanelProps) {
   if (loading) {
     return (
-      <p className="text-sm text-base-content/80" role="status">
+      <p className="pauta-panel pauta-text-support" role="status">
         <span className="loading loading-spinner loading-sm mr-2" aria-hidden="true" />
         {DETAIL_LOADING_LABEL}
       </p>
@@ -72,11 +72,11 @@ export function VademecumDetailPanel({
 
   if (errorCode) {
     return (
-      <div className="space-y-3">
-        <div className="alert alert-error text-sm" role="alert">
-          <span>{vademecumMessageForCode(errorCode)}</span>
-        </div>
-        <button type="button" className="btn btn-outline btn-secondary w-full" onClick={onBack}>
+      <div className="pauta-panel pauta-stack-4">
+        <p className="pauta-text-support text-error" role="alert">
+          {vademecumMessageForCode(errorCode)}
+        </p>
+        <button type="button" className="pauta-btn-secondary w-full" onClick={onBack}>
           {BACK_TO_RESULTS_LABEL}
         </button>
       </div>
@@ -94,97 +94,90 @@ export function VademecumDetailPanel({
     '—';
 
   return (
-    <article className="card bg-base-100 border border-base-300 shadow-sm">
-      <div className="card-body space-y-4 p-4">
-        {photo ? (
-          <img
-            src={photo.url}
-            alt=""
-            className="mx-auto max-h-40 rounded-lg border border-base-300 object-contain"
-          />
+    <article className="pauta-panel pauta-stack-4">
+      {photo ? (
+        <img
+          src={photo.url}
+          alt=""
+          className="mx-auto max-h-40 rounded-[var(--radius-pauta)] object-contain"
+        />
+      ) : null}
+
+      <header className="space-y-2">
+        <h2 className="pauta-text-name text-[1.25rem] font-semibold">{detail.commercialName}</h2>
+        <div className="pauta-text-support space-y-1">
+          <p className="font-medium text-base-content">{CIMA_ATTRIBUTION_TITLE}</p>
+          <p>{CIMA_DISCLAIMER}</p>
+        </div>
+      </header>
+
+      <dl className="pauta-text-support space-y-2">
+        <div>
+          <dt className="font-medium text-base-content">{DETAIL_ACTIVE_INGREDIENTS}</dt>
+          <dd>{formatIngredients(detail)}</dd>
+        </div>
+        <div>
+          <dt className="font-medium text-base-content">{DETAIL_CONCENTRATION}</dt>
+          <dd>{detail.dose?.trim() || '—'}</dd>
+        </div>
+        <div>
+          <dt className="font-medium text-base-content">{DETAIL_PHARMACEUTICAL_FORM}</dt>
+          <dd>{form}</dd>
+        </div>
+        <div>
+          <dt className="font-medium text-base-content">{DETAIL_ROUTES}</dt>
+          <dd>{detail.administrationRoutes.length > 0 ? detail.administrationRoutes.join(', ') : '—'}</dd>
+        </div>
+        {detail.presentations.length > 0 ? (
+          <div>
+            <dt className="font-medium text-base-content">{DETAIL_PRESENTATIONS}</dt>
+            <dd>
+              <ul className="list-disc pl-5">
+                {detail.presentations.map((row) => (
+                  <li key={row.nationalCode}>{row.name}</li>
+                ))}
+              </ul>
+            </dd>
+          </div>
         ) : null}
-
-        <header className="space-y-2">
-          <h2 className="text-xl font-semibold text-base-content">{detail.commercialName}</h2>
-          <div className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-left text-sm">
-            <p className="font-medium text-primary">{CIMA_ATTRIBUTION_TITLE}</p>
-            <p className="text-base-content/80">{CIMA_DISCLAIMER}</p>
-          </div>
-        </header>
-
-        <dl className="space-y-2 text-sm">
+        {detail.prescriptionConditions?.trim() ? (
           <div>
-            <dt className="font-medium">{DETAIL_ACTIVE_INGREDIENTS}</dt>
-            <dd>{formatIngredients(detail)}</dd>
+            <dt className="font-medium text-base-content">{DETAIL_PRESCRIPTION}</dt>
+            <dd>{detail.prescriptionConditions.trim()}</dd>
           </div>
-          <div>
-            <dt className="font-medium">{DETAIL_CONCENTRATION}</dt>
-            <dd>{detail.dose?.trim() || '—'}</dd>
-          </div>
-          <div>
-            <dt className="font-medium">{DETAIL_PHARMACEUTICAL_FORM}</dt>
-            <dd>{form}</dd>
-          </div>
-          <div>
-            <dt className="font-medium">{DETAIL_ROUTES}</dt>
-            <dd>{detail.administrationRoutes.length > 0 ? detail.administrationRoutes.join(', ') : '—'}</dd>
-          </div>
-          {detail.presentations.length > 0 ? (
-            <div>
-              <dt className="font-medium">{DETAIL_PRESENTATIONS}</dt>
-              <dd>
-                <ul className="list-disc pl-5">
-                  {detail.presentations.map((row) => (
-                    <li key={row.nationalCode}>{row.name}</li>
-                  ))}
-                </ul>
-              </dd>
-            </div>
-          ) : null}
-          {detail.prescriptionConditions?.trim() ? (
-            <div>
-              <dt className="font-medium">{DETAIL_PRESCRIPTION}</dt>
-              <dd>{detail.prescriptionConditions.trim()}</dd>
-            </div>
-          ) : null}
-          {detail.holderLaboratory?.trim() ? (
-            <div>
-              <dt className="font-medium">{DETAIL_HOLDER}</dt>
-              <dd>{detail.holderLaboratory.trim()}</dd>
-            </div>
-          ) : null}
-        </dl>
-
-        {detail.documents.length > 0 ? (
-          <section className="space-y-2">
-            <h3 className="text-sm font-semibold">{DOCUMENTS_SECTION_LABEL}</h3>
-            <div className="flex flex-col gap-2">
-              {detail.documents.map((doc) => (
-                <button
-                  key={`${doc.type}-${doc.url}`}
-                  type="button"
-                  className="btn btn-outline btn-sm justify-start"
-                  onClick={() => openExternal(doc.htmlUrl ?? doc.url)}
-                >
-                  {documentLabel(doc.type)}
-                </button>
-              ))}
-            </div>
-          </section>
         ) : null}
+        {detail.holderLaboratory?.trim() ? (
+          <div>
+            <dt className="font-medium text-base-content">{DETAIL_HOLDER}</dt>
+            <dd>{detail.holderLaboratory.trim()}</dd>
+          </div>
+        ) : null}
+      </dl>
 
-        <button
-          type="button"
-          className="btn btn-primary w-full"
-          disabled={actionDisabled}
-          onClick={onAddToCatalog}
-        >
-          {ADD_TO_CATALOG_LABEL}
-        </button>
-        <button type="button" className="btn btn-ghost w-full" onClick={onBack}>
-          {BACK_TO_RESULTS_LABEL}
-        </button>
-      </div>
+      {detail.documents.length > 0 ? (
+        <section className="space-y-2">
+          <h3>{DOCUMENTS_SECTION_LABEL}</h3>
+          <div className="flex flex-col gap-2">
+            {detail.documents.map((doc) => (
+              <button
+                key={`${doc.type}-${doc.url}`}
+                type="button"
+                className="pauta-btn-secondary min-h-12 w-full justify-start text-left"
+                onClick={() => openExternal(doc.htmlUrl ?? doc.url)}
+              >
+                {documentLabel(doc.type)}
+              </button>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      <button type="button" className="pauta-btn-primary w-full" disabled={actionDisabled} onClick={onAddToCatalog}>
+        {ADD_TO_CATALOG_LABEL}
+      </button>
+      <button type="button" className="pauta-btn-ghost w-full" onClick={onBack}>
+        {BACK_TO_RESULTS_LABEL}
+      </button>
     </article>
   );
 }

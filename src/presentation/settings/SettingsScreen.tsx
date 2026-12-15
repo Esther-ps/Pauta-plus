@@ -69,18 +69,15 @@ export function SettingsScreen({
           <h1 className="pauta-text-screen-title">{SETTINGS_TITLE}</h1>
         </header>
 
-          <button
-            type="button"
-            className="pauta-btn-secondary w-full"
-            onClick={onOpenPrivacyInfo}
-          >
+        <div className="pauta-panel pauta-stack-4">
+          <button type="button" className="pauta-btn-secondary w-full" onClick={onOpenPrivacyInfo}>
             {OPEN_PRIVACY_INFO_LABEL}
           </button>
 
-          {reminders && (
+          {reminders ? (
             <section className="space-y-2" aria-labelledby="reminders-title">
-              <h2 id="reminders-title" className="text-lg font-semibold">Recordatorios</h2>
-              <div className="space-y-2 text-sm text-base-content/80" role="status">
+              <h2 id="reminders-title">Recordatorios</h2>
+              <div className="pauta-text-support space-y-2" role="status">
                 {!reminders.status && <p>Comprobando los permisos de notificaciones…</p>}
                 {reminderStatus?.availability === 'unsupported' && (
                   <p>Los recordatorios de pauta+ están disponibles en Android.</p>
@@ -93,26 +90,26 @@ export function SettingsScreen({
                 )}
                 {reminderStatus?.availability === 'denied' && (
                   <p>
-                    Las notificaciones están desactivadas. Puedes activarlas en Ajustes de Android,
-                    en Aplicaciones → pauta+ → Notificaciones.
+                    Las notificaciones están desactivadas. Puedes activarlas en Ajustes de Android, en Aplicaciones →
+                    pauta+ → Notificaciones.
                   </p>
                 )}
-                {reminderStatus?.availability === 'enabled' && (
+                {reminderStatus?.availability === 'enabled' ? (
                   <>
                     <p>Notificaciones permitidas.</p>
-                    {!reminderStatus.exact && (
+                    {!reminderStatus.exact ? (
                       <p>
-                        Android puede retrasar los avisos. Puedes comprobar el permiso de alarmas
-                        exactas en Ajustes de Android.
+                        Android puede retrasar los avisos. Puedes comprobar el permiso de alarmas exactas en Ajustes de
+                        Android.
                       </p>
-                    )}
+                    ) : null}
                   </>
-                )}
+                ) : null}
               </div>
-              {reminderStatus?.availability === 'prompt' && (
+              {reminderStatus?.availability === 'prompt' ? (
                 <button
                   type="button"
-                  className="pauta-btn-secondary w-full"
+                  className="pauta-btn-primary w-full"
                   disabled={requestingPermission}
                   onClick={() => {
                     setRequestingPermission(true);
@@ -121,9 +118,9 @@ export function SettingsScreen({
                 >
                   Permitir notificaciones
                 </button>
-              )}
+              ) : null}
             </section>
-          )}
+          ) : null}
 
           <ScanTelemetryToggle
             title={SETTINGS_SCAN_TELEMETRY_TITLE}
@@ -146,7 +143,7 @@ export function SettingsScreen({
           ) : null}
 
           <section className="space-y-2">
-            <p className="text-sm text-base-content/80">{WITHDRAW_CONSENT_HELP}</p>
+            <p className="pauta-text-support">{WITHDRAW_CONSENT_HELP}</p>
             <button
               type="button"
               className="pauta-btn-secondary w-full"
@@ -164,7 +161,7 @@ export function SettingsScreen({
           </section>
 
           <section className="space-y-2">
-            <p className="text-sm text-base-content/80">{WIPE_DATA_HELP}</p>
+            <p className="pauta-text-support">{WIPE_DATA_HELP}</p>
             <button
               type="button"
               className="pauta-btn-danger w-full"
@@ -189,6 +186,7 @@ export function SettingsScreen({
               {backToPrivacy ? 'Volver a Privacidad' : BACK_HOME_LABEL}
             </button>
           ) : null}
+        </div>
       </article>
     </main>
   );

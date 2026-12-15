@@ -5,6 +5,7 @@ import type { Result } from '../../application/result.js';
 import type { EditScheduleCommand } from '../../application/schedules/edit-schedule.js';
 import type { RegisterScheduleCommand } from '../../application/schedules/register-schedule.js';
 import type { ScheduleView } from '../../application/schedules/schedule-view.js';
+import { RowActionsMenu } from '../ui/RowActionsMenu.js';
 import { ScheduleForm } from './ScheduleForm.js';
 import type { SavePointerClick } from './ScheduleForm.js';
 import {
@@ -49,70 +50,57 @@ type ScheduleCardProps = {
 function ScheduleCard({ schedule, disabled, onEdit, onTogglePause, onDelete }: ScheduleCardProps) {
   const paused = schedule.status === 'paused';
   const weekdays = WEEKDAYS.filter(({ value }) => schedule.weekdays.includes(value));
+  const typeLabel = schedule.productType === 'medication' ? 'Medicamento' : 'Suplemento';
+  const statusLabel = paused ? 'Pausada' : 'Activa';
+  const frequencyLine = [
+    FREQUENCY_LABELS[schedule.frequency],
+    weekdays.length > 0 ? weekdays.map(({ label }) => label).join(', ') : null,
+    schedule.frequency === 'once'
+      ? formatScheduleDate(schedule.startDate)
+      : schedule.endDate
+        ? `Hasta ${formatScheduleDate(schedule.endDate)}`
+        : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
   return (
-    <article className="card border border-base-300 bg-base-100 shadow-sm">
-      <div className="card-body gap-3 p-4">
-        <div>
-          <h2 className="card-title wrap-anywhere">{schedule.productName}</h2>
-          <p>
-            {schedule.productType === 'medication' ? 'Medicamento' : 'Suplemento'}
-            {!schedule.productActive ? ' (inactivo)' : ''}
+    <article className="pauta-ticket">
+      <div className="pauta-ticket-main">
+        <div className="min-w-0 flex-1 space-y-1">
+          <p className="pauta-text-name wrap-anywhere">{schedule.productName}</p>
+          <p className="pauta-text-support">
+            {typeLabel}
+            {!schedule.productActive ? ` · Inactivo` : ''}
+            {` · ${statusLabel}`}
+          </p>
+          <p className="pauta-text-support wrap-anywhere">
+            {schedule.times.join(', ')}
+            {frequencyLine ? ` · ${frequencyLine}` : ''}
           </p>
         </div>
-        <dl className="grid gap-2 text-sm">
-          <div>
-            <dt className="font-semibold">Estado de la pauta</dt>
-            <dd>{paused ? 'Pausada' : 'Activa'}</dd>
-          </div>
-          <div>
-            <dt className="font-semibold">Dosis</dt>
-            <dd className="wrap-anywhere">{schedule.doseAmount} {schedule.doseUnit}</dd>
-          </div>
-          <div>
-            <dt className="font-semibold">Horarios de toma</dt>
-            <dd>{schedule.times.join(', ')}</dd>
-          </div>
-          <div>
-            <dt className="font-semibold">Frecuencia</dt>
-            <dd>{FREQUENCY_LABELS[schedule.frequency]}</dd>
-            {weekdays.length > 0 ? <dd>{weekdays.map(({ label }) => label).join(', ')}</dd> : null}
-          </div>
-          {schedule.frequency === 'once' ? (
-            <div>
-              <dt className="font-semibold">Fecha de toma</dt>
-              <dd>{formatScheduleDate(schedule.startDate)}</dd>
-            </div>
-          ) : (
-            <>
-              <div>
-                <dt className="font-semibold">Fecha de inicio</dt>
-                <dd>{formatScheduleDate(schedule.startDate)}</dd>
-              </div>
-              {schedule.endDate ? (
-                <div>
-                  <dt className="font-semibold">Fecha de finalización</dt>
-                  <dd>{formatScheduleDate(schedule.endDate)}</dd>
-                </div>
-              ) : null}
-              <div>
-                <dt className="font-semibold">Duración</dt>
-                <dd>{schedule.endDate ? 'Temporal' : 'Indefinida'}</dd>
-              </div>
-            </>
-          )}
-        </dl>
-        <div className="flex flex-wrap gap-2">
-          <button type="button" className="btn btn-outline btn-secondary" disabled={disabled} onClick={onEdit}>
-            Editar
-          </button>
-          <button type="button" className="btn btn-outline" disabled={disabled} onClick={onTogglePause}>
-            {paused ? 'Reanudar' : 'Pausar'}
-          </button>
-          <button type="button" className="btn btn-outline btn-error" disabled={disabled} onClick={onDelete}>
-            Eliminar
-          </button>
-        </div>
+        <RowActionsMenu
+          items={[
+            { id: 'edit', label: 'Editar', onSelect: onEdit, disabled },
+            {
+              id: 'pause',
+              label: paused ? 'Reanudar' : 'Pausar',
+              onSelect: onTogglePause,
+              disabled,
+            },
+            {
+              id: 'delete',
+              label: 'Eliminar',
+              tone: 'danger',
+              onSelect: onDelete,
+              disabled,
+            },
+          ]}
+        />
+      </div>
+      <div className="pauta-ticket-stub" aria-label={`${schedule.doseAmount} ${schedule.doseUnit}`}>
+        <span className="pauta-ticket-amount wrap-anywhere text-center">{schedule.doseAmount}</span>
+        <span className="pauta-ticket-unit text-center">{schedule.doseUnit}</span>
       </div>
     </article>
   );
@@ -284,11 +272,15 @@ export function SchedulesScreen({
           </div>
         </header>
 
-        {list.kind === 'loading' ? <p role="status">Cargando pautas…</p> : null}
+        {list.kind === 'loading' ? (
+          <p className="pauta-text-canvas" role="status">
+            Cargando pautas…
+          </p>
+        ) : null}
         {list.kind === 'failed' ? (
           <div className="space-y-2">
             <p className="text-sm text-error" role="alert">{list.message}</p>
-            <button type="button" className="btn btn-outline" onClick={() => {
+            <button type="button" className="pauta-btn-secondary w-full" onClick={() => {
               setList({ kind: 'loading' });
               setAttempt((current) => current + 1);
             }}>
@@ -317,11 +309,17 @@ export function SchedulesScreen({
               Añadir pauta
             </button>
             {list.activeProducts.length === 0 ? (
-              <p className="text-sm">Para añadir una pauta, registra un medicamento o suplemento activo en el catálogo.</p>
+              <p className="pauta-text-canvas">Para añadir una pauta, registra un medicamento o suplemento activo en el catálogo.</p>
             ) : null}
-            {error ? <p className="text-sm text-error" role="alert">{error}</p> : null}
-            {list.schedules.length === 0 ? <p>Todavía no hay pautas registradas.</p> : (
-              <ul className="space-y-3">
+            {error ? (
+              <p className="pauta-text-canvas text-error" role="alert">
+                {error}
+              </p>
+            ) : null}
+            {list.schedules.length === 0 ? (
+              <p className="pauta-text-canvas">Todavía no hay pautas registradas.</p>
+            ) : (
+              <ul className="pauta-ticket-list">
                 {list.schedules.map((schedule) => (
                   <li key={schedule.id}>
                     <ScheduleCard

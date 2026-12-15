@@ -1,4 +1,4 @@
-﻿# Generates legacy mipmap PNGs: fondo Harbor #1D4C5C + «p» + «+» (coords. public/brand/pauta-mark.svg).
+﻿# Generates legacy mipmap PNGs: fondo Azul noche #0B1733 + «p» + «+» (coords. public/brand/pauta-mark.svg).
 param(
     [string]$RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 )
@@ -13,7 +13,7 @@ function DrawPPlusGlyph {
 
     $scale = $Size / 108.0
     $white = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::White)
-    $plusAccent = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(255, 140, 191, 208))
+    $plusAccent = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(255, 232, 163, 23))
     $fontP = New-Object System.Drawing.Font (
         "Segoe UI",
         [single](46 * $scale),
@@ -45,7 +45,7 @@ function New-PautaLauncherBitmap {
     if ($TransparentForeground) {
         $graphics.Clear([System.Drawing.Color]::Transparent)
     } else {
-        $graphics.Clear([System.Drawing.Color]::FromArgb(255, 29, 76, 92))
+        $graphics.Clear([System.Drawing.Color]::FromArgb(255, 11, 23, 51))
     }
 
     DrawPPlusGlyph -Graphics $graphics -Size $Size
