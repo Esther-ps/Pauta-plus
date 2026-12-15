@@ -23,6 +23,9 @@ export const EVALUATION_IMAGE_MAX_SIDE_PX = 512;
 /** Calidad JPEG (0–1) al re-encodar en WebView. */
 export const EVALUATION_IMAGE_JPEG_QUALITY = 0.65;
 
+/** Tiempo máximo para preparar la JPEG de evaluación antes de borrar el fichero temporal. */
+export const EVALUATION_IMAGE_PREPARE_TIMEOUT_MS = 3_000;
+
 /**
  * Tope del data URL (`data:image/jpeg;base64,...`) para dejar margen bajo ~1 MB
  * de ingestión habitual de PostHog (propiedades + metadatos SDK).

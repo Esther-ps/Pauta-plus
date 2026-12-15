@@ -292,6 +292,54 @@ describe('createMedicineBoxImageAdapter', () => {
     expect(second.outcome).toBe('recognized');
   });
 
+  it('awaits evaluation preparation before recognizing settles', async () => {
+    captureMedicineBoxPhoto.mockResolvedValue({
+      outcome: 'captured',
+      filePath: '/cache/eval-order.jpg',
+      previewUri: 'file://eval-order',
+    });
+    recognize.mockResolvedValue({ rawText: 'Producto eval' });
+
+    let releasePrepare!: () => void;
+    const prepareGate = new Promise<void>((resolve) => {
+      releasePrepare = resolve;
+    });
+    const prepareEvaluationImageCaptureIfAllowed = vi.fn(async (_filePath: string) => {
+      await prepareGate;
+      return {
+        evaluationImageDataUrl: 'data:image/jpeg;base64,AA==',
+        evaluationImageEncodedBytes: 1,
+      };
+    });
+
+    const adapter = createMedicineBoxImageAdapter({ prepareEvaluationImageCaptureIfAllowed });
+    const captured = await adapter.capture('camera');
+    if (captured.outcome !== 'captured') {
+      throw new Error('expected capture');
+    }
+
+    let settled = false;
+    const pending = adapter.recognize(captured.value.handle).then((result) => {
+      settled = true;
+      return result;
+    });
+
+    await vi.waitFor(() => expect(recognize).toHaveBeenCalled());
+    expect(settled).toBe(false);
+    expect(prepareEvaluationImageCaptureIfAllowed).toHaveBeenCalledWith('/cache/eval-order.jpg');
+
+    releasePrepare();
+    const result = await pending;
+    expect(settled).toBe(true);
+    expect(result).toMatchObject({
+      outcome: 'recognized',
+      evaluationImagePrepared: {
+        evaluationImageDataUrl: 'data:image/jpeg;base64,AA==',
+        evaluationImageEncodedBytes: 1,
+      },
+    });
+  });
+
   it('maps native image too large to scan.image_too_large', async () => {
     captureMedicineBoxPhoto.mockResolvedValue({
       outcome: 'captured',

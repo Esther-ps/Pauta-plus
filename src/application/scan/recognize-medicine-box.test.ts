@@ -7,7 +7,13 @@ import type {
 } from '../../domain/scan/medicine-box-image-port.js';
 import { createFakeConsentRepository, grantedConsent } from '../products/test-fakes.js';
 import { MEDICINE_BOX_RECOGNITION_METRICS_FIXTURE } from '../../domain/scan/medicine-box-recognition-metrics-fixture.js';
+import { EVALUATION_IMAGE_TEST_JPEG_DATA_URL } from '../../domain/scan/medicine-box-scan-evaluation-image.js';
 import { recognizeMedicineBox } from './recognize-medicine-box.js';
+
+const evaluationPrepared = {
+  evaluationImageDataUrl: EVALUATION_IMAGE_TEST_JPEG_DATA_URL,
+  evaluationImageEncodedBytes: 512,
+};
 
 const handle: MedicineBoxImageHandle = { id: 'capture-1' };
 const rawText = 'ASPIRINA C\n400 mg\n30 comprimidos';
@@ -71,7 +77,32 @@ describe('recognizeMedicineBox', () => {
       kind: 'VALIDATION',
       code: 'scan.text_missing',
       recognitionMetrics: MEDICINE_BOX_RECOGNITION_METRICS_FIXTURE,
+      evaluationImagePrepared: null,
     });
     expect(port.discardCalls).toEqual([handle]);
+  });
+
+  it('preserves evaluationImagePrepared when recognition fails', async () => {
+    const port = createPort(async () => ({
+      outcome: 'failed',
+      error: scanTextMissing(),
+      metrics: MEDICINE_BOX_RECOGNITION_METRICS_FIXTURE,
+      evaluationImagePrepared: evaluationPrepared,
+    }));
+
+    const result = await recognizeMedicineBox(
+      {
+        consent: createFakeConsentRepository(grantedConsent(PRIVACY_PURPOSE_VERSION)),
+        medicineBoxImage: port,
+        clock: () => new Date(1_000),
+      },
+      { handle },
+    );
+
+    expect(result).toMatchObject({
+      ok: false,
+      code: 'scan.text_missing',
+      evaluationImagePrepared: evaluationPrepared,
+    });
   });
 });

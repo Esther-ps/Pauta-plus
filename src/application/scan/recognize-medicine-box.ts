@@ -3,6 +3,7 @@ import { buildMedicineBoxLabel } from '../../domain/scan/build-medicine-box-labe
 import type { MedicineBoxRecognitionAttemptMetrics } from '../../domain/scan/medicine-box-image-quality.js';
 import type { MedicineBoxImageHandle } from '../../domain/scan/medicine-box-image-port.js';
 import type { MedicineBoxLabel } from '../../domain/scan/medicine-box-label.js';
+import type { PreparedMedicineBoxEvaluationImage } from '../../domain/scan/medicine-box-scan-evaluation-image.js';
 import { technicalUnexpected, type ResultKind } from '../result.js';
 import type { MedicineBoxScanDeps } from './medicine-box-scan-deps.js';
 import { withMedicineBoxConsent } from './scan-access.js';
@@ -19,11 +20,18 @@ export type RecognizeMedicineBoxSuccess = Readonly<{
   label: MedicineBoxLabel;
   ocrDurationMs: number;
   recognitionMetrics: MedicineBoxRecognitionAttemptMetrics;
+  evaluationImagePrepared?: PreparedMedicineBoxEvaluationImage | null;
 }>;
 
 export type RecognizeMedicineBoxResult =
   | { ok: true; value: RecognizeMedicineBoxSuccess }
-  | { ok: false; kind: ResultKind; code: string; recognitionMetrics?: MedicineBoxRecognitionAttemptMetrics };
+  | {
+      ok: false;
+      kind: ResultKind;
+      code: string;
+      recognitionMetrics?: MedicineBoxRecognitionAttemptMetrics;
+      evaluationImagePrepared?: PreparedMedicineBoxEvaluationImage | null;
+    };
 
 function isDomainError(value: unknown): value is DomainError {
   return typeof value === 'object' && value !== null && 'kind' in value && 'code' in value;
@@ -42,6 +50,7 @@ export async function recognizeMedicineBox(
           kind: result.error.kind,
           code: result.error.code,
           ...(result.metrics ? { recognitionMetrics: result.metrics } : {}),
+          evaluationImagePrepared: result.evaluationImagePrepared ?? null,
         };
       }
 
@@ -52,11 +61,17 @@ export async function recognizeMedicineBox(
           kind: label.kind,
           code: label.code,
           recognitionMetrics: result.metrics,
+          evaluationImagePrepared: result.evaluationImagePrepared ?? null,
         };
       }
       return {
         ok: true,
-        value: { label, ocrDurationMs: result.metrics.ocrDurationMs, recognitionMetrics: result.metrics },
+        value: {
+          label,
+          ocrDurationMs: result.metrics.ocrDurationMs,
+          recognitionMetrics: result.metrics,
+          evaluationImagePrepared: result.evaluationImagePrepared ?? null,
+        },
       };
     } catch {
       return technicalUnexpected();

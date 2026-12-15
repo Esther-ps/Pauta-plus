@@ -126,6 +126,10 @@ export type MedicineBoxScanPostHogAdapters = {
 /** @deprecated alias for gradual migration in tests */
 export type MedicineBoxScanTelemetry = MedicineBoxScanTelemetryController;
 
+export function isScanTelemetryPostHogConfigured(env: ScanTelemetryEnv): boolean {
+  return configuredProject(env) !== null;
+}
+
 function configuredProject(env: ScanTelemetryEnv): { key: string; host: string } | null {
   const key = env.VITE_POSTHOG_KEY?.trim() ?? '';
   const host = env.VITE_POSTHOG_HOST?.trim() ?? '';
@@ -303,10 +307,12 @@ export function createMedicineBoxScanPostHogAdapters(
 
   async function optOut(): Promise<void> {
     dropPending();
+    dropEvaluationPending();
     try {
       client?.optOutCapturing();
     } catch {
       sendEnabled = false;
+      evalSendEnabled = false;
     }
   }
 
@@ -321,6 +327,7 @@ export function createMedicineBoxScanPostHogAdapters(
 
   async function optOutEvaluationImage(): Promise<void> {
     dropEvaluationPending();
+    evalSendEnabled = false;
     try {
       if (!sendEnabled) {
         client?.optOutCapturing();
@@ -349,10 +356,12 @@ export function createMedicineBoxScanPostHogAdapters(
       const stillGranted = await deps.isScanTelemetryConsentGranted();
       if (!stillGranted || generation !== generationAtStart) {
         dropPending();
+        dropEvaluationPending();
         try {
           sdk.optOutCapturing();
         } catch {
           sendEnabled = false;
+          evalSendEnabled = false;
         }
         return { ok: true as const, value: undefined };
       }
@@ -447,10 +456,12 @@ export function createMedicineBoxScanPostHogAdapters(
       }
       if (!granted || generation !== generationAtStart) {
         dropPending();
+        dropEvaluationPending();
         try {
           client?.optOutCapturing();
         } catch {
           sendEnabled = false;
+          evalSendEnabled = false;
         }
         return { ok: true, value: undefined };
       }
@@ -494,11 +505,8 @@ export function createMedicineBoxScanPostHogAdapters(
         return { ok: true, value: undefined };
       }
       pendingEvaluation.push(validated);
-      try {
-        return await flushEvaluation(project, generationAtStart);
-      } catch {
-        return technicalUnexpected;
-      }
+      void flushEvaluation(project, generationAtStart).catch(() => technicalUnexpected);
+      return { ok: true, value: undefined };
     },
   };
 

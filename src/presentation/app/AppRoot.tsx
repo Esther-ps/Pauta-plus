@@ -36,6 +36,7 @@ import type { MedicineBoxCaptureSource } from '../../application/scan/medicine-b
 import type { MedicineBoxImageHandle } from '../../application/scan/medicine-box-handle-view.js';
 import type { MedicineBoxLabel } from '../../application/scan/medicine-box-label-view.js';
 import type { RecognizeMedicineBoxResult } from '../../application/scan/recognize-medicine-box.js';
+import type { EnqueueMedicineBoxScanEvaluationImageInput } from '../../application/scan/enqueue-medicine-box-scan-evaluation-image.js';
 import type { MedicineBoxScanObservation } from '../../application/scan/record-medicine-box-scan-telemetry.js';
 import type { CimaMedicineSummaryPage } from '../../application/cima/preview-cima-product-draft.js';
 
@@ -86,6 +87,7 @@ export type AppRootProps = ScheduleActions & {
   ) => Promise<CaptureMedicineBoxImageResult>;
   onRecognizeMedicineBox: (handle: MedicineBoxImageHandle) => Promise<RecognizeMedicineBoxResult>;
   onRecordScanTelemetry: (observation: MedicineBoxScanObservation) => Promise<Result<void>>;
+  onEnqueueScanEvaluationImage?: (input: EnqueueMedicineBoxScanEvaluationImageInput) => void;
   onDiscardMedicineBoxImage: (handle: MedicineBoxImageHandle) => Promise<Result<void>>;
   onFindCimaMedicinesForLabel: (
     label: MedicineBoxLabel,
@@ -354,6 +356,7 @@ export function AppRoot(props: AppRootProps) {
     onCaptureMedicineBoxImage: props.onCaptureMedicineBoxImage,
     onRecognizeMedicineBox: props.onRecognizeMedicineBox,
     onRecordScanTelemetry: props.onRecordScanTelemetry,
+    onEnqueueScanEvaluationImage: props.onEnqueueScanEvaluationImage,
     onDiscardMedicineBoxImage: props.onDiscardMedicineBoxImage,
     onFindCimaMedicinesForLabel: props.onFindCimaMedicinesForLabel,
     onTryRestoreMedicineBoxPreview: props.onTryRestoreMedicineBoxPreview,

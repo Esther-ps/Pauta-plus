@@ -41,8 +41,9 @@ import { grantScanTelemetryConsent } from './application/consent/grant-scan-tele
 import { withdrawScanEvaluationImageConsent } from './application/consent/withdraw-scan-evaluation-image-consent.js';
 import { withdrawScanTelemetryConsent } from './application/consent/withdraw-scan-telemetry-consent.js';
 import { scanEvaluationImagesEnabledFromVite } from './application/scan/scan-evaluation-image-env.js';
+import { enqueueMedicineBoxScanEvaluationImage } from './application/scan/enqueue-medicine-box-scan-evaluation-image.js';
+import { prepareMedicineBoxEvaluationImageCaptureIfAllowed } from './application/scan/prepare-medicine-box-evaluation-image-capture.js';
 import { recordMedicineBoxScanTelemetry } from './application/scan/record-medicine-box-scan-telemetry.js';
-import { submitMedicineBoxEvaluationImageFromCapture } from './application/scan/submit-medicine-box-evaluation-image-from-capture.js';
 import type { ConsentRepository } from './domain/consent/consent-repository.js';
 import type { OptionalConsentRepository } from './domain/consent/optional-consent-repository.js';
 import type { LocalDataWiper } from './domain/local-data/local-data-wiper.js';
@@ -73,9 +74,10 @@ import { findCimaMedicinesForLabel } from './application/scan/find-cima-medicine
 import { recognizeMedicineBox } from './application/scan/recognize-medicine-box.js';
 import {
   createMedicineBoxScanPostHogAdapters,
+  isScanTelemetryPostHogConfigured,
   type ScanTelemetryEnv,
 } from './infrastructure/scan/create-medicine-box-scan-telemetry.js';
-import { prepareMedicineBoxEvaluationImage } from './infrastructure/scan/prepare-medicine-box-evaluation-image.js';
+import { prepareMedicineBoxEvaluationImageBounded } from './infrastructure/scan/prepare-medicine-box-evaluation-image.js';
 import {
   adoptMedicineBoxRestoredCapture,
   createMedicineBoxImageAdapter,
@@ -192,6 +194,7 @@ export function createAppRootProps(persistence: AppPersistence): AppRootProps {
   const cima = getCimaMedicinesClient();
   const cimaDeps = { cima };
   const scanEvaluationImagesEnabled = scanEvaluationImagesEnabledFromVite();
+  const scanTelemetryEnv = scanTelemetryEnvFromVite();
   const isScanTelemetryConsentGranted = async () => {
     const status = await findScanTelemetryConsent({ consent: persistence.optionalConsent });
     return status.ok && status.value.granted;
@@ -202,31 +205,31 @@ export function createAppRootProps(persistence: AppPersistence): AppRootProps {
   };
 
   const medicineBoxScanPostHog = createMedicineBoxScanPostHogAdapters({
-    env: scanTelemetryEnvFromVite(),
+    env: scanTelemetryEnv,
     isScanTelemetryConsentGranted,
     isScanEvaluationImageConsentGranted,
     scanEvaluationImagesEnabled,
   });
   const medicineBoxScanTelemetry = medicineBoxScanPostHog.telemetry;
 
-  const evaluationImageSubmitDeps = {
+  const evaluationImageRecordDeps = {
     evaluationImage: medicineBoxScanPostHog.evaluationImage,
     scanEvaluationImagesEnabled,
     isScanTelemetryConsentGranted,
     isScanEvaluationImageConsentGranted,
-    prepareEvaluationImage: prepareMedicineBoxEvaluationImage,
+  };
+
+  const prepareEvaluationCaptureDeps = {
+    scanEvaluationImagesEnabled,
+    isPostHogConfigured: () => isScanTelemetryPostHogConfigured(scanTelemetryEnv),
+    isScanTelemetryConsentGranted,
+    isScanEvaluationImageConsentGranted,
+    prepareBounded: prepareMedicineBoxEvaluationImageBounded,
   };
 
   medicineBoxImage = createMedicineBoxImageAdapter({
-    onRecognitionEvaluationNotice: async (notice) => {
-      void submitMedicineBoxEvaluationImageFromCapture(evaluationImageSubmitDeps, {
-        filePath: notice.filePath,
-        metrics: notice.metrics,
-        outcome: notice.outcome,
-        errorCode: notice.errorCode,
-        captureSource: notice.captureSource,
-      });
-    },
+    prepareEvaluationImageCaptureIfAllowed: (filePath) =>
+      prepareMedicineBoxEvaluationImageCaptureIfAllowed(prepareEvaluationCaptureDeps, filePath),
   });
 
   const medicineBoxScanDeps = {
@@ -412,6 +415,8 @@ export function createAppRootProps(persistence: AppPersistence): AppRootProps {
       recognizeMedicineBox({ ...medicineBoxScanDeps, clock }, { handle }),
     onRecordScanTelemetry: (observation) =>
       recordMedicineBoxScanTelemetry({ telemetry: medicineBoxScanTelemetry }, observation),
+    onEnqueueScanEvaluationImage: (input) =>
+      enqueueMedicineBoxScanEvaluationImage(evaluationImageRecordDeps, input),
     onDiscardMedicineBoxImage: (handle) => discardMedicineBoxImage(medicineBoxScanDeps, { handle }),
     onFindCimaMedicinesForLabel: (label, page) =>
       findCimaMedicinesForLabel({ ...medicineBoxScanDeps, ...cimaDeps }, { label, page }),

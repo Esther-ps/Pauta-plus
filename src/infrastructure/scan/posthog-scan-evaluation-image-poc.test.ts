@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { MEDICINE_BOX_RECOGNITION_METRICS_FIXTURE } from '../../domain/scan/medicine-box-recognition-metrics-fixture.js';
 import {
   EVALUATION_IMAGE_CAPTURE_JSON_MAX_BYTES,
@@ -88,12 +88,100 @@ describe('PostHog scan_evaluation_image PoC', () => {
 
     imageGranted = true;
     await adapters.evaluationImage.record(built);
-    expect(captureCalls).toEqual([MEDICINE_BOX_SCAN_EVALUATION_IMAGE_EVENT]);
+    await vi.waitFor(() => expect(captureCalls).toEqual([MEDICINE_BOX_SCAN_EVALUATION_IMAGE_EVENT]));
 
     captureCalls.length = 0;
     telemetryGranted = false;
     await adapters.evaluationImage.record(built);
     expect(captureCalls).toEqual([]);
+  });
+
+  it('retira la cola de scan_evaluation_image y llama optOutCapturing al retirar telemetría de escaneo', async () => {
+    const captureCalls: string[] = [];
+    let releaseCapture!: () => void;
+    const client = {
+      init() {},
+      capture(event: string) {
+        captureCalls.push(event);
+        void new Promise<void>((resolve) => {
+          releaseCapture = () => resolve();
+        });
+        return {
+          uuid: '00000000-0000-4000-8000-000000000002',
+          event,
+          properties: {},
+        };
+      },
+      optOutCapturing: vi.fn(),
+      optInCapturing() {},
+    } satisfies ScanTelemetryPostHogClient;
+
+    const adapters = createMedicineBoxScanPostHogAdapters({
+      env: { VITE_POSTHOG_KEY: 'phc_test', VITE_POSTHOG_HOST: EU_HOST },
+      isScanTelemetryConsentGranted: async () => true,
+      isScanEvaluationImageConsentGranted: async () => true,
+      scanEvaluationImagesEnabled: true,
+      clientFactory: () => client,
+    });
+
+    const built = buildMedicineBoxScanEvaluationImagePayload({
+      metrics: MEDICINE_BOX_RECOGNITION_METRICS_FIXTURE,
+      evaluationImageDataUrl: EVALUATION_IMAGE_TEST_JPEG_DATA_URL,
+      evaluationImageEncodedBytes: 512,
+      outcome: 'succeeded',
+    });
+    if ('kind' in built) {
+      throw built;
+    }
+
+    await adapters.evaluationImage.optIn();
+  const recordPromise = adapters.evaluationImage.record(built);
+    await vi.waitFor(() => expect(captureCalls).toEqual([MEDICINE_BOX_SCAN_EVALUATION_IMAGE_EVENT]));
+    await adapters.telemetry.optOut();
+    expect(client.optOutCapturing).toHaveBeenCalled();
+    releaseCapture();
+    await recordPromise;
+
+    captureCalls.length = 0;
+    await adapters.evaluationImage.record(built);
+    await Promise.resolve();
+    expect(captureCalls).toEqual([]);
+  });
+
+  it('no bloquea record en scan_evaluation_image mientras el envío a PostHog sigue en curso', async () => {
+    const client: ScanTelemetryPostHogClient = {
+      init() {},
+      capture() {
+        return {
+          uuid: '00000000-0000-4000-8000-000000000003',
+          event: MEDICINE_BOX_SCAN_EVALUATION_IMAGE_EVENT,
+          properties: {},
+        };
+      },
+      optOutCapturing() {},
+      optInCapturing() {},
+    };
+
+    const adapters = createMedicineBoxScanPostHogAdapters({
+      env: { VITE_POSTHOG_KEY: 'phc_test', VITE_POSTHOG_HOST: EU_HOST },
+      isScanTelemetryConsentGranted: async () => true,
+      isScanEvaluationImageConsentGranted: async () => true,
+      scanEvaluationImagesEnabled: true,
+      clientFactory: () => client,
+    });
+
+    const built = buildMedicineBoxScanEvaluationImagePayload({
+      metrics: MEDICINE_BOX_RECOGNITION_METRICS_FIXTURE,
+      evaluationImageDataUrl: EVALUATION_IMAGE_TEST_JPEG_DATA_URL,
+      evaluationImageEncodedBytes: 512,
+      outcome: 'succeeded',
+    });
+    if ('kind' in built) {
+      throw built;
+    }
+
+    await adapters.evaluationImage.optIn();
+    await expect(adapters.evaluationImage.record(built)).resolves.toEqual({ ok: true, value: undefined });
   });
 });
 

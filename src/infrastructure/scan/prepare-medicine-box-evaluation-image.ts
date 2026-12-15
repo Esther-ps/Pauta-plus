@@ -4,6 +4,7 @@ import {
   EVALUATION_IMAGE_JPEG_QUALITY,
   EVALUATION_IMAGE_MAX_DATA_URL_CHARS,
   EVALUATION_IMAGE_MAX_SIDE_PX,
+  EVALUATION_IMAGE_PREPARE_TIMEOUT_MS,
   type PreparedMedicineBoxEvaluationImage,
 } from '../../domain/scan/medicine-box-scan-evaluation-image.js';
 
@@ -105,3 +106,25 @@ export function createPrepareMedicineBoxEvaluationImage(
 }
 
 export const prepareMedicineBoxEvaluationImage = createPrepareMedicineBoxEvaluationImage();
+
+export async function prepareMedicineBoxEvaluationImageBounded(
+  filePath: string,
+  timeoutMs: number = EVALUATION_IMAGE_PREPARE_TIMEOUT_MS,
+  prepare: (filePath: string) => Promise<PreparedMedicineBoxEvaluationImage | null> = prepareMedicineBoxEvaluationImage,
+): Promise<PreparedMedicineBoxEvaluationImage | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      prepare(filePath),
+      new Promise<null>((resolve) => {
+        timer = setTimeout(() => resolve(null), timeoutMs);
+      }),
+    ]);
+  } catch {
+    return null;
+  } finally {
+    if (timer !== undefined) {
+      clearTimeout(timer);
+    }
+  }
+}
