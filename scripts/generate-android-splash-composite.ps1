@@ -1,4 +1,4 @@
-﻿# Splash Android: lockup apilado Harbor (isotipo + wordmark + PAUTA_DAILY_TAGLINE).
+﻿# Splash Android: lockup Harbor en canvas cuadrado (zona segura del animated icon ~432px).
 param(
     [string]$RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 )
@@ -63,44 +63,47 @@ function DrawMark {
     $Graphics.ResetTransform()
 }
 
-$width = 640
-$height = 520
-$bitmap = New-Object System.Drawing.Bitmap $width, $height
+# Cuadrado recomendado para windowSplashScreenAnimatedIcon (evita recorte al escalar).
+$size = 432
+$bitmap = New-Object System.Drawing.Bitmap $size, $size
 $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
 $graphics.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
 $graphics.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAliasGridFit
 $graphics.Clear([System.Drawing.Color]::Transparent)
 
-$markScale = 2.0
+$markScale = 1.0
 $markWidth = 108 * $markScale
-$markX = ($width - $markWidth) / 2
-DrawMark -Graphics $graphics -OriginX $markX -OriginY 0 -Scale $markScale
+$markX = ($size - $markWidth) / 2
+$markY = 28
+DrawMark -Graphics $graphics -OriginX $markX -OriginY $markY -Scale $markScale
 
 $fontWord = New-Object System.Drawing.Font (
     "IBM Plex Sans",
-    52,
+    34,
     [System.Drawing.FontStyle]::Bold,
     [System.Drawing.GraphicsUnit]::Pixel
 )
-$wordmarkLabel = "pauta+"
-$wordSize = $graphics.MeasureString($wordmarkLabel, $fontWord)
-$wordX = ($width - $wordSize.Width) / 2
-$wordY = 108 * $markScale + 28
+$wordY = $markY + (108 * $markScale) + 18
 $brushWord = New-Object System.Drawing.SolidBrush $Wordmark
+$wordBase = $graphics.MeasureString("pauta", $fontWord)
+$totalWord = $graphics.MeasureString("pauta+", $fontWord)
+$wordX = ($size - $totalWord.Width) / 2
 $graphics.DrawString("pauta", $fontWord, $brushWord, $wordX, $wordY)
-$plusSize = $graphics.MeasureString("pauta", $fontWord)
-$graphics.DrawString("+", $fontWord, (New-Object System.Drawing.SolidBrush $WordmarkPlus), $wordX + $plusSize.Width - 4, $wordY - 8)
+$graphics.DrawString("+", $fontWord, (New-Object System.Drawing.SolidBrush $WordmarkPlus), $wordX + $wordBase.Width - 3, $wordY - 6)
 
 $fontTag = New-Object System.Drawing.Font (
     "IBM Plex Sans",
-    22,
+    15,
     [System.Drawing.FontStyle]::Regular,
     [System.Drawing.GraphicsUnit]::Pixel
 )
-$tagSize = $graphics.MeasureString($TaglineText, $fontTag)
-$tagX = ($width - $tagSize.Width) / 2
-$tagY = $wordY + 64
-$graphics.DrawString($TaglineText, $fontTag, (New-Object System.Drawing.SolidBrush $Tagline), $tagX, $tagY)
+$tagRect = [System.Drawing.RectangleF]::new(24, $wordY + 42, $size - 48, 120)
+$tagFormat = New-Object System.Drawing.StringFormat
+$tagFormat.Alignment = [System.Drawing.StringAlignment]::Center
+$tagFormat.LineAlignment = [System.Drawing.StringAlignment]::Near
+$brushTag = New-Object System.Drawing.SolidBrush $Tagline
+$graphics.DrawString($TaglineText, $fontTag, $brushTag, $tagRect, $tagFormat)
+$brushTag.Dispose()
 
 $outDir = Join-Path $RepoRoot "android\app\src\main\res\drawable-nodpi"
 if (-not (Test-Path $outDir)) {
@@ -112,7 +115,8 @@ $bitmap.Save($outPath, [System.Drawing.Imaging.ImageFormat]::Png)
 $fontWord.Dispose()
 $fontTag.Dispose()
 $brushWord.Dispose()
+$tagFormat.Dispose()
 $graphics.Dispose()
 $bitmap.Dispose()
 
-Write-Output "Splash composite written to $outPath"
+Write-Output "Splash icon (432x432) written to $outPath"

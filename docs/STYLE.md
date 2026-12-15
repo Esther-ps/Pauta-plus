@@ -12,7 +12,7 @@ Arranque del cliente y comprobaciones (`pnpm run dev`, `build`, `test`): [README
 - **Frase diaria (Harbor):** «Tú decides cuándo registrar cada toma.» — constante `PAUTA_DAILY_TAGLINE` en `src/presentation/brand/brand-content.ts`; en el lockup apilado (`pauta-logo-stacked.svg`).
 - **Implementación:** SVG canónicos en `public/brand/`; tipografía **IBM Plex Sans** servida desde `public/fonts/ibm-plex-sans/` (OFL, sin Google Fonts). Colores en `src/presentation/brand/brand-colors.ts`.
 - **Favicon:** `public/favicon.svg`.
-- **Android (nativo):** icono adaptativo con fondo `#1D4C5C` y primer plano **p** + **+** (`ic_launcher_foreground.xml`). Splash del sistema: fondo `#F2F5F6` y lockup apilado (`splash_composite` + `drawable-nodpi/splash_composite_image.png` generado con `scripts/generate-android-splash-composite.ps1`). PNG de launcher en `mipmap-*` vía `scripts/generate-android-launcher-png.ps1`.
+- **Android (nativo):** icono adaptativo con fondo `#1D4C5C` y primer plano **p** + **+** (`ic_launcher_foreground.xml`). Splash: fondo `#F2F5F6`, lockup en PNG cuadrado 432×432 (`splash_composite_image.png`, `scripts/generate-android-splash-composite.ps1`) para que el sistema no recorte el animated icon. PNG de launcher en `mipmap-*` vía `scripts/generate-android-launcher-png.ps1`.
 
 No uses la lámina de presentación completa como logotipo embebido ni símbolos de terceros u organismos oficiales.
 
