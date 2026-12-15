@@ -176,7 +176,7 @@ Un envío de datos personales a un servicio externo exige finalidad definida y d
 
 10.2. El **navegador** (Vite) sirve para desarrollar y comprobar interfaz y flujos funcionales. **Android Studio** y el emulador Android validan funcionalidades nativas. Los adaptadores o mocks del navegador deben diferenciarse de comportamiento nativo real.
 
-10.3. **iOS** no forma parte de esta entrega. La **validación sistemática en dispositivo Android físico** sigue **pendiente** hasta disponer de medios; no se documentan como garantizados comportamientos nativos no contrastados en hardware real.
+10.3. **iOS** queda **fuera del alcance de la versión actual** del cliente. La **validación sistemática en dispositivo Android físico** sigue **pendiente** como actividad de producto; no se documentan como garantizados comportamientos nativos no contrastados en hardware real.
 
 10.4. **Vitest** cubre pruebas automatizadas de dominio y casos de uso. Las reglas de negocio deben poder probarse sin dispositivo móvil, base de datos de producción ni API externa real.
 

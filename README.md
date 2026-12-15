@@ -2,7 +2,7 @@
 
 **Tu medicación y suplementación, bajo control.**
 
-Aplicación **mobile first** para organizar, registrar y hacer seguimiento de tomas de medicación y suplementación. Proyecto final del bootcamp AI Engineering (HealthTech). Público principal: personas de **30–50 años** que gestionan sus rutinas de forma autónoma.
+Aplicación **mobile first** para organizar, registrar y hacer seguimiento de tomas de medicación y suplementación. Público principal: personas de **30–50 años** que gestionan sus propias rutinas de forma autónoma.
 
 | | |
 | --- | --- |

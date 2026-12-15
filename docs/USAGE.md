@@ -36,7 +36,17 @@ Comprobaciones automatizadas y build local: [COMMANDS.md](COMMANDS.md) y [README
 
 ## Privacidad y datos locales
 
-Tras el consentimiento, la app abre **Hoy**. Los registros viven en SQLite en el dispositivo (IndexedDB/SQL.js en el navegador de desarrollo). Desde **Ajustes** puedes consultar la finalidad, retirar el consentimiento o borrar todos los datos. **Desinstalar** la aplicación en Android puede **eliminar** esos datos locales; no dependas de la app como única copia de tu historial.
+### Tres consentimientos independientes
+
+| Clave | Finalidad | Obligatorio para |
+| --- | --- | --- |
+| `privacy-v2` | Guardar medicación, pautas e historial en el dispositivo; recordatorios de pauta | Catálogo, panel, historial, PDF, CIMA tras el alta, OCR (salvo pantalla de privacidad) |
+| `scan-telemetry-v2` | Métricas técnicas del escaneo hacia PostHog (UE) | Ninguna función de producto; solo envío opcional de observaciones acotadas en Android |
+| `scan-evaluation-image-v1` | Imagen JPEG de prueba del intento hacia PostHog | Solo builds con `VITE_SCAN_EVALUATION_IMAGES` y telemetría activa; entornos de prueba |
+
+Retirar `privacy-v2` bloquea el uso de datos locales hasta volver a consentir o borrar. Retirar telemetría o evaluación visual detiene el envío correspondiente sin afectar al OCR ni al catálogo. Detalle normativo y de payload: [CONSTITUTION.md](CONSTITUTION.md) (§8), [THIRD_PARTY.md](THIRD_PARTY.md).
+
+Tras el consentimiento de privacidad, la app abre **Hoy**. Los registros viven en SQLite en el dispositivo (IndexedDB/SQL.js en el navegador de desarrollo). Desde **Ajustes** puedes consultar la finalidad, retirar el consentimiento o borrar todos los datos. **Desinstalar** la aplicación en Android puede **eliminar** esos datos locales; no dependas de la app como única copia de tu historial.
 
 La consulta a **CIMA-AEMPS** envía términos de búsqueda públicos; el servicio puede registrar también la **dirección IP** de la conexión (véase [THIRD_PARTY.md](THIRD_PARTY.md)).
 

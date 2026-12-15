@@ -35,7 +35,7 @@ Carta funcional para usuarios y tabla resumida: [USAGE.md](USAGE.md#estado-del-m
 | Telemetría del escaneo | `posthog-js` | Opcional y desactivada por defecto; solo Android; consentimiento `scan-telemetry-v2`; `VITE_POSTHOG_HOST` en la región EU; sin clave o sin host el adaptador no envía |
 | Ficheros y compartir (Android) | `@capacitor/filesystem`, `@capacitor/share` | Escribir el PDF en caché y abrir el selector del sistema; navegador: descarga con `Blob` |
 
-**Sustituciones respecto a planes anteriores:** Electron (descartado) → Capacitor; Ionic React → **Tailwind CSS + daisyUI** (stack de diseño del bootcamp, menor curva de aprendizaje).
+**Sustituciones respecto a planes anteriores:** Electron (descartado) → Capacitor; Ionic React → **Tailwind CSS + daisyUI** (stack de diseño acordado, menor curva de aprendizaje).
 
 **Validación de versiones:** al inicializar el proyecto, alinear `@capacitor/core`, plugins oficiales, Vite, React, Tailwind, daisyUI y el plugin SQLite elegido. Registrar versiones fijadas en el plan de la tarea de scaffold.
 
@@ -228,14 +228,14 @@ Funciones async. Reciben sus dependencias en un argumento y devuelven `Promise<R
 | Fecha | Regla | Decisión | Motivo |
 | --- | --- | --- | --- |
 | 2026-12-05 | R-AGT-01 | Mapa provisional sin framework | Estado previo |
-| 2026-12-06 | — | Capacitor + Vite + React | Sustituye Electron; plazo bootcamp |
-| 2026-12-06 | — | Ionic React descartado | Tailwind + daisyUI (bootcamp) |
+| 2026-12-06 | — | Capacitor + Vite + React | Sustituye Electron; entrega mobile |
+| 2026-12-06 | — | Ionic React descartado | Tailwind + daisyUI (tema `pauta`) |
 | 2026-12-06 | — | Pruebas: navegador + emulador Android | Físico e iOS pendientes de medios |
 | 2026-12-09 | R-ERR-05 | `Result` y catálogo de dominio | Una sola forma de entrega en el cliente |
 | 2026-12-09 | R-PAR-08 | Casos de uso como funciones | Intensidad proporcional al cliente |
 | 2026-12-09 | — | Tailwind por plugin de Vite | Instalación vigente de Tailwind y daisyUI |
 | 2026-12-09 | — | Fronteras con dependency-cruiser | El scaffold fija la herramienta y el comando |
 | 2026-12-09 | — | pnpm + override `tar` 8.0.2 | Instalaciones reproducibles; auditoría sin hallazgos en `tar` |
-| 2026-12-09 | — | Tema daisyUI `pauta` | Identidad sanitaria; modo claro fijo; ver [STYLE.md](STYLE.md) |
+| 2026-12-15 | — | Tema daisyUI `pauta` (Azul noche) | Identidad sanitaria; modo oscuro fijo; ver [STYLE.md](STYLE.md) |
 | 2026-12-11 | — | Texto del envase en el dispositivo | ML Kit 16.0.1 empaquetado; la imagen se descarta; web e iOS sin reconocimiento |
 | 2026-12-14 | — | Telemetría PostHog del escaneo, opcional | Consentimiento `scan-telemetry-v1` distinto de `privacy-v2`; envío solo con clave y host EU; cola en memoria; payload acotado en dominio y en `before_send` |

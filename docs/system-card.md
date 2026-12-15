@@ -9,6 +9,12 @@ pauta+ es una aplicación **mobile first** (Vite + React + TypeScript, **Capacit
 
 Fuente: package.json; docs/ARCHITECTURE.md; docs/CONSTITUTION.md (stack)
 
+## Despliegue sin Docker
+
+El producto es un **cliente** empaquetado (web estática + proyecto Gradle Android). El flujo de entrega es `pnpm run build` → `pnpm run cap:sync` → `assembleDebug` o release firmado en Android Studio. No hay servicios HTTP propios, workers ni bases de datos en servidor en el MVP: SQLite vive en el dispositivo y CIMA-AEMPS es un tercero consultado bajo demanda. Contenedores Docker no aportan valor al ciclo de build actual (no orquestan runtime de la app ni entorno de datos centralizado). Un entorno reproducible del cliente se obtiene con Node 24+, pnpm bloqueado, JDK del Android Studio y el SDK declarado en `android/`. Langfuse u otros stacks locales para agentes de desarrollo son opcionales y no sustituyen el empaquetado de la app.
+
+Fuente: docs/ARCHITECTURE.md; docs/CONSTITUTION.md (stack excluido); [COMMANDS.md](COMMANDS.md)
+
 ## Uso previsto y fuera de uso
 
 - **Uso previsto:** organización personal de medicación y suplementación por adultos en su dispositivo.
@@ -35,7 +41,7 @@ Fuente: docs/THIRD_PARTY.md; `setup-compliance detect` (aiSignals vacío en npm;
 5. **Supervisión humana:** la persona revisa el texto del envase y confirma el alta (docs/CONSTITUTION.md 7.5).
 6. **Guardrails OCR on-device:** límites de imagen y texto, un reconocimiento en vuelo, tiempo máximo e intentos por sesión — `src/domain/scan/medicine-box-ocr-guardrails.ts`, implementación en [ARCHITECTURE.md](ARCHITECTURE.md) y amenazas en [security.md](security.md).
 
-Los informes con métricas concretas de sesiones, matrices fechadas o recuentos históricos de pruebas no forman parte de la documentación versionada; se usan en evaluaciones externas al repositorio.
+Los informes con métricas concretas de sesiones, matrices fechadas o recuentos históricos de pruebas no forman parte de la documentación versionada del producto.
 
 **Langfuse:** variables opcionales en `.env.example` para telemetría local del flujo de agentes de desarrollo (`setup-langfuse`). No monitoriza ML Kit ni el OCR de la app, y no recibe las observaciones de escaneo.
 
