@@ -13,6 +13,7 @@ import {
 } from '../../application/scan/medicine-box-label-view.js';
 import type { CaptureMedicineBoxImageResult } from '../../application/scan/capture-medicine-box-image.js';
 import type { EnqueueMedicineBoxScanEvaluationImageInput } from '../../application/scan/enqueue-medicine-box-scan-evaluation-image.js';
+import { logScanEvaluationDiag, scanEvaluationDiagReason } from '../../application/scan/scan-evaluation-image-diag.js';
 import type { RecognizeMedicineBoxResult } from '../../application/scan/recognize-medicine-box.js';
 import type { PreparedMedicineBoxEvaluationImage } from '../../domain/scan/medicine-box-scan-evaluation-image.js';
 import type { MedicineBoxScanEvaluationOutcome } from '../../domain/scan/medicine-box-scan-evaluation-image.js';
@@ -162,12 +163,35 @@ export function MedicineBoxScanSession({
     errorCode: MedicineBoxScanAttemptErrorCode | undefined,
     evaluationImagePrepared: PreparedMedicineBoxEvaluationImage | null | undefined,
   ): void {
-    if (!onEnqueueScanEvaluationImage || !recognitionMetrics || !evaluationImagePrepared) {
+    if (!onEnqueueScanEvaluationImage) {
+      logScanEvaluationDiag('enqueue', { reason: scanEvaluationDiagReason('enqueue_callback_missing') });
+      return;
+    }
+    if (!recognitionMetrics) {
+      logScanEvaluationDiag('enqueue', { reason: scanEvaluationDiagReason('enqueue_missing_metrics') });
+      return;
+    }
+    if (!evaluationImagePrepared) {
+      logScanEvaluationDiag('enqueue', {
+        reason: scanEvaluationDiagReason('enqueue_missing_prepared_image'),
+        attemptId: recognitionMetrics.attemptId,
+        outcome,
+      });
       return;
     }
     if (outcome === 'failed' && !errorCode) {
+      logScanEvaluationDiag('enqueue', {
+        reason: scanEvaluationDiagReason('enqueue_missing_error_code'),
+        attemptId: recognitionMetrics.attemptId,
+      });
       return;
     }
+    logScanEvaluationDiag('enqueue', {
+      reason: scanEvaluationDiagReason('enqueue_dispatch'),
+      attemptId: recognitionMetrics.attemptId,
+      outcome,
+      errorCode: errorCode ?? null,
+    });
     onEnqueueScanEvaluationImage({
       metrics: recognitionMetrics,
       outcome,

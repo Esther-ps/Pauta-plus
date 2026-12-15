@@ -99,7 +99,7 @@ public class MedicineBoxRecognizerPlugin extends Plugin {
                         result.put("rawText", joinLines(text));
                         call.resolve(result);
                     } finally {
-                        finishRecognition(fileToDelete);
+                        finishRecognition();
                     }
                 })
                 .addOnFailureListener(error -> {
@@ -110,11 +110,11 @@ public class MedicineBoxRecognizerPlugin extends Plugin {
                             call.reject("Recognition failed");
                         }
                     } finally {
-                        finishRecognition(fileToDelete);
+                        finishRecognition();
                     }
                 });
         } catch (Exception error) {
-            finishRecognition(fileToDelete);
+            finishRecognition();
             call.reject("Could not read the image");
         }
     }
@@ -125,9 +125,12 @@ public class MedicineBoxRecognizerPlugin extends Plugin {
         call.resolve();
     }
 
-    private void finishRecognition(File fileToDelete) {
+    /**
+     * Clears the in-flight lock only. App-owned temporaries are removed from JS via {@link #discard}
+     * after optional evaluation JPEG preparation in the WebView.
+     */
+    private void finishRecognition() {
         recognitionInFlight.set(false);
-        deleteIfAppTemporary(fileToDelete);
     }
 
     private static boolean isImageTooLargeError(IOException error) {

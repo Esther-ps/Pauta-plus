@@ -7,6 +7,7 @@ import {
   EVALUATION_IMAGE_PREPARE_TIMEOUT_MS,
   type PreparedMedicineBoxEvaluationImage,
 } from '../../domain/scan/medicine-box-scan-evaluation-image.js';
+import { logScanEvaluationDiag, scanEvaluationDiagReason } from '../../application/scan/scan-evaluation-image-diag.js';
 
 export type { PreparedMedicineBoxEvaluationImage };
 
@@ -29,6 +30,7 @@ function scaleToMaxSide(width: number, height: number, maxSide: number): { width
 
 async function defaultLoadImage(filePath: string): Promise<HTMLImageElement | null> {
   if (typeof Image === 'undefined') {
+    logScanEvaluationDiag('prepare_encode', { reason: scanEvaluationDiagReason('prepare_no_image_element') });
     return null;
   }
   const url = Capacitor.convertFileSrc(filePath);
@@ -43,9 +45,11 @@ async function defaultLoadImage(filePath: string): Promise<HTMLImageElement | nu
   try {
     await loaded;
   } catch {
+    logScanEvaluationDiag('prepare_encode', { reason: scanEvaluationDiagReason('prepare_image_load_failed') });
     return null;
   }
   if (image.naturalWidth <= 0 || image.naturalHeight <= 0) {
+    logScanEvaluationDiag('prepare_encode', { reason: scanEvaluationDiagReason('prepare_image_empty_dimensions') });
     return null;
   }
   return image;
@@ -76,11 +80,13 @@ export function createPrepareMedicineBoxEvaluationImage(
     const scaled = scaleToMaxSide(image.naturalWidth, image.naturalHeight, EVALUATION_IMAGE_MAX_SIDE_PX);
     const canvas = deps.createCanvas(scaled.width, scaled.height);
     if (!canvas) {
+      logScanEvaluationDiag('prepare_encode', { reason: scanEvaluationDiagReason('prepare_no_canvas') });
       return null;
     }
 
     const context = canvas.getContext('2d');
     if (!context) {
+      logScanEvaluationDiag('prepare_encode', { reason: scanEvaluationDiagReason('prepare_no_canvas_context') });
       return null;
     }
 
@@ -90,10 +96,14 @@ export function createPrepareMedicineBoxEvaluationImage(
     try {
       dataUrl = canvas.toDataURL('image/jpeg', EVALUATION_IMAGE_JPEG_QUALITY);
     } catch {
+      logScanEvaluationDiag('prepare_encode', { reason: scanEvaluationDiagReason('prepare_data_url_failed') });
       return null;
     }
 
     if (!dataUrl.startsWith(EVALUATION_IMAGE_DATA_URL_PREFIX) || dataUrl.length > EVALUATION_IMAGE_MAX_DATA_URL_CHARS) {
+      logScanEvaluationDiag('prepare_encode', {
+        reason: scanEvaluationDiagReason('prepare_data_url_invalid_or_too_large'),
+      });
       return null;
     }
 
@@ -113,13 +123,21 @@ export async function prepareMedicineBoxEvaluationImageBounded(
   prepare: (filePath: string) => Promise<PreparedMedicineBoxEvaluationImage | null> = prepareMedicineBoxEvaluationImage,
 ): Promise<PreparedMedicineBoxEvaluationImage | null> {
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let timedOut = false;
   try {
-    return await Promise.race([
+    const result = await Promise.race([
       prepare(filePath),
       new Promise<null>((resolve) => {
-        timer = setTimeout(() => resolve(null), timeoutMs);
+        timer = setTimeout(() => {
+          timedOut = true;
+          resolve(null);
+        }, timeoutMs);
       }),
     ]);
+    if (timedOut && result === null) {
+      logScanEvaluationDiag('prepare_bounded', { reason: scanEvaluationDiagReason('prepare_timed_out'), timeoutMs });
+    }
+    return result;
   } catch {
     return null;
   } finally {

@@ -31,6 +31,7 @@ import type {
   MedicineBoxImagePort,
   MedicineBoxRecognizeResult,
 } from '../../domain/scan/medicine-box-image-port.js';
+import { logScanEvaluationDiag, scanEvaluationDiagReason } from '../../application/scan/scan-evaluation-image-diag.js';
 import type { PreparedMedicineBoxEvaluationImage } from '../../domain/scan/medicine-box-scan-evaluation-image.js';
 import {
   captureMedicineBoxPhoto,
@@ -284,13 +285,33 @@ export function createMedicineBoxImageAdapter(
           }
         }
       } finally {
-        if ('metrics' in recognizeResult && recognizeResult.metrics && deps.prepareEvaluationImageCaptureIfAllowed) {
+        const recognitionMetrics =
+          'metrics' in recognizeResult ? recognizeResult.metrics : undefined;
+        if (recognitionMetrics && deps.prepareEvaluationImageCaptureIfAllowed) {
+          logScanEvaluationDiag('adapter_prepare', {
+            phase: scanEvaluationDiagReason('adapter_prepare_start'),
+            attemptId: recognitionMetrics.attemptId,
+          });
           try {
             const evaluationImagePrepared = await deps.prepareEvaluationImageCaptureIfAllowed(stored.filePath);
             recognizeResult = { ...recognizeResult, evaluationImagePrepared };
+            logScanEvaluationDiag('adapter_prepare', {
+              phase: scanEvaluationDiagReason('adapter_prepare_done'),
+              attemptId: recognitionMetrics.attemptId,
+              prepared: evaluationImagePrepared !== null,
+            });
           } catch {
             recognizeResult = { ...recognizeResult, evaluationImagePrepared: null };
+            logScanEvaluationDiag('adapter_prepare', {
+              phase: scanEvaluationDiagReason('adapter_prepare_threw'),
+              attemptId: recognitionMetrics.attemptId,
+            });
           }
+        } else if (recognitionMetrics && !deps.prepareEvaluationImageCaptureIfAllowed) {
+          logScanEvaluationDiag('adapter_prepare', {
+            reason: scanEvaluationDiagReason('adapter_prepare_skipped_no_hook'),
+            attemptId: recognitionMetrics.attemptId,
+          });
         }
         forgetHandle(handle);
         if (nativeRecognition) {
