@@ -8,7 +8,7 @@ Estas rutas son la referencia válida para ubicar archivos. El stack del cliente
 
 | Estado | Ámbito |
 | --- | --- |
-| **Implementado** | Desarrollo **funcional** del MVP acordado y **acabado visual** (tema `pauta`, barra inferior Hoy / Medicación / Vademécum / Historial / Ajustes); capas bajo `src/`; SQLite/SQL.js; CIMA REST; ML Kit en Android; recordatorios con aplazamiento; consentimiento `privacy-v2`; OCR con revisión humana; **informe PDF** local; telemetría técnica opcional del escaneo (PostHog, consentimiento `scan-telemetry-v2`). |
+| **Implementado** | Desarrollo **funcional** del MVP acordado y **acabado visual** (tema `pauta`, barra inferior Hoy / Medicación / Vademécum / Historial / Ajustes); capas bajo `src/`; SQLite/SQL.js; CIMA REST; ML Kit en Android; recordatorios con aplazamiento; consentimiento `privacy-v2`; OCR con revisión humana; **informe PDF** local; observabilidad opcional del escaneo en PostHog (métricas `scan-telemetry-v2`; imágenes de evaluación `scan-evaluation-image-v1` si el build lo habilita). |
 | **Pendiente** | Validación sistemática en **dispositivo Android físico** (recordatorios en background, OCR, modo avión, etc.). |
 | **Fuera de alcance** | Cliente **iOS** en esta entrega; backend/sincronización; diario de síntomas. |
 
@@ -35,7 +35,7 @@ Carta funcional para usuarios y tabla resumida: [USAGE.md](USAGE.md#estado-del-m
 | Telemetría del escaneo | `posthog-js` | Opcional y desactivada por defecto; solo Android; consentimiento `scan-telemetry-v2`; `VITE_POSTHOG_HOST` en la región EU; sin clave o sin host el adaptador no envía |
 | Ficheros y compartir (Android) | `@capacitor/filesystem`, `@capacitor/share` | Escribir el PDF en caché y abrir el selector del sistema; navegador: descarga con `Blob` |
 
-**Sustituciones respecto a planes anteriores:** Electron (descartado) → Capacitor; Ionic React → **Tailwind CSS + daisyUI** (stack de diseño del bootcamp, menor curva de aprendizaje).
+**Sustituciones respecto a planes anteriores:** Electron (descartado) → Capacitor; Ionic React → **Tailwind CSS + daisyUI** (stack de diseño acordado, menor curva de aprendizaje).
 
 **Validación de versiones:** al inicializar el proyecto, alinear `@capacitor/core`, plugins oficiales, Vite, React, Tailwind, daisyUI y el plugin SQLite elegido. Registrar versiones fijadas en el plan de la tarea de scaffold.
 
@@ -116,7 +116,7 @@ En Android, el catálogo y el vademécum leen el texto de la caja en el disposit
 - **Presentación** (`src/presentation/scan/`): `MedicineBoxScanSession.tsx` orquesta el flujo desde `ProductsScreen` y `VademecumScreen`; revisión y UI. Recibe callbacks desde `src/app-bootstrap.ts` y no importa dominio, infraestructura ni platform.
 - **Nativo:** `MedicineBoxRecognizerPlugin` en `android/app/src/main/java/plus/pauta/app/`, registrado en `MainActivity`. La dependencia es `com.google.mlkit:text-recognition` 16.0.1, modelo latino empaquetado en el APK, sin descarga de Play Services.
 
-La imagen sirve para el reconocimiento y se borra al reconocer, al repetir, al cancelar o al salir. No queda en SQLite ni sale hacia CIMA como imagen. Las fronteras entre capas se comprueban con `pnpm run check:boundaries`.
+La imagen del intento sirve al reconocimiento local (ML Kit y, si aplica, medición de calidad en canvas muestreado) y se descarta del flujo de producto al reconocer, repetir, cancelar o salir. No persiste en SQLite ni se envía a CIMA como imagen. **Excepción:** si el build habilita `VITE_SCAN_EVALUATION_IMAGES`, el proyecto PostHog EU está configurado y los consentimientos `scan-telemetry-v2` y `scan-evaluation-image-v1` están activos, una JPEG re-encodada del intento puede encolarse hacia PostHog (`scan_evaluation_image`); sin esas condiciones, no hay salida de fotografía hacia pauta+. Las fronteras entre capas se comprueban con `pnpm run check:boundaries`.
 
 ### Guardrails de recursos y seguridad (OCR)
 
@@ -146,6 +146,18 @@ En Android, con reconocimiento disponible, la sesión puede registrar observacio
 - **Composición:** `src/app-bootstrap.ts` crea el adaptador con el entorno Vite y la lectura del consentimiento.
 
 La lista cerrada de propiedades, «Discard client IP data» en el proyecto PostHog y los límites de borrado están en [CONSTITUTION.md](CONSTITUTION.md) y [THIRD_PARTY.md](THIRD_PARTY.md). Langfuse no recibe estas observaciones.
+
+### Imágenes de evaluación del escaneo (PostHog)
+
+Canal **opcional** y distinto de las métricas anteriores: evento `scan_evaluation_image` hacia el endpoint `/batch/` de PostHog (no pasa por la cola de `posthog-js` ni por `before_send` de métricas; el SDK bloquea ese nombre de evento en `before_send`). Por defecto la imagen del escaneo solo se procesa y descarta en dispositivo; la subida a PostHog ocurre únicamente cuando se cumplen las condiciones de esta sección.
+
+- **Condiciones:** Android; `VITE_SCAN_EVALUATION_IMAGES` en el build; consentimientos `scan-telemetry-v2` y `scan-evaluation-image-v1`; proyecto EU con clave y host.
+- **Dominio** (`medicine-box-scan-evaluation-image.ts`): payload con `attemptId`, esquema versionado, data URL JPEG acotado, bytes codificados, `outcome`, `errorCode` y `captureSource` opcional; límites de lado, calidad, tiempo de preparación y tamaño del data URL (`EVALUATION_IMAGE_*`).
+- **Aplicación** (`enqueue-medicine-box-scan-evaluation-image.ts`, casos de uso de consentimiento): encola solo si los consentimientos y el build lo permiten.
+- **Infraestructura** (`create-medicine-box-scan-telemetry.ts`, adaptador de evaluación): cola en memoria separada; `optOut` de telemetría vacía métricas e imágenes; retirar solo `scan-evaluation-image-v1` vacía la cola de imágenes sin desactivar métricas; reintento tras pérdida de red solo si ambos consentimientos siguen activos.
+- **Presentación:** mismos interruptores en Privacidad y Ajustes (etiquetas en `privacy-content.ts` y `settings-content.ts`).
+
+Fuente de propiedades, conservación en PostHog y riesgos: [THIRD_PARTY.md](THIRD_PARTY.md).
 
 ## Exportación de informe PDF
 
@@ -228,14 +240,14 @@ Funciones async. Reciben sus dependencias en un argumento y devuelven `Promise<R
 | Fecha | Regla | Decisión | Motivo |
 | --- | --- | --- | --- |
 | 2026-12-05 | R-AGT-01 | Mapa provisional sin framework | Estado previo |
-| 2026-12-06 | — | Capacitor + Vite + React | Sustituye Electron; plazo bootcamp |
-| 2026-12-06 | — | Ionic React descartado | Tailwind + daisyUI (bootcamp) |
+| 2026-12-06 | — | Capacitor + Vite + React | Sustituye Electron; entrega mobile |
+| 2026-12-06 | — | Ionic React descartado | Tailwind + daisyUI (tema `pauta`) |
 | 2026-12-06 | — | Pruebas: navegador + emulador Android | Físico e iOS pendientes de medios |
 | 2026-12-09 | R-ERR-05 | `Result` y catálogo de dominio | Una sola forma de entrega en el cliente |
 | 2026-12-09 | R-PAR-08 | Casos de uso como funciones | Intensidad proporcional al cliente |
 | 2026-12-09 | — | Tailwind por plugin de Vite | Instalación vigente de Tailwind y daisyUI |
 | 2026-12-09 | — | Fronteras con dependency-cruiser | El scaffold fija la herramienta y el comando |
 | 2026-12-09 | — | pnpm + override `tar` 8.0.2 | Instalaciones reproducibles; auditoría sin hallazgos en `tar` |
-| 2026-12-09 | — | Tema daisyUI `pauta` | Identidad sanitaria; modo claro fijo; ver [STYLE.md](STYLE.md) |
+| 2026-12-15 | — | Tema daisyUI `pauta` (Azul noche) | Identidad sanitaria; modo oscuro fijo; ver [STYLE.md](STYLE.md) |
 | 2026-12-11 | — | Texto del envase en el dispositivo | ML Kit 16.0.1 empaquetado; la imagen se descarta; web e iOS sin reconocimiento |
 | 2026-12-14 | — | Telemetría PostHog del escaneo, opcional | Consentimiento `scan-telemetry-v1` distinto de `privacy-v2`; envío solo con clave y host EU; cola en memoria; payload acotado en dominio y en `before_send` |

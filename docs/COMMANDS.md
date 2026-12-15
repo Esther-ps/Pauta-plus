@@ -46,12 +46,25 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/generate-android-spl
 
 ## Build Android desde consola
 
-Con JDK y SDK configurados:
+Con JDK del Android Studio (`JAVA_HOME` apuntando al JBR) y SDK configurados, **desde la raíz del repositorio**:
 
 ```powershell
+pnpm install --frozen-lockfile
+pnpm run build
+pnpm run cap:sync
 cd android
 .\gradlew.bat assembleDebug
 ```
+
+**Salida:** `android/app/build/outputs/apk/debug/app-debug.apk`. No commitees artefactos bajo `android/app/build/`.
+
+**Instalación (APK debug):** copia el fichero al dispositivo y ábrelo con permiso de orígenes desconocidos. Con depuración USB activa, ejecuta `adb install` **desde la raíz del repositorio** (no desde `android/`), porque la ruta del APK es relativa a esa raíz:
+
+```powershell
+adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+Atajo previo al Gradle: `pnpm run android:prepare` equivale a `build` + `cap:sync`.
 
 ## Comprobación local completa
 
@@ -65,6 +78,18 @@ pnpm run check:boundaries
 pnpm run build
 pnpm run cap:sync
 ```
+
+### Qué aporta cada paso (batería acordada)
+
+| Comando | Ámbito |
+| --- | --- |
+| `pnpm test` | Dominio, aplicación, adaptadores de infraestructura (incl. guardrails OCR, PostHog acotado, consentimientos) con Vitest |
+| `pnpm run check:boundaries` | dependency-cruiser sobre `src/`; dominio sin imports de presentación, React ni Capacitor |
+| `pnpm run build` | Tipos TypeScript y bundle de producción web hacia `dist/` |
+| `pnpm audit` | Vulnerabilidades conocidas en dependencias npm del cliente |
+| `pnpm run cap:sync` | Copia del build web al proyecto Android antes de Gradle o Android Studio |
+
+Una salida sin error en test, fronteras y build indica que el cliente web cumple la comprobación automatizada previa al empaquetado Android. Los comportamientos nativos (recordatorios en background, OCR con ML Kit en hardware, modo avión) requieren contraste en emulador o dispositivo según [ARCHITECTURE.md](ARCHITECTURE.md). No fijes en documentación matrices fechadas ni recuentos históricos de una sesión: la constitución (§10.6) reserva esa evidencia puntual fuera del control de versiones del código.
 
 Flujo delivery-workflow y APM: [CONTRIBUTING.md](CONTRIBUTING.md) (`apm install`, forge, variables en `.env`).
 

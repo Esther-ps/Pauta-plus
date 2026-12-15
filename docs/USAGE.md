@@ -36,13 +36,27 @@ Comprobaciones automatizadas y build local: [COMMANDS.md](COMMANDS.md) y [README
 
 ## Privacidad y datos locales
 
-Tras el consentimiento, la app abre **Hoy**. Los registros viven en SQLite en el dispositivo (IndexedDB/SQL.js en el navegador de desarrollo). Desde **Ajustes** puedes consultar la finalidad, retirar el consentimiento o borrar todos los datos. **Desinstalar** la aplicación en Android puede **eliminar** esos datos locales; no dependas de la app como única copia de tu historial.
+### Tres consentimientos independientes
+
+| Clave | Finalidad | Obligatorio para |
+| --- | --- | --- |
+| `privacy-v2` | Guardar medicación, pautas e historial en el dispositivo; recordatorios de pauta | Catálogo, panel, historial, PDF, CIMA tras el alta, OCR (salvo pantalla de privacidad) |
+| `scan-telemetry-v2` | Métricas técnicas del escaneo hacia PostHog (UE) | Ninguna función de producto; solo envío opcional de observaciones acotadas en Android |
+| `scan-evaluation-image-v1` | JPEG re-encodada del intento hacia PostHog (`scan_evaluation_image`) | Build con `VITE_SCAN_EVALUATION_IMAGES`, métricas activas y fotografías de prueba sin datos personales |
+
+Retirar `privacy-v2` bloquea el uso de datos locales hasta volver a consentir o borrar. Retirar telemetría o evaluación visual detiene el envío correspondiente sin afectar al OCR ni al catálogo. Detalle normativo y de payload: [CONSTITUTION.md](CONSTITUTION.md) (§8), [THIRD_PARTY.md](THIRD_PARTY.md).
+
+Tras el consentimiento de privacidad, la app abre **Hoy**. Los registros viven en SQLite en el dispositivo (IndexedDB/SQL.js en el navegador de desarrollo). Desde **Ajustes** puedes consultar la finalidad, retirar el consentimiento o borrar todos los datos. **Desinstalar** la aplicación en Android puede **eliminar** esos datos locales; no dependas de la app como única copia de tu historial.
 
 La consulta a **CIMA-AEMPS** envía términos de búsqueda públicos; el servicio puede registrar también la **dirección IP** de la conexión (véase [THIRD_PARTY.md](THIRD_PARTY.md)).
 
 El OCR con **ML Kit** procesa la imagen en el dispositivo; pauta+ aplica medidas para limitar telemetría del SDK, pero **no** se garantiza ausencia total de tráfico de red hacia Google sin auditoría de red (véase [ARCHITECTURE.md](ARCHITECTURE.md)).
 
-En la pantalla de privacidad y en **Ajustes** hay un segundo interruptor, **Enviar métricas técnicas del escaneo**. Está apagado hasta que lo actives. Es independiente del consentimiento para guardar la medicación en el dispositivo: apagarlo deja igual el catálogo, las pautas, el panel, CIMA, el reconocimiento y los recordatorios. Si lo activas, y solo en Android con el proyecto configurado, la app puede enviar a PostHog (Unión Europea) el curso técnico del escaneo: si terminó, cuántos campos del borrador traen texto, la duración del reconocimiento, la duración del flujo desde el inicio de sesión, códigos de fallo y, por intento de reconocimiento sobre una foto, medidas locales de calidad de imagen (sin subir la foto). El adaptador desactiva GeoIP en el evento (`$geoip_disable`) y no envía el texto leído, los nombres, las imágenes ni las pautas. En desarrollo usa datos ficticios. Borrar los datos de la app no borra métricas que PostHog ya haya recibido. Detalle: [THIRD_PARTY.md](THIRD_PARTY.md).
+En **Privacidad** (primera vez) hay dos interruptores **independientes** entre sí y del consentimiento de datos locales: **Enviar métricas técnicas del escaneo** y **Compartir imágenes de evaluación del escaneo**. En **Ajustes** las mismas finalidades aparecen como **Compartir estadísticas del escaneo** (bloque «Estadísticas del escaneo del envase») y **Enviar fotos de prueba del escaneo** (bloque «Fotos para revisar el escaneo»). Por defecto están apagados. Retirar cualquiera de los dos detiene solo ese envío; el catálogo, las pautas, el panel, CIMA, el reconocimiento y los recordatorios siguen igual.
+
+**Métricas técnicas (`scan-telemetry-v2`):** solo en Android, con proyecto PostHog EU configurado y el interruptor activo, la app puede enviar a PostHog el curso **técnico** del escaneo vía `posthog-js`: cierre de sesión, campos del borrador con texto sobre cinco, duraciones, códigos de fallo y, por intento sobre foto, `attemptId` y **medidas numéricas** locales de calidad de imagen. **No se envían fotografías** ni el texto leído, los nombres ni las pautas. GeoIP desactivado en el evento (`$geoip_disable`). Borrar datos locales no borra copias ya recibidas en PostHog.
+
+**Imágenes de evaluación (`scan-evaluation-image-v1`):** canal **distinto** de las métricas. Solo si el build lleva `VITE_SCAN_EVALUATION_IMAGES`, PostHog EU está configurado y están activos **ambos** interruptores (métricas e imágenes), Android puede enviar el evento `scan_evaluation_image` con una JPEG re-encodada del intento (véase [Escanear el envase](#escanear-el-envase-en-android)). Activar solo métricas **no** sube fotos. Detalle de payload y límites: [THIRD_PARTY.md](THIRD_PARTY.md).
 
 > **Aviso:** pauta+ organiza información personal; no diagnostica ni recomienda tratamientos. Ver [CONSTITUTION.md](CONSTITUTION.md).
 
@@ -64,11 +78,13 @@ Desde **Pautas**: editar, pausar, reanudar y eliminar. Desactivar un producto de
 
 ## Escanear el envase en Android
 
-Desde **Medicación** o **Vademécum**, lectura **local** con **Google ML Kit** 16.0.1 (cámara o galería). Revisas el borrador, puedes buscar en CIMA (con red) y confirmas. La imagen temporal se descarta al terminar o cancelar. No disponible en navegador. La pauta se crea después en **Pautas**. Las métricas técnicas de ese flujo solo salen si activaste el consentimiento de telemetría y el entorno tiene clave y host de PostHog; si no, el escaneo sigue igual.
+Desde **Medicación** o **Vademécum**, lectura **local** con **Google ML Kit** 16.0.1 (cámara o galería). Revisas el borrador, puedes buscar en CIMA (con red) y confirmas. La fotografía del intento se procesa en el dispositivo y **no** queda en SQLite; por defecto se descarta al reconocer, repetir, cancelar o salir. La **única** salida opcional de píxeles hacia pauta+ es el envío de evaluación a PostHog descrito abajo (build, consentimientos y proyecto EU). No disponible en navegador. La pauta se crea después en **Pautas**.
+
+Las **métricas técnicas** de ese flujo (sin fotografías) solo salen con `scan-telemetry-v2` activo y clave y host de PostHog; si no, el escaneo es el mismo.
 
 Para **contrastar calidad de imagen y resultado del OCR**, repite el mismo conjunto de fotos de prueba (ficticias o de caja de medicamento de laboratorio) en el emulador o dispositivo con telemetría activada y revisa en PostHog los eventos `attempt_succeeded` y `attempt_failed` agrupados por `attemptId` y por las puntuaciones de imagen. La app no rechaza fotos por umbral de calidad.
 
-**Evaluación visual (solo entornos de prueba):** con `VITE_SCAN_EVALUATION_IMAGES=true` en el build, PostHog EU configurado, consentimiento de métricas técnicas y un tercer interruptor **Compartir imágenes de evaluación del escaneo**, Android puede enviar además el evento `scan_evaluation_image` con una JPEG re-encodada en la propiedad `evaluationImageDataUrl` (data URL `data:image/jpeg;base64,...`, sin EXIF). En PostHog, abre **Actividad**, filtra por `scan_evaluation_image` y por `attemptId`, expande el evento y comprueba que la imagen se renderiza (no basta con base64 suelto). Correlaciona con `attempt_succeeded` / `attempt_failed` del mismo `attemptId`. Usa solo fotografías de prueba sin datos personales. PoC automatizada de tamaño: `posthog-scan-evaluation-image-poc.test.ts`; ingestión real opcional con `RUN_POSTHOG_EVALUATION_POC=1` y las variables PostHog en el entorno.
+**Evaluación visual del intento (opcional):** con `VITE_SCAN_EVALUATION_IMAGES` en el build, PostHog EU configurado, **Compartir estadísticas del escaneo** activo y **Enviar fotos de prueba del escaneo** activo en Ajustes, Android puede enviar el evento `scan_evaluation_image` (JPEG re-encodada en `evaluationImageDataUrl`, sin EXIF ni texto leído). En PostHog, filtra por `scan_evaluation_image` y `attemptId` y revisa la imagen en el evento; correlación con métricas del mismo `attemptId`. Usa solo fotografías de prueba. Comportamiento y límites: [THIRD_PARTY.md](THIRD_PARTY.md) y [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Consultar CIMA-AEMPS
 

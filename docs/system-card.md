@@ -9,6 +9,12 @@ pauta+ es una aplicación **mobile first** (Vite + React + TypeScript, **Capacit
 
 Fuente: package.json; docs/ARCHITECTURE.md; docs/CONSTITUTION.md (stack)
 
+## Despliegue sin Docker
+
+El producto es un **cliente** empaquetado (web estática + proyecto Gradle Android). El flujo de entrega es `pnpm run build` → `pnpm run cap:sync` → `assembleDebug` o release firmado en Android Studio. No hay servicios HTTP propios, workers ni bases de datos en servidor en el MVP: SQLite vive en el dispositivo y CIMA-AEMPS es un tercero consultado bajo demanda. Contenedores Docker no aportan valor al ciclo de build actual (no orquestan runtime de la app ni entorno de datos centralizado). Un entorno reproducible del cliente se obtiene con Node 24+, pnpm bloqueado, JDK del Android Studio y el SDK declarado en `android/`. Langfuse u otros stacks locales para agentes de desarrollo son opcionales y no sustituyen el empaquetado de la app.
+
+Fuente: docs/ARCHITECTURE.md; docs/CONSTITUTION.md (stack excluido); [COMMANDS.md](COMMANDS.md)
+
 ## Uso previsto y fuera de uso
 
 - **Uso previsto:** organización personal de medicación y suplementación por adultos en su dispositivo.
@@ -35,11 +41,11 @@ Fuente: docs/THIRD_PARTY.md; `setup-compliance detect` (aiSignals vacío en npm;
 5. **Supervisión humana:** la persona revisa el texto del envase y confirma el alta (docs/CONSTITUTION.md 7.5).
 6. **Guardrails OCR on-device:** límites de imagen y texto, un reconocimiento en vuelo, tiempo máximo e intentos por sesión — `src/domain/scan/medicine-box-ocr-guardrails.ts`, implementación en [ARCHITECTURE.md](ARCHITECTURE.md) y amenazas en [security.md](security.md).
 
-Los informes con métricas concretas de sesiones, matrices fechadas o recuentos históricos de pruebas no forman parte de la documentación versionada; se usan en evaluaciones externas al repositorio.
+Los informes con métricas concretas de sesiones, matrices fechadas o recuentos históricos de pruebas no forman parte de la documentación versionada del producto.
 
 **Langfuse:** variables opcionales en `.env.example` para telemetría local del flujo de agentes de desarrollo (`setup-langfuse`). No monitoriza ML Kit ni el OCR de la app, y no recibe las observaciones de escaneo.
 
-**PostHog (`posthog-js`):** opcional en el cliente para métricas técnicas del escaneo en Android. El envío exige el consentimiento `scan-telemetry-v2` y `VITE_POSTHOG_KEY` junto con `VITE_POSTHOG_HOST` de la región EU. El payload incluye duraciones separadas de análisis de calidad y OCR, estado de medición (`validated` o `unavailable`) y esquema versionado de métricas de imagen; sin texto OCR ni medicación. El consentimiento `scan-telemetry-v1` no autoriza las propiedades nuevas. No hay `identify` ni perfiles de persona (`person_profiles: 'never'`). En proyectos de prueba deben usarse datos ficticios; «Discard client IP data» es un ajuste del proyecto PostHog y no declara anonimización completa. El acuerdo de encargado y el borrado de copias ya recibidas quedan pendientes antes de usuarios reales (orientación preventiva CL-01 en `docs/CONSTITUTION.md`).
+**PostHog (observabilidad del OCR en cliente):** herramienta opcional de observabilidad del flujo ML Kit en Android vía `posthog-js` (métricas) e ingestión `/batch/` (imágenes de evaluación). Métricas: consentimiento `scan-telemetry-v2`, clave y host EU. Imágenes: además `scan-evaluation-image-v1` y `VITE_SCAN_EVALUATION_IMAGES` en el build. El payload de métricas incluye duraciones, estado de medición y esquema versionado; sin texto OCR ni medicación. Las imágenes son JPEG re-encodadas del intento (`scan_evaluation_image`), sin EXIF. `scan-telemetry-v1` no autoriza propiedades nuevas de calidad. El adaptador no llama a `identify` y configura `person_profiles: 'never'`; el SDK puede generar en memoria `distinct_id` y metadatos `$*` acotados en `before_send` (véase [THIRD_PARTY.md](THIRD_PARTY.md)). Retirar consentimiento vacía colas en memoria; copias ya aceptadas por PostHog quedan fuera del borrado local. En proyectos de prueba, datos ficticios; «Discard client IP data» no equivale a anonimización completa. Acuerdo de encargado y supresión en proveedor pendientes (CL-01 en `docs/CONSTITUTION.md`). Detalle: [THIRD_PARTY.md](THIRD_PARTY.md).
 
 Fuente: docs/CONSTITUTION.md (§8 y §10.6); docs/ARCHITECTURE.md; .env.example; README.md (alcance)
 
