@@ -76,6 +76,8 @@ Privacidad sin consentimiento y recordatorios del sistema quedan **fuera** de la
 
 Respetar `env(safe-area-inset-*)` en cabecera y barra inferior.
 
+Barra inferior: fondo blanco siempre; pestaña activa con isotipo en pastilla `#0B1733` y texto `#0B1733` legible (`pauta-bottom-nav-item`, sin `btn-ghost` que rellena la celda).
+
 ## Accesibilidad
 
 - Texto en tarjetas y paneles blancos: `base-content` sobre `base-100`.

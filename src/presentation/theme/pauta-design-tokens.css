@@ -321,8 +321,48 @@
     @apply flex min-h-[3.25rem] w-full items-center justify-between gap-3 rounded-[var(--radius-pauta)] bg-base-100 px-4 py-3 text-left font-medium text-base-content transition hover:bg-base-100/95;
   }
 
+  .pauta-bottom-nav-item {
+    @apply flex h-auto min-h-12 w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-none border-0 bg-transparent px-0.5 py-1 shadow-none;
+    color: inherit;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .pauta-bottom-nav-item:hover,
+  .pauta-bottom-nav-item:focus-visible {
+    background-color: transparent;
+  }
+
+  .pauta-bottom-nav-item:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: -2px;
+  }
+
+  .pauta-bottom-nav-item[data-active='true'],
+  .pauta-bottom-nav-item[aria-current='page'] {
+    background-color: transparent;
+  }
+
+  .pauta-bottom-nav-label {
+    max-width: 100%;
+    text-align: center;
+    font-size: 0.8125rem;
+    line-height: 1.2;
+    font-weight: 500;
+    color: #5f6b7c;
+    white-space: normal;
+  }
+
+  .pauta-bottom-nav-item[data-active='true'] .pauta-bottom-nav-label {
+    color: #0b1733;
+    font-weight: 600;
+  }
+
   .pauta-nav-glyph-wrap {
     @apply flex h-9 w-9 items-center justify-center rounded-xl;
+  }
+
+  .pauta-nav-glyph-wrap[data-active='false'] {
+    color: #5f6b7c;
   }
 
   .pauta-nav-glyph-wrap[data-active='true'] {

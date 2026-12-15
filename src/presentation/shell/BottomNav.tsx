@@ -9,7 +9,7 @@ type BottomNavProps = {
 export function BottomNav({ active, onSelect }: BottomNavProps) {
   return (
     <nav
-      className="z-10 shrink-0 border-t border-base-content/10 bg-base-100 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1"
+      className="pauta-bottom-nav z-10 shrink-0 border-t border-base-content/10 bg-base-100 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1"
       aria-label="Secciones principales"
     >
       <ul className="mx-auto grid max-w-2xl grid-cols-5 gap-0 px-[max(0px,env(safe-area-inset-left))] pr-[max(0px,env(safe-area-inset-right))]">
@@ -19,16 +19,15 @@ export function BottomNav({ active, onSelect }: BottomNavProps) {
             <li key={item.tab}>
               <button
                 type="button"
-                className={`btn btn-ghost btn-sm flex h-auto min-h-12 w-full flex-col gap-0.5 rounded-none px-0 pauta-text-nav ${
-                  selected ? 'font-medium text-base-content' : 'font-normal text-base-content/65'
-                }`}
+                className="pauta-bottom-nav-item"
+                data-active={selected ? 'true' : 'false'}
                 aria-current={selected ? 'page' : undefined}
                 onClick={() => onSelect(item.tab)}
               >
                 <span className="pauta-nav-glyph-wrap" data-active={selected ? 'true' : 'false'}>
                   <NavGlyph tab={item.tab} />
                 </span>
-                <span className="max-w-full px-0.5 text-center leading-tight whitespace-normal">{item.shortLabel}</span>
+                <span className="pauta-bottom-nav-label">{item.shortLabel}</span>
               </button>
             </li>
           );
