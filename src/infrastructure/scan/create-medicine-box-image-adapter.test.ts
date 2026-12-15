@@ -113,6 +113,61 @@ describe('createMedicineBoxImageAdapter', () => {
     });
   });
 
+  it('returns scan.busy for a second recognition while native work continues after js timeout', async () => {
+    vi.useFakeTimers();
+    captureMedicineBoxPhoto
+      .mockResolvedValueOnce({
+        outcome: 'captured',
+        filePath: '/cache/slow-a.jpg',
+        previewUri: 'file://slow-a',
+      })
+      .mockResolvedValueOnce({
+        outcome: 'captured',
+        filePath: '/cache/slow-b.jpg',
+        previewUri: 'file://slow-b',
+      });
+
+    let settleFirst!: (value: { rawText: string }) => void;
+    recognize.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          settleFirst = resolve;
+        }),
+    );
+    recognize.mockResolvedValueOnce({ rawText: 'Producto B' });
+
+    const adapter = createMedicineBoxImageAdapter();
+    const firstCapture = await adapter.capture('camera');
+    const secondCapture = await adapter.capture('camera');
+    if (firstCapture.outcome !== 'captured' || secondCapture.outcome !== 'captured') {
+      throw new Error('expected two captures');
+    }
+
+    const firstRecognition = adapter.recognize(firstCapture.value.handle);
+    await vi.advanceTimersByTimeAsync(MEDICINE_BOX_OCR_RECOGNITION_TIMEOUT_MS + 1);
+    await expect(firstRecognition).resolves.toEqual({
+      outcome: 'failed',
+      error: { kind: 'UNAVAILABLE', code: 'scan.recognition_timeout' },
+    });
+    expect(cancelActiveRecognition).toHaveBeenCalledTimes(1);
+
+    const blocked = await adapter.recognize(secondCapture.value.handle);
+    expect(blocked).toEqual({
+      outcome: 'failed',
+      error: { kind: 'CONFLICT', code: 'scan.busy' },
+    });
+
+    settleFirst({ rawText: 'Producto A tardío' });
+  await vi.waitFor(async () => {
+      const afterDrain = await adapter.recognize(secondCapture.value.handle);
+      expect(afterDrain).toEqual({
+        outcome: 'recognized',
+        rawText: 'Producto B',
+      });
+    });
+    vi.useRealTimers();
+  });
+
   it('returns scan.recognition_timeout on js timeout and cancels native recognition', async () => {
     vi.useFakeTimers();
     captureMedicineBoxPhoto.mockResolvedValue({

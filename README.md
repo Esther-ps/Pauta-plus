@@ -55,7 +55,7 @@ copy .env.example .env
 
 `FORGE_TOKEN` en `.env` si usas delivery-workflow. No subas `.env`.
 
-`VITE_POSTHOG_KEY` y `VITE_POSTHOG_HOST` van comentadas en `.env.example`. Sirven para las métricas técnicas del escaneo en Android: consentimiento aparte y host de la región EU (por ejemplo `https://eu.i.posthog.com`). Si quedan vacías, la app no envía esas métricas y el escaneo sigue igual. En el bootcamp los datos de prueba son ficticios.
+`VITE_POSTHOG_KEY` y `VITE_POSTHOG_HOST` van comentadas en `.env.example`. Sirven para las métricas técnicas del escaneo en Android: consentimiento aparte y host de la región EU (por ejemplo `https://eu.i.posthog.com`). Si quedan vacías, la app no envía esas métricas y el escaneo sigue igual. En desarrollo y pruebas usa datos ficticios.
 
 ### 3. Navegador
 
@@ -105,8 +105,7 @@ Más comandos (`test`, `audit`, comprobación completa): [docs/COMMANDS.md](docs
 | [docs/CONSTITUTION.md](docs/CONSTITUTION.md) | Stack aprobado, límites sanitarios, RGPD |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Capas, SQLite, CIMA, ML Kit, telemetría opcional del escaneo, recordatorios |
 | [docs/STYLE.md](docs/STYLE.md) | Tema daisyUI `pauta` |
-| [docs/validation-bootcamp.md](docs/validation-bootcamp.md) | Matriz de validación bootcamp |
-| [docs/ai-act.md](docs/ai-act.md) | Clasificación orientativa AI Act (bootcamp) |
+| [docs/ai-act.md](docs/ai-act.md) | Clasificación orientativa AI Act |
 | [docs/dpia.md](docs/dpia.md) | Evaluación de impacto en protección de datos (orientativa) |
 | [docs/security.md](docs/security.md) | Modelo de amenazas y mitigaciones |
 | [docs/system-card.md](docs/system-card.md) | Ficha del sistema, despliegue y límites |

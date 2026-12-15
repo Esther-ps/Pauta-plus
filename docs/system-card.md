@@ -12,7 +12,7 @@ Fuente: package.json; docs/ARCHITECTURE.md; docs/CONSTITUTION.md (stack)
 ## Uso previsto y fuera de uso
 
 - **Uso previsto:** organización personal de medicación y suplementación por adultos en su dispositivo.
-- **Usuarios:** personas que gestionan sus propias rutinas (30–50 años, perfil bootcamp).
+- **Usuarios:** personas que gestionan sus propias rutinas de forma autónoma (público previsto 30–50 años).
 - **Fuera de uso:** diagnóstico, recomendación de tratamiento, sustitución del criterio profesional sanitario (docs/CONSTITUTION.md).
 
 Fuente: README.md; docs/CONSTITUTION.md (§7)
@@ -26,13 +26,22 @@ Fuente: docs/THIRD_PARTY.md; `setup-compliance detect` (aiSignals vacío en npm;
 
 ## Evaluación
 
-Pruebas automatizadas Vitest, fronteras de capas (`check:boundaries`), build web y Gradle `assembleDebug` documentados en `docs/validation-bootcamp.md`. Supervisión humana en OCR y decisiones de medicación (docs/CONSTITUTION.md 7.5). Guardrails de OCR on-device (límites de imagen y texto, un reconocimiento en vuelo, tiempo máximo e intentos por sesión): `src/domain/scan/medicine-box-ocr-guardrails.ts` y `docs/security.md`.
+**Metodología (sin resultados puntuales en el repositorio):**
+
+1. **Vitest:** dominio, aplicación y adaptadores acotados según el plan de cada tarea.
+2. **Fronteras de capas:** `pnpm run check:boundaries` (dependency-cruiser).
+3. **Build cliente:** `pnpm run build`, `pnpm run cap:sync` y, cuando aplique, Gradle `assembleDebug` (comandos en [COMMANDS.md](COMMANDS.md) y [README.md](../README.md#arranque)).
+4. **Nativo Android:** recordatorios, OCR y entrega offline se contrastan en emulador o dispositivo según [ARCHITECTURE.md](ARCHITECTURE.md); la validación sistemática en hardware físico sigue pendiente. No documentar como garantizado un comportamiento nativo no contrastado (docs/CONSTITUTION.md §10.5–10.6).
+5. **Supervisión humana:** la persona revisa el texto del envase y confirma el alta (docs/CONSTITUTION.md 7.5).
+6. **Guardrails OCR on-device:** límites de imagen y texto, un reconocimiento en vuelo, tiempo máximo e intentos por sesión — `src/domain/scan/medicine-box-ocr-guardrails.ts`, implementación en [ARCHITECTURE.md](ARCHITECTURE.md) y amenazas en [security.md](security.md).
+
+Los informes con métricas concretas de sesiones, matrices fechadas o recuentos históricos de pruebas no forman parte de la documentación versionada; se usan en evaluaciones externas al repositorio.
 
 **Langfuse:** variables opcionales en `.env.example` para telemetría local del flujo de agentes de desarrollo (`setup-langfuse`). No monitoriza ML Kit ni el OCR de la app, y no recibe las observaciones de escaneo.
 
-**PostHog (`posthog-js`):** opcional en el cliente para métricas técnicas del escaneo en Android. El envío exige el consentimiento `scan-telemetry-v1` y `VITE_POSTHOG_KEY` junto con `VITE_POSTHOG_HOST` de la región EU. El payload queda acotado (sin texto OCR ni medicación). No hay `identify` ni perfiles de persona (`person_profiles: 'never'`). El proyecto de prueba del bootcamp usa datos ficticios; los eventos se suprimen al cerrar la evaluación. «Discard client IP data» es un ajuste de ese proyecto y no declara anonimización completa. El acuerdo de encargado y el borrado de copias ya recibidas quedan pendientes antes de usuarios reales (orientación preventiva CL-01 en `docs/CONSTITUTION.md`).
+**PostHog (`posthog-js`):** opcional en el cliente para métricas técnicas del escaneo en Android. El envío exige el consentimiento `scan-telemetry-v1` y `VITE_POSTHOG_KEY` junto con `VITE_POSTHOG_HOST` de la región EU. El payload queda acotado (sin texto OCR ni medicación). No hay `identify` ni perfiles de persona (`person_profiles: 'never'`). En proyectos de prueba deben usarse datos ficticios; «Discard client IP data» es un ajuste del proyecto PostHog y no declara anonimización completa. El acuerdo de encargado y el borrado de copias ya recibidas quedan pendientes antes de usuarios reales (orientación preventiva CL-01 en `docs/CONSTITUTION.md`).
 
-Fuente: docs/validation-bootcamp.md; .env.example; README.md (alcance)
+Fuente: docs/CONSTITUTION.md (§8 y §10.6); docs/ARCHITECTURE.md; .env.example; README.md (alcance)
 
 ## Limitaciones y riesgos
 

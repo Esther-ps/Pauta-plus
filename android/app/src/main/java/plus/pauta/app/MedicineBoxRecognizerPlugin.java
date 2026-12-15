@@ -122,7 +122,6 @@ public class MedicineBoxRecognizerPlugin extends Plugin {
     @PluginMethod
     public void cancelActiveRecognition(PluginCall call) {
         recognitionCancelled.set(true);
-        recognitionInFlight.set(false);
         call.resolve();
     }
 

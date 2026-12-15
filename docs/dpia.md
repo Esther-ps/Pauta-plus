@@ -8,7 +8,7 @@ Reglamento (UE) 2016/679, art. 35. Fecha: 2026-12-14.
 - **Rol en el tratamiento:** la persona usuaria trata sus propios datos en el dispositivo; formalización del rol antes de distribución amplia pendiente.
 - **Interesados:** usuarios adultos que gestionan su propia medicación o suplementación.
 - **Categorías especiales:** medicamentos, suplementos, pautas y registros de tomas (datos de salud en el sentido del RGPD 9).
-- **Estado de la DPIA:** pendiente de evaluar necesidad formal antes de despliegue con usuarios reales (esta ficha es base orientativa del bootcamp, no sustituye una DPIA aprobada).
+- **Estado de la DPIA:** pendiente de evaluar necesidad formal antes de despliegue con usuarios reales (esta ficha es base orientativa, no sustituye una DPIA aprobada).
 
 Fuente: docs/CONSTITUTION.md, sección «Datos personales»
 
@@ -16,7 +16,7 @@ Fuente: docs/CONSTITUTION.md, sección «Datos personales»
 
 Organización y seguimiento de tomas: catálogo de productos, pautas, panel diario, historial, recordatorios locales (Android), consulta documental CIMA-AEMPS, OCR opcional del envase en dispositivo. Datos en SQLite local; imagen de envase procesada y descartada tras OCR.
 
-Tratamiento opcional y separado: con el consentimiento `scan-telemetry-v1`, Android puede enviar a PostHog (alojamiento EU) métricas técnicas del escaneo. El payload queda acotado a inicio y cierre de sesión, códigos técnicos de fallo, duración del reconocimiento, duración del flujo desde el inicio de sesión, campos del borrador con texto sobre cinco y origen cámara o galería. Cada evento aceptado lleva `$geoip_disable: true` además de «Discard client IP data» en el proyecto. Quedan fuera el texto leído, los nombres, las imágenes y las pautas. Permanece desactivado hasta que la persona lo concede. La evaluación del bootcamp usa datos ficticios y los eventos del proyecto de prueba se suprimen al cerrarla. Borrar los datos locales no borra copias ya recibidas en PostHog.
+Tratamiento opcional y separado: con el consentimiento `scan-telemetry-v1`, Android puede enviar a PostHog (alojamiento EU) métricas técnicas del escaneo. El payload queda acotado a inicio y cierre de sesión, códigos técnicos de fallo, duración del reconocimiento, duración del flujo desde el inicio de sesión, campos del borrador con texto sobre cinco y origen cámara o galería. Cada evento aceptado lleva `$geoip_disable: true` además de «Discard client IP data» en el proyecto. Quedan fuera el texto leído, los nombres, las imágenes y las pautas. Permanece desactivado hasta que la persona lo concede. En proyectos PostHog de prueba deben usarse datos ficticios; el operador define conservación y supresión de eventos recibidos. Borrar los datos locales no borra copias ya recibidas en PostHog.
 
 Fuente: README.md; docs/ARCHITECTURE.md; docs/CONSTITUTION.md (§8)
 
@@ -62,7 +62,7 @@ Fuente: docs/CONSTITUTION.md; android/app/src/main/AndroidManifest.xml; src/pres
 
 - **Langfuse (opcional):** comentado en `.env.example` para trazas del entorno de desarrollo con agentes (`LANGFUSE_HOST` local). `setup-compliance detect` puede marcar `traceMonitoring.declared` sin que esté activo. No monitoriza ML Kit, el OCR ni los datos de medicación de la app, y no recibe las observaciones de PostHog.
 - **App (MVP):** sin backend analítico propio. Las pautas y el historial permanecen en el dispositivo. El único envío de producto hacia un servicio de métricas es el de PostHog descrito arriba, acotado y opcional.
-- **PostHog:** `posthog-js` en el cliente, desactivado por defecto. Exige consentimiento `scan-telemetry-v1`, `VITE_POSTHOG_KEY` y `VITE_POSTHOG_HOST` de la región EU. El proyecto de prueba del bootcamp usa datos ficticios; los eventos se suprimen al cerrar la evaluación. «Discard client IP data» es un ajuste de ese proyecto. El acuerdo de encargado y el canal de derechos sobre copias ya recibidas siguen pendientes antes de usuarios reales.
+- **PostHog:** `posthog-js` en el cliente, desactivado por defecto. Exige consentimiento `scan-telemetry-v1`, `VITE_POSTHOG_KEY` y `VITE_POSTHOG_HOST` de la región EU. Los proyectos de prueba usan datos ficticios; «Discard client IP data» es un ajuste del proyecto PostHog configurado. El acuerdo de encargado y el canal de derechos sobre copias ya recibidas siguen pendientes antes de usuarios reales.
 
 Fuente: .env.example; `setup-compliance detect` (traceMonitoring.declared, active: false)
 

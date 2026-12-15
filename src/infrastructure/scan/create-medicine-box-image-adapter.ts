@@ -95,14 +95,15 @@ async function abortNativeRecognitionAfterJsTimeout(): Promise<void> {
   try {
     await MedicineBoxRecognizer.cancelActiveRecognition();
   } catch {
-    // Best-effort: libera mutex nativo si el timeout de JS disparó antes que ML Kit.
+    // Best-effort: marca cancelación nativa; el mutex se libera cuando ML Kit termine.
   }
 }
 
-async function recognizeWithTimeout(path: string): Promise<{ rawText: string }> {
+async function recognizeWithTimeout(
+  nativeRecognition: Promise<{ rawText: string }>,
+): Promise<{ rawText: string }> {
   let timeoutId: ReturnType<typeof setTimeout> | undefined;
   let timedOut = false;
-  const nativeRecognition = MedicineBoxRecognizer.recognize({ path });
   try {
     return await Promise.race([
       nativeRecognition,
@@ -123,6 +124,14 @@ async function recognizeWithTimeout(path: string): Promise<{ rawText: string }> 
     if (timeoutId !== undefined) {
       clearTimeout(timeoutId);
     }
+  }
+}
+
+async function drainNativeRecognition(nativeRecognition: Promise<{ rawText: string }>): Promise<void> {
+  try {
+    await nativeRecognition;
+  } catch {
+    // El timeout o la cancelación ya devolvieron error al usuario; esperar evita solapar con el mutex nativo.
   }
 }
 
@@ -172,8 +181,9 @@ export function createMedicineBoxImageAdapter(): MedicineBoxImagePort {
       }
 
       recognitionInFlight = true;
+      const nativeRecognition = MedicineBoxRecognizer.recognize({ path: stored.filePath });
       try {
-        const result = await recognizeWithTimeout(stored.filePath);
+        const result = await recognizeWithTimeout(nativeRecognition);
         const rawText = normalizeMedicineBoxOcrText(result.rawText);
         if (blankText(rawText)) {
           return { outcome: 'failed', error: scanTextMissing() };
@@ -185,8 +195,10 @@ export function createMedicineBoxImageAdapter(): MedicineBoxImagePort {
         }
         return mapNativeRecognitionError(error);
       } finally {
-        recognitionInFlight = false;
         forgetHandle(handle);
+        void drainNativeRecognition(nativeRecognition).finally(() => {
+          recognitionInFlight = false;
+        });
       }
     },
 

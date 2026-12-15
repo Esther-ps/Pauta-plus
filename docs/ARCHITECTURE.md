@@ -4,7 +4,7 @@ Mapa técnico de capas, integraciones y decisiones de implementación. Las **nor
 
 Estas rutas son la referencia válida para ubicar archivos. El stack del cliente está **aprobado** en la constitución: Capacitor, React, TypeScript, Vite, Tailwind CSS, daisyUI, Zustand, SQLite, Vitest y, de forma opcional, `posthog-js` para métricas técnicas del escaneo. Comandos de instalación, build, pruebas y sync Android: [COMMANDS.md](COMMANDS.md); arranque rápido: [README.md](../README.md#arranque).
 
-## Alcance implementado vs pendiente (entrega bootcamp)
+## Alcance implementado vs pendiente (entrega actual)
 
 | Estado | Ámbito |
 | --- | --- |
@@ -46,7 +46,7 @@ Carta funcional para usuarios y tabla resumida: [USAGE.md](USAGE.md#estado-del-m
 - **Mobile first** en diseño y layouts (Tailwind responsive / contenedor móvil en navegador).
 - **Navegador:** desarrollo y pruebas funcionales de UI y flujos sin APIs nativas (o con mocks). El reconocimiento del envase no está disponible.
 - **Emulador Android:** pruebas Capacitor, SQLite nativo, notificaciones y lectura del envase en la medida que el emulador lo permita.
-- **Dispositivo Android físico:** validación sistemática **pendiente**; el emulador cubre parte de la evidencia (véase [validation-bootcamp.md](validation-bootcamp.md)).
+- **Dispositivo Android físico:** validación sistemática **pendiente**; el emulador cubre parte del contraste nativo (metodología en «Sistema de recordatorios» y [CONSTITUTION.md](CONSTITUTION.md) §10.6).
 - **iOS:** **fuera del alcance** de esta entrega; sin build ni pruebas en esta fase.
 
 ## Contexto de arquitectura
@@ -196,7 +196,7 @@ Puerto en dominio; adaptador en infraestructura; orquestación en aplicación; r
 
 ### Restricciones conocidas (iOS)
 
-- Cliente **iOS fuera del alcance** de esta entrega bootcamp; sin build ni pruebas documentadas aquí.
+- Cliente **iOS fuera del alcance** de esta entrega; sin build ni pruebas documentadas aquí.
 
 ## Intensidad y organización
 
