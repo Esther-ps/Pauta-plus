@@ -14,7 +14,6 @@ import {
   ACTIVE_STATUS_LABEL,
   ADD_PRODUCT_LABEL,
   SCAN_MEDICINE_LABEL,
-  BACK_HOME_LABEL,
   CANCEL_EDIT_LABEL,
   DEACTIVATE_LABEL,
   DELETE_CONFIRM_MESSAGE,
@@ -34,6 +33,10 @@ import {
 } from './product-content.js';
 import { productMessageForCode } from './product-messages.js';
 import { useProductsUiStore } from './products-ui-store.js';
+import { formatProductDisplay } from './format-product-display.js';
+import { PanelCloseButton } from '../ui/PanelCloseButton.js';
+import { RowActionsMenu } from '../ui/RowActionsMenu.js';
+import { VisualOptionPreviewBar } from './VisualOptionPreviewBar.js';
 
 export type ProductsScreenProps = {
   onBack?: () => void;
@@ -65,8 +68,9 @@ const emptyForm: ProductFormState = {
   notes: '',
 };
 
+const SCHEDULES_ROW_LABEL = 'Pautas y horarios';
+
 export function ProductsScreen({
-  onBack,
   onOpenSchedules,
   onFindProducts,
   onRegisterProduct,
@@ -86,6 +90,9 @@ export function ProductsScreen({
   const operationInFlight = useProductsUiStore((state) => state.operationInFlight);
   const beginOperation = useProductsUiStore((state) => state.beginOperation);
   const endOperation = useProductsUiStore((state) => state.endOperation);
+
+  const activeItems = items.filter((item) => item.active);
+  const inactiveItems = items.filter((item) => !item.active);
 
   async function refreshList(): Promise<void> {
     const result = await onFindProducts();
@@ -136,6 +143,12 @@ export function ProductsScreen({
     setErrorCode(null);
   }
 
+  function closeForm(): void {
+    setFormMode(null);
+    setEditingId(null);
+    setErrorCode(null);
+  }
+
   async function runMutation(action: () => Promise<Result<unknown>>): Promise<void> {
     const generation = beginOperation();
     if (generation === null) {
@@ -179,197 +192,199 @@ export function ProductsScreen({
     }
   }
 
+  function renderProductRow(item: ProductView) {
+    const lines = formatProductDisplay(item.name, item.productType, item.presentation);
   return (
-    <main className="w-full min-h-0 bg-base-200 p-4 pb-4">
-      <div className="mx-auto w-full max-w-md space-y-4">
-        <header className="flex flex-wrap items-center justify-between gap-2">
-          <h1 className="text-2xl font-bold text-primary">{PRODUCTS_TITLE}</h1>
-          {onBack ? (
-            <button type="button" className="btn btn-ghost btn-sm" onClick={onBack}>
-              {BACK_HOME_LABEL}
-            </button>
+      <li key={item.id} className="pauta-row">
+        <div className="min-w-0 flex-1">
+          <p className="pauta-text-name wrap-anywhere">{lines.title}</p>
+          <p className="pauta-text-support mt-0.5 wrap-anywhere">{lines.subtitle}</p>
+          {!item.active ? (
+            <p className="pauta-text-support mt-1 text-base-content/55">{INACTIVE_STATUS_LABEL}</p>
           ) : null}
+        </div>
+        <RowActionsMenu
+          items={[
+            {
+              id: 'edit',
+              label: EDIT_LABEL,
+              onSelect: () => openEditForm(item),
+              disabled: operationInFlight,
+            },
+            ...(item.active
+              ? [
+                  {
+                    id: 'deactivate',
+                    label: DEACTIVATE_LABEL,
+                    onSelect: () => void runMutation(() => onDeactivateProduct({ id: item.id })),
+                    disabled: operationInFlight,
+                  },
+                ]
+              : []),
+            {
+              id: 'delete',
+              label: DELETE_LABEL,
+              tone: 'danger' as const,
+              onSelect: () => {
+                if (!globalThis.confirm?.(DELETE_CONFIRM_MESSAGE)) {
+                  return;
+                }
+                void runMutation(() => onDeleteProduct({ id: item.id }));
+              },
+              disabled: operationInFlight,
+            },
+          ]}
+        />
+      </li>
+    );
+  }
+
+  return (
+    <main className="w-full min-h-0 bg-base-200">
+      <div className="pauta-page">
+        <header className="pauta-screen-header pb-2">
+          <h1 className="pauta-text-screen-title">{PRODUCTS_TITLE}</h1>
         </header>
 
-        <div className="flex flex-col gap-2">
-          {onOpenSchedules ? (
-            <button type="button" className="btn btn-outline btn-secondary w-full" onClick={onOpenSchedules}>
-              Pautas y horarios
-            </button>
-          ) : null}
-          <button
-            type="button"
-            className="btn btn-primary w-full"
-            disabled={operationInFlight}
-            onClick={() => openCreateForm()}
-          >
-            {ADD_PRODUCT_LABEL}
+        {!formMode ? <VisualOptionPreviewBar /> : null}
+
+        {onOpenSchedules ? (
+          <button type="button" className="pauta-link-row w-full" onClick={onOpenSchedules}>
+            <span>{SCHEDULES_ROW_LABEL}</span>
+            <ChevronIcon />
           </button>
-          <button
-            type="button"
-            className="btn btn-outline btn-secondary w-full"
-            disabled={operationInFlight}
-            onClick={() => setScanOpen(true)}
-          >
-            {SCAN_MEDICINE_LABEL}
-          </button>
-        </div>
+        ) : null}
 
         {formMode ? (
-          <form
-            className="card bg-base-100 border border-base-300 shadow-sm"
-            onSubmit={(event) => void submitForm(event)}
-          >
-            <div className="card-body space-y-3">
-              {formMode === 'create' ? (
-                <p className="text-sm text-base-content/80">{REGISTER_PURPOSE_NOTICE}</p>
-              ) : null}
+          <form className="pauta-panel pauta-stack-4 mt-4" onSubmit={(event) => void submitForm(event)}>
+            <div className="flex items-center gap-2">
+              <PanelCloseButton label={CANCEL_EDIT_LABEL} onClick={closeForm} disabled={operationInFlight} />
+              <h2 className="pauta-text-name">
+                {formMode === 'create' ? ADD_PRODUCT_LABEL : EDIT_LABEL}
+              </h2>
+            </div>
 
-              <label className="form-control w-full">
-                <span className="label-text">{FIELD_NAME}</span>
-                <input
-                  className="input input-bordered w-full"
-                  value={form.name}
-                  onChange={(event) => setForm({ ...form, name: event.target.value })}
-                  required
-                />
-              </label>
+            {formMode === 'create' ? (
+              <p className="pauta-text-support">{REGISTER_PURPOSE_NOTICE}</p>
+            ) : null}
 
-              <label className="form-control w-full">
-                <span className="label-text">{FIELD_TYPE}</span>
-                <select
-                  className="select select-bordered w-full"
-                  value={form.productType}
-                  onChange={(event) =>
-                    setForm({
-                      ...form,
-                      productType: event.target.value as 'medication' | 'supplement',
-                    })
-                  }
-                >
-                  <option value="medication">{TYPE_MEDICATION_LABEL}</option>
-                  <option value="supplement">{TYPE_SUPPLEMENT_LABEL}</option>
-                </select>
-              </label>
+            <label className="pauta-field">
+              <span className="pauta-field-label">{FIELD_NAME}</span>
+              <input
+                className="pauta-input"
+                value={form.name}
+                onChange={(event) => setForm({ ...form, name: event.target.value })}
+                required
+              />
+            </label>
 
-              <label className="form-control w-full">
-                <span className="label-text">{FIELD_PRESENTATION}</span>
-                <input
-                  className="input input-bordered w-full"
-                  value={form.presentation}
-                  onChange={(event) => setForm({ ...form, presentation: event.target.value })}
-                  required
-                />
-              </label>
+            <label className="pauta-field">
+              <span className="pauta-field-label">{FIELD_TYPE}</span>
+              <select
+                className="pauta-select"
+                value={form.productType}
+                onChange={(event) =>
+                  setForm({
+                    ...form,
+                    productType: event.target.value as 'medication' | 'supplement',
+                  })
+                }
+              >
+                <option value="medication">{TYPE_MEDICATION_LABEL}</option>
+                <option value="supplement">{TYPE_SUPPLEMENT_LABEL}</option>
+              </select>
+            </label>
 
-              <label className="form-control w-full">
-                <span className="label-text">{FIELD_CONCENTRATION}</span>
-                <input
-                  className="input input-bordered w-full"
-                  value={form.concentration}
-                  onChange={(event) => setForm({ ...form, concentration: event.target.value })}
-                />
-              </label>
+            <label className="pauta-field">
+              <span className="pauta-field-label">{FIELD_PRESENTATION}</span>
+              <input
+                className="pauta-input"
+                value={form.presentation}
+                onChange={(event) => setForm({ ...form, presentation: event.target.value })}
+                required
+              />
+            </label>
 
-              <label className="form-control w-full">
-                <span className="label-text">{FIELD_NOTES}</span>
-                <textarea
-                  className="textarea textarea-bordered w-full"
-                  value={form.notes}
-                  onChange={(event) => setForm({ ...form, notes: event.target.value })}
-                />
-              </label>
+            <label className="pauta-field">
+              <span className="pauta-field-label">{FIELD_CONCENTRATION}</span>
+              <input
+                className="pauta-input"
+                value={form.concentration}
+                onChange={(event) => setForm({ ...form, concentration: event.target.value })}
+              />
+            </label>
 
-              <div className="flex flex-col gap-2 sm:flex-row">
-                <button
-                  type="submit"
-                  className="btn btn-primary flex-1"
-                  disabled={operationInFlight}
-                  aria-busy={operationInFlight}
-                >
-                  {SAVE_PRODUCT_LABEL}
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-outline btn-secondary flex-1"
-                  disabled={operationInFlight}
-                  onClick={() => {
-                    setFormMode(null);
-                    setEditingId(null);
-                    setErrorCode(null);
-                  }}
-                >
-                  {CANCEL_EDIT_LABEL}
-                </button>
-              </div>
+            <label className="pauta-field">
+              <span className="pauta-field-label">{FIELD_NOTES}</span>
+              <textarea
+                className="pauta-textarea"
+                value={form.notes}
+                onChange={(event) => setForm({ ...form, notes: event.target.value })}
+              />
+            </label>
+
+            <div className="pauta-stack-2 pt-2">
+              <button
+                type="submit"
+                className="pauta-btn-primary w-full"
+                disabled={operationInFlight}
+                aria-busy={operationInFlight}
+              >
+                {SAVE_PRODUCT_LABEL}
+              </button>
             </div>
           </form>
         ) : null}
 
         {errorCode ? (
-          <p className="text-sm text-error" role="alert">
+          <p className="pauta-text-support mt-4 text-error" role="alert">
             {productMessageForCode(errorCode)}
           </p>
         ) : null}
 
-        <ul className="space-y-3">
-          {items.map((item) => (
-            <li key={item.id} className="card bg-base-100 border border-base-300 shadow-sm">
-              <div className="card-body space-y-2 p-4">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="text-left">
-                    <p className="font-semibold text-base-content">{item.name}</p>
-                    <p className="text-sm text-base-content/80">
-                      {item.productType === 'medication'
-                        ? TYPE_MEDICATION_LABEL
-                        : TYPE_SUPPLEMENT_LABEL}{' '}
-                      · {item.presentation}
-                    </p>
-                    <p className="text-sm text-base-content">
-                      {item.active ? ACTIVE_STATUS_LABEL : INACTIVE_STATUS_LABEL}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    className="btn btn-outline btn-secondary btn-sm"
-                    disabled={operationInFlight}
-                    onClick={() => openEditForm(item)}
-                  >
-                    {EDIT_LABEL}
-                  </button>
-                  {item.active ? (
-                    <button
-                      type="button"
-                      className="btn btn-outline btn-sm"
-                      disabled={operationInFlight}
-                      onClick={() =>
-                        void runMutation(() => onDeactivateProduct({ id: item.id }))
-                      }
-                    >
-                      {DEACTIVATE_LABEL}
-                    </button>
-                  ) : null}
-                  <button
-                    type="button"
-                    className="btn btn-error btn-outline btn-sm"
-                    disabled={operationInFlight}
-                    onClick={() => {
-                      if (!globalThis.confirm?.(DELETE_CONFIRM_MESSAGE)) {
-                        return;
-                      }
-                      void runMutation(() => onDeleteProduct({ id: item.id }));
-                    }}
-                  >
-                    {DELETE_LABEL}
-                  </button>
-                </div>
-              </div>
-            </li>
-          ))}
-        </ul>
+        {!formMode ? (
+          <div className="mt-2">
+            {activeItems.length > 0 ? (
+              <>
+                <p className="pauta-section-label">{ACTIVE_STATUS_LABEL}</p>
+                <ul>{activeItems.map((item) => renderProductRow(item))}</ul>
+              </>
+            ) : (
+              <p className="pauta-text-support py-6">No hay productos activos registrados.</p>
+            )}
+
+            {inactiveItems.length > 0 ? (
+              <>
+                <p className="pauta-section-label">{INACTIVE_STATUS_LABEL}</p>
+                <ul>{inactiveItems.map((item) => renderProductRow(item))}</ul>
+              </>
+            ) : null}
+          </div>
+        ) : null}
       </div>
+
+      {!formMode ? (
+        <div className="pauta-sticky-actions">
+          <div className="pauta-sticky-actions-inner">
+            <button
+              type="button"
+              className="pauta-btn-primary w-full"
+              disabled={operationInFlight}
+              onClick={() => openCreateForm()}
+            >
+              {ADD_PRODUCT_LABEL}
+            </button>
+            <button
+              type="button"
+              className="pauta-btn-secondary w-full"
+              disabled={operationInFlight}
+              onClick={() => setScanOpen(true)}
+            >
+              {SCAN_MEDICINE_LABEL}
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       {scanOpen ? (
         <MedicineBoxScanSession
@@ -387,5 +402,13 @@ export function ProductsScreen({
         />
       ) : null}
     </main>
+  );
+}
+
+function ChevronIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden className="shrink-0 text-base-content/45">
+      <path fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" d="M9 6l6 6-6 6" />
+    </svg>
   );
 }

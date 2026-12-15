@@ -1,5 +1,7 @@
 @import 'tailwindcss';
 @import './presentation/theme/pauta-daisyui.css';
+@import './presentation/theme/pauta-design-tokens.css';
+@import './presentation/theme/visual-options.css';
 
 @layer base {
   html {

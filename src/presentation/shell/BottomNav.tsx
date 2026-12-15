@@ -19,15 +19,14 @@ export function BottomNav({ active, onSelect }: BottomNavProps) {
             <li key={item.tab}>
               <button
                 type="button"
-                className={`btn btn-ghost btn-sm flex h-auto min-h-12 w-full flex-col gap-0.5 rounded-none px-1 text-xs font-semibold ${
-                  selected ? 'text-primary' : 'text-base-content/70'
+                className={`btn btn-ghost btn-sm flex h-auto min-h-12 w-full flex-col gap-0.5 rounded-none px-0.5 pauta-text-nav ${
+                  selected ? 'text-primary font-medium' : 'text-base-content/65 font-normal'
                 }`}
                 aria-current={selected ? 'page' : undefined}
                 onClick={() => onSelect(item.tab)}
               >
                 <NavGlyph tab={item.tab} active={selected} />
-                <span className="hidden sm:inline">{item.label}</span>
-                <span className="sm:hidden">{item.shortLabel}</span>
+                <span className="max-w-full truncate px-0.5">{item.shortLabel}</span>
               </button>
             </li>
           );

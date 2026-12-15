@@ -40,3 +40,37 @@ export function formatScheduleDate(date: string): string {
   const [year, month, day] = date.split('-');
   return `${day}/${month}/${year}`;
 }
+
+const MONTH_NAMES = [
+  'enero',
+  'febrero',
+  'marzo',
+  'abril',
+  'mayo',
+  'junio',
+  'julio',
+  'agosto',
+  'septiembre',
+  'octubre',
+  'noviembre',
+  'diciembre',
+] as const;
+
+export function formatScheduleDateLong(date: string): string {
+  const [year, month, day] = date.split('-').map((part) => Number.parseInt(part, 10));
+  if (!year || !month || !day) {
+    return date;
+  }
+  const monthName = MONTH_NAMES[month - 1];
+  return `${day} de ${monthName} de ${year}`;
+}
+
+export function formatScheduleTime24(time: string): string {
+  const match = /^(\d{1,2}):(\d{2})$/.exec(time.trim());
+  if (!match) {
+    return time;
+  }
+  const hours = Number.parseInt(match[1], 10);
+  const minutes = match[2];
+  return `${hours.toString().padStart(2, '0')}:${minutes}`;
+}

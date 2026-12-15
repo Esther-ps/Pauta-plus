@@ -34,9 +34,9 @@
   --color-error: #f87272;
   --color-error-content: #450a0a;
 
-  --radius-selector: 0.5rem;
-  --radius-field: 0.5rem;
-  --radius-box: 1rem;
+  --radius-selector: 0.75rem;
+  --radius-field: 0.75rem;
+  --radius-box: 0.75rem;
   --border: 1px;
   --depth: 0;
   --noise: 0;

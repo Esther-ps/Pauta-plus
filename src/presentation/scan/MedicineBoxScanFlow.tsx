@@ -1,4 +1,5 @@
 import type { CimaMedicineSummary } from '../../application/cima/preview-cima-product-draft.js';
+import { PanelCloseButton } from '../ui/PanelCloseButton.js';
 import type { MedicineBoxLabel } from '../../application/scan/medicine-box-label-view.js';
 import {
   SCAN_BACK_TO_REVIEW_LABEL,
@@ -100,22 +101,18 @@ export function MedicineBoxScanFlow({
   onLoadMoreCima,
 }: MedicineBoxScanFlowProps) {
   const showUnavailable = phase === 'unavailable' || (!recognitionAvailable && phase === 'intro');
+  const nationalCodeMissing = !reviewFields.nationalCode.trim();
+  const hasReadLines = (label?.lines.length ?? 0) > 0;
+  const preferLinesFirst = nationalCodeMissing && hasReadLines;
 
   return (
     <dialog className="modal modal-open" aria-labelledby="medicine-box-scan-title">
-      <div className="modal-box max-h-[90dvh] max-w-md overflow-y-auto p-4">
-        <header className="flex items-start justify-between gap-2">
-          <h2 id="medicine-box-scan-title" className="text-lg font-bold text-primary">
+      <div className="modal-box max-h-[90dvh] max-w-md overflow-y-auto bg-base-100 p-5 shadow-none">
+        <header className="mb-4 flex items-center gap-2">
+          <PanelCloseButton label={SCAN_CLOSE_LABEL} onClick={onClose} disabled={busy} />
+          <h2 id="medicine-box-scan-title" className="pauta-text-name text-base-content">
             {SCAN_FLOW_TITLE}
           </h2>
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm"
-            disabled={busy}
-            onClick={onClose}
-          >
-            {SCAN_CLOSE_LABEL}
-          </button>
         </header>
 
         {errorCode ? (
@@ -222,79 +219,65 @@ export function MedicineBoxScanFlow({
         ) : null}
 
         {phase === 'review' && label ? (
-          <section className="mt-4 space-y-3" aria-labelledby="scan-review-heading">
-            <h3 id="scan-review-heading" className="font-semibold text-base-content">
+          <section className="pauta-stack-4" aria-labelledby="scan-review-heading">
+            <h3 id="scan-review-heading" className="sr-only">
               {SCAN_REVIEW_TITLE}
             </h3>
-            {label.lines.length > 0 ? (
-              <div className="rounded-box border border-base-300 bg-base-200/60 p-3">
-                <p className="text-xs font-medium text-base-content/70">{SCAN_REVIEW_LINES_LABEL}</p>
-                <ul className="mt-1 space-y-1 text-sm text-base-content/90">
-                  {label.lines.map((line) => (
-                    <li key={line}>{line}</li>
-                  ))}
-                </ul>
-              </div>
+
+            {preferLinesFirst && label.lines.length > 0 ? (
+              <ReadLinesBlock label={SCAN_REVIEW_LINES_LABEL} lines={label.lines} defaultOpen />
             ) : null}
-            <label className="form-control w-full">
-              <span className="label-text">{SCAN_FIELD_COMMERCIAL}</span>
-              <input
-                className="input input-bordered w-full"
-                value={reviewFields.commercialName}
-                onChange={(event) => onReviewFieldChange('commercialName', event.target.value)}
-              />
-            </label>
-            <label className="form-control w-full">
-              <span className="label-text">{SCAN_FIELD_ACTIVE_INGREDIENT}</span>
-              <input
-                className="input input-bordered w-full"
-                value={reviewFields.activeIngredient}
-                onChange={(event) => onReviewFieldChange('activeIngredient', event.target.value)}
-              />
-            </label>
-            <label className="form-control w-full">
-              <span className="label-text">{SCAN_FIELD_CONCENTRATION}</span>
-              <input
-                className="input input-bordered w-full"
-                value={reviewFields.concentration}
-                onChange={(event) => onReviewFieldChange('concentration', event.target.value)}
-              />
-            </label>
-            <label className="form-control w-full">
-              <span className="label-text">{SCAN_FIELD_PRESENTATION}</span>
-              <input
-                className="input input-bordered w-full"
-                value={reviewFields.presentation}
-                onChange={(event) => onReviewFieldChange('presentation', event.target.value)}
-              />
-            </label>
-            <label className="form-control w-full">
-              <span className="label-text">{SCAN_FIELD_NATIONAL_CODE}</span>
-              <input
-                className="input input-bordered w-full"
-                inputMode="numeric"
+
+            {!preferLinesFirst ? (
+              <>
+                <NationalCodeField
+                  value={reviewFields.nationalCode}
+                  onChange={(value) => onReviewFieldChange('nationalCode', value)}
+                />
+                <button
+                  type="button"
+                  className="pauta-btn-primary w-full"
+                  disabled={busy || cimaLoading}
+                  onClick={onSearchCima}
+                >
+                  {SCAN_SEARCH_CIMA_LABEL}
+                </button>
+              </>
+            ) : (
+              <NationalCodeField
                 value={reviewFields.nationalCode}
-                onChange={(event) => onReviewFieldChange('nationalCode', event.target.value)}
+                onChange={(value) => onReviewFieldChange('nationalCode', value)}
               />
-            </label>
-            <div className="flex flex-col gap-2 pt-1">
+            )}
+
+            <OtherReviewFields
+              reviewFields={reviewFields}
+              onReviewFieldChange={onReviewFieldChange}
+            />
+
+            {!preferLinesFirst && label.lines.length > 0 ? (
+              <ReadLinesBlock label={SCAN_REVIEW_LINES_LABEL} lines={label.lines} />
+            ) : null}
+
+            {preferLinesFirst ? (
               <button
                 type="button"
-                className="btn btn-primary w-full"
+                className="pauta-btn-primary w-full"
                 disabled={busy || cimaLoading}
                 onClick={onSearchCima}
               >
                 {SCAN_SEARCH_CIMA_LABEL}
               </button>
-              <button
-                type="button"
-                className="btn btn-outline btn-secondary w-full"
-                disabled={busy}
-                onClick={onManualRegister}
-              >
-                {SCAN_MANUAL_REGISTER_LABEL}
-              </button>
-            </div>
+            ) : null}
+
+            <button
+              type="button"
+              className="pauta-btn-secondary w-full"
+              disabled={busy}
+              onClick={onManualRegister}
+            >
+              {SCAN_MANUAL_REGISTER_LABEL}
+            </button>
           </section>
         ) : null}
 
@@ -361,5 +344,104 @@ export function MedicineBoxScanFlow({
         <button type="button" aria-label="Cerrar escaneo" disabled={busy} onClick={onClose} />
       </form>
     </dialog>
+  );
+}
+
+type NationalCodeFieldProps = {
+  value: string;
+  onChange: (value: string) => void;
+};
+
+function NationalCodeField({ value, onChange }: NationalCodeFieldProps) {
+  return (
+    <label className="pauta-field">
+      <span className="pauta-field-label">{SCAN_FIELD_NATIONAL_CODE}</span>
+      <input
+        className="pauta-input pauta-text-hero min-h-[3.25rem] border-0 border-b border-base-content/15 bg-transparent px-0 shadow-none focus:outline-none"
+        inputMode="numeric"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      />
+    </label>
+  );
+}
+
+type OtherReviewFieldsProps = {
+  reviewFields: MedicineBoxReviewFields;
+  onReviewFieldChange: (field: keyof MedicineBoxReviewFields, value: string) => void;
+};
+
+function OtherReviewFields({ reviewFields, onReviewFieldChange }: OtherReviewFieldsProps) {
+  return (
+    <div className="pauta-stack-4">
+      <label className="pauta-field">
+        <span className="pauta-field-label">{SCAN_FIELD_COMMERCIAL}</span>
+        <input
+          className="pauta-input"
+          value={reviewFields.commercialName}
+          onChange={(event) => onReviewFieldChange('commercialName', event.target.value)}
+        />
+      </label>
+      <label className="pauta-field">
+        <span className="pauta-field-label">{SCAN_FIELD_ACTIVE_INGREDIENT}</span>
+        <input
+          className="pauta-input"
+          value={reviewFields.activeIngredient}
+          onChange={(event) => onReviewFieldChange('activeIngredient', event.target.value)}
+        />
+      </label>
+      <label className="pauta-field">
+        <span className="pauta-field-label">{SCAN_FIELD_CONCENTRATION}</span>
+        <input
+          className="pauta-input"
+          value={reviewFields.concentration}
+          onChange={(event) => onReviewFieldChange('concentration', event.target.value)}
+        />
+      </label>
+      <label className="pauta-field">
+        <span className="pauta-field-label">{SCAN_FIELD_PRESENTATION}</span>
+        <input
+          className="pauta-input"
+          value={reviewFields.presentation}
+          onChange={(event) => onReviewFieldChange('presentation', event.target.value)}
+        />
+      </label>
+    </div>
+  );
+}
+
+type ReadLinesBlockProps = {
+  label: string;
+  lines: readonly string[];
+  defaultOpen?: boolean;
+};
+
+function ReadLinesBlock({ label, lines, defaultOpen = false }: ReadLinesBlockProps) {
+  if (defaultOpen) {
+    return (
+      <div className="pauta-stack-2">
+        <p className="pauta-text-support">{label}</p>
+        <ul className="space-y-1 pauta-text-support text-base-content/90">
+          {lines.map((line) => (
+            <li key={line} className="wrap-anywhere">
+              {line}
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  }
+
+  return (
+    <details className="pauta-stack-2">
+      <summary className="cursor-pointer pauta-text-support">{label}</summary>
+      <ul className="mt-2 space-y-1 pauta-text-support text-base-content/90">
+        {lines.map((line) => (
+          <li key={line} className="wrap-anywhere">
+            {line}
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }
