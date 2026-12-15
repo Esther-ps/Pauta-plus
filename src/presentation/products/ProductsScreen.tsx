@@ -36,7 +36,6 @@ import { useProductsUiStore } from './products-ui-store.js';
 import { formatProductDisplay } from './format-product-display.js';
 import { PanelCloseButton } from '../ui/PanelCloseButton.js';
 import { RowActionsMenu } from '../ui/RowActionsMenu.js';
-import { VisualOptionPreviewBar } from './VisualOptionPreviewBar.js';
 
 export type ProductsScreenProps = {
   onBack?: () => void;
@@ -242,11 +241,9 @@ export function ProductsScreen({
   return (
     <main className="w-full min-h-0 bg-base-200">
       <div className="pauta-page">
-        <header className="pauta-screen-header pb-2">
+        <header className="pauta-screen-header">
           <h1 className="pauta-text-screen-title">{PRODUCTS_TITLE}</h1>
         </header>
-
-        {!formMode ? <VisualOptionPreviewBar /> : null}
 
         {onOpenSchedules ? (
           <button type="button" className="pauta-link-row w-full" onClick={onOpenSchedules}>

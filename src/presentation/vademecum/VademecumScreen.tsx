@@ -24,7 +24,6 @@ import {
 } from '../../application/cima/preview-cima-product-draft.js';
 import {
   ADD_SUCCESS_LABEL,
-  BACK_HOME_LABEL,
   CONFIRM_ADD_NOTICE,
   CONFIRM_ADD_TITLE,
   CONFIRM_CANCEL_LABEL,
@@ -66,7 +65,6 @@ const SEARCH_MODES: { value: CimaSearchMode; label: string }[] = [
 ];
 
 export function VademecumScreen({
-  onBack,
   onFindCimaMedicines,
   onFindCimaMedicine,
   onRegisterProductFromCima,
@@ -240,24 +238,19 @@ export function VademecumScreen({
   const hasMoreResults = results.length < totalRows;
 
   return (
-    <main className="w-full min-h-0 bg-base-200 p-4 pb-4">
-      <section className="mx-auto w-full max-w-md space-y-4" aria-labelledby="vademecum-title">
-        <header className="flex items-center justify-between gap-2">
-          <h1 id="vademecum-title" className="text-2xl font-bold text-primary">
+    <main className="w-full min-h-0 bg-base-200">
+      <section className="pauta-page space-y-4" aria-labelledby="vademecum-title">
+        <header className="pauta-screen-header">
+          <h1 id="vademecum-title" className="pauta-text-screen-title">
             {VADEMECUM_TITLE}
           </h1>
-          {onBack ? (
-            <button type="button" className="btn btn-ghost btn-sm" onClick={onBack}>
-              {BACK_HOME_LABEL}
-            </button>
-          ) : null}
         </header>
 
-        <p className="text-sm text-base-content/80">{OFFLINE_NOTICE}</p>
+        <p className="pauta-text-support">{OFFLINE_NOTICE}</p>
 
         <button
           type="button"
-          className="btn btn-outline btn-secondary w-full"
+          className="pauta-btn-secondary w-full"
           disabled={operationInFlight}
           onClick={() => setScanOpen(true)}
         >
@@ -270,12 +263,11 @@ export function VademecumScreen({
           </div>
         ) : null}
 
-        <form className="card bg-base-100 border border-base-300 shadow-sm" onSubmit={(event) => void submitSearch(event)}>
-          <div className="card-body space-y-3 p-4">
-            <label className="form-control w-full">
-              <span className="label-text">Modo de búsqueda</span>
+        <form className="pauta-stack-4" onSubmit={(event) => void submitSearch(event)}>
+            <label className="pauta-field">
+              <span className="pauta-field-label">Modo de búsqueda</span>
               <select
-                className="select select-bordered w-full"
+                className="pauta-select"
                 value={mode}
                 onChange={(event) => setMode(event.target.value as CimaSearchMode)}
               >
@@ -287,10 +279,10 @@ export function VademecumScreen({
               </select>
             </label>
 
-            <label className="form-control w-full">
-              <span className="label-text">{SEARCH_FIELD_LABEL}</span>
+            <label className="pauta-field">
+              <span className="pauta-field-label">{SEARCH_FIELD_LABEL}</span>
               <input
-                className="input input-bordered w-full"
+                className="pauta-input"
                 value={queryText}
                 onChange={(event) => setQueryText(event.target.value)}
                 required
@@ -299,13 +291,12 @@ export function VademecumScreen({
 
             <button
               type="submit"
-              className="btn btn-primary w-full"
+              className="pauta-btn-primary w-full"
               disabled={searchLoading || operationInFlight}
               aria-busy={searchLoading}
             >
               {SEARCH_ACTION_LABEL}
             </button>
-          </div>
         </form>
 
         {phase === 'search' ? (

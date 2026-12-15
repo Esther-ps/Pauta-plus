@@ -63,14 +63,15 @@ export function SettingsScreen({
   const reminderStatus = reminders?.status?.ok ? reminders.status.value : null;
 
   return (
-    <main className="w-full min-h-0 bg-base-200 p-6 pb-4">
-      <article className="card mx-auto w-full max-w-md bg-base-100 shadow-sm border border-base-300">
-        <div className="card-body space-y-4">
-          <h1 className="card-title text-2xl text-primary">{SETTINGS_TITLE}</h1>
+    <main className="w-full min-h-0 bg-base-200">
+      <article className="pauta-page mx-auto space-y-4">
+        <header className="pauta-screen-header">
+          <h1 className="pauta-text-screen-title">{SETTINGS_TITLE}</h1>
+        </header>
 
           <button
             type="button"
-            className="btn btn-outline btn-secondary w-full"
+            className="pauta-btn-secondary w-full"
             onClick={onOpenPrivacyInfo}
           >
             {OPEN_PRIVACY_INFO_LABEL}
@@ -111,7 +112,7 @@ export function SettingsScreen({
               {reminderStatus?.availability === 'prompt' && (
                 <button
                   type="button"
-                  className="btn btn-outline btn-secondary w-full"
+                  className="pauta-btn-secondary w-full"
                   disabled={requestingPermission}
                   onClick={() => {
                     setRequestingPermission(true);
@@ -148,7 +149,7 @@ export function SettingsScreen({
             <p className="text-sm text-base-content/80">{WITHDRAW_CONSENT_HELP}</p>
             <button
               type="button"
-              className="btn btn-outline btn-secondary w-full"
+              className="pauta-btn-secondary w-full"
               onClick={() => {
                 void (async () => {
                   const result = await onWithdrawConsent();
@@ -166,7 +167,7 @@ export function SettingsScreen({
             <p className="text-sm text-base-content/80">{WIPE_DATA_HELP}</p>
             <button
               type="button"
-              className="btn btn-error btn-outline w-full"
+              className="pauta-btn-danger w-full"
               onClick={() => {
                 if (!globalThis.confirm?.(WIPE_CONFIRM_MESSAGE)) {
                   return;
@@ -184,11 +185,10 @@ export function SettingsScreen({
           </section>
 
           {onBack ? (
-            <button type="button" className="btn btn-ghost w-full" onClick={onBack}>
+            <button type="button" className="pauta-btn-ghost w-full" onClick={onBack}>
               {backToPrivacy ? 'Volver a Privacidad' : BACK_HOME_LABEL}
             </button>
           ) : null}
-        </div>
       </article>
     </main>
   );

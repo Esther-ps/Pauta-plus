@@ -7,10 +7,35 @@
   --spacing-pauta-6: 1.5rem; /* 24 */
   --spacing-pauta-10: 2.5rem; /* 40 */
   --spacing-pauta-page-x: 1.25rem; /* 20 */
-  --radius-pauta: 0.75rem; /* 12, entre 8 y 14 */
+  --radius-pauta: 0.875rem; /* Harbor */
+  --font-pauta: 'IBM Plex Sans', system-ui, sans-serif;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-pauta);
+  }
 }
 
 @layer components {
+  .pauta-screen-header {
+    margin-inline: -1.25rem;
+    margin-top: -1rem;
+    margin-bottom: 1rem;
+    background-color: var(--color-primary);
+    color: var(--color-primary-content);
+    padding: 1.5rem 1.25rem 1.25rem;
+  }
+
+  .pauta-screen-header .pauta-text-screen-title,
+  .pauta-screen-header .pauta-text-support {
+    color: var(--color-primary-content);
+  }
+
+  .pauta-screen-header .pauta-text-support {
+    opacity: 0.9;
+  }
+
   .pauta-page {
     @apply mx-auto w-full max-w-md px-5 pb-24 pt-4;
   }

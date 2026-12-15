@@ -276,10 +276,12 @@ export function SchedulesScreen({
               Volver a medicación
             </button>
           ) : null}
-          <h1 className="pauta-text-screen-title">Pautas</h1>
-          <p className="pauta-text-support">
-            Las pautas que registres se guardan solo en este dispositivo.
-          </p>
+          <div className="pauta-screen-header">
+            <h1 className="pauta-text-screen-title">Pautas</h1>
+            <p className="pauta-text-support mt-2">
+              Las pautas que registres se guardan solo en este dispositivo.
+            </p>
+          </div>
         </header>
 
         {list.kind === 'loading' ? <p role="status">Cargando pautas…</p> : null}
@@ -308,7 +310,7 @@ export function SchedulesScreen({
           <>
             <button
               type="button"
-              className="btn btn-primary"
+              className="pauta-btn-primary w-full"
               disabled={busy || list.activeProducts.length === 0}
               onClick={() => openForm(null)}
             >

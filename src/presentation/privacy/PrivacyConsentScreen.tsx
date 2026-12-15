@@ -59,14 +59,13 @@ export function PrivacyConsentScreen(props: PrivacyConsentScreenProps) {
       <div className="mb-6">
         <PautaLogo variant="stacked" />
       </div>
-      <article className="card w-full max-w-md bg-base-100 shadow-sm border border-base-300">
-        <div className="card-body space-y-4">
-          <h1 className="card-title text-2xl text-primary">{PRIVACY_TITLE}</h1>
-          <p className="text-base text-base-content">{PRIVACY_INTRO}</p>
-          <p className="text-base text-base-content">{PRIVACY_INTAKES}</p>
-          <p className="text-base text-base-content">{PRIVACY_RIGHTS}</p>
-          <p className="text-base text-base-content">{PRIVACY_REMINDERS}</p>
-          <p className="text-sm text-base-content/80">{PRIVACY_NOTE}</p>
+      <article className="w-full max-w-md space-y-4 rounded-[var(--radius-pauta)] bg-base-100 p-5">
+          <h1 className="pauta-text-screen-title text-base-content">{PRIVACY_TITLE}</h1>
+          <p className="pauta-text-body">{PRIVACY_INTRO}</p>
+          <p className="pauta-text-body">{PRIVACY_INTAKES}</p>
+          <p className="pauta-text-body">{PRIVACY_RIGHTS}</p>
+          <p className="pauta-text-body">{PRIVACY_REMINDERS}</p>
+          <p className="pauta-text-support">{PRIVACY_NOTE}</p>
           <ScanTelemetryToggle
             title={PRIVACY_SCAN_TELEMETRY_TITLE}
             body={PRIVACY_SCAN_TELEMETRY_BODY}
@@ -88,13 +87,13 @@ export function PrivacyConsentScreen(props: PrivacyConsentScreenProps) {
             />
           ) : null}
           {props.mode === 'info' ? (
-            <button type="button" className="btn btn-ghost w-full" onClick={props.onBack}>
+            <button type="button" className="pauta-btn-ghost w-full" onClick={props.onBack}>
               {PRIVACY_BACK_TO_SETTINGS_LABEL}
             </button>
           ) : (
             <button
               type="button"
-              className="btn btn-primary w-full"
+              className="pauta-btn-primary w-full"
               onClick={() => {
                 void (async () => {
                   const result = await props.onGrantConsent();
@@ -108,11 +107,10 @@ export function PrivacyConsentScreen(props: PrivacyConsentScreenProps) {
             </button>
           )}
           {props.mode !== 'info' && props.onOpenSettings && (
-            <button type="button" className="btn btn-ghost w-full" onClick={props.onOpenSettings}>
+            <button type="button" className="pauta-btn-ghost w-full" onClick={props.onOpenSettings}>
               {PRIVACY_OPEN_SETTINGS_LABEL}
             </button>
           )}
-        </div>
       </article>
     </main>
   );

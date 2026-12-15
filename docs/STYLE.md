@@ -27,19 +27,25 @@ No uses la lámina de presentación completa como logotipo embebido ni símbolos
 
 El tema no sigue el modo oscuro del sistema operativo en esta entrega.
 
-## Paleta de marca
+## Paleta de interfaz (Harbor)
+
+Decisión de producto y tokens: [docs/design/DECISIONS.md](design/DECISIONS.md).
 
 | Token de producto | Hex | Uso en daisyUI / UI |
 | --- | --- | --- |
-| Verde hospital | `#087F70` | `primary` |
-| Verde profundo | `#075E54` | `secondary`, cabeceras de contraste |
-| Verde positivo | `#22C55E` | `accent`, `success` (realizadas), símbolo + |
-| Verde menta | `#E5F5EF` | `base-300` (elevaciones suaves) |
-| Blanco | `#FFFFFF` | `base-100` (tarjetas, superficies) |
-| Blanco neutro | `#F5F8F7` | `base-200` (lienzo de página) |
-| Verde oscuro | `#243D38` | `base-content`, textos |
+| Pizarra (acento) | `#1D4C5C` | `primary`, `accent`, franja `pauta-screen-header` |
+| Pizarra profunda | `#163A47` | `secondary` |
+| Éxito (estado) | `#15803D` | `success` (realizadas), sin acento de marca en botones |
+| Neutro elevado | `#DDE5E8` | `base-300` |
+| Blanco | `#FFFFFF` | `base-100` |
+| Lienzo | `#F2F5F6` | `base-200` |
+| Texto | `#1A2E35` | `base-content` |
 
-Botones primarios: `btn btn-primary`. Acciones secundarias: `btn btn-outline btn-secondary`. Fondos de página: `bg-base-200`. Bloques elevados: `card bg-base-100` con borde `border-base-300` y `shadow-sm`.
+Componentes de UI: clases `pauta-*` en `pauta-design-tokens.css`. Botón principal: `pauta-btn-primary`. Secundario: `pauta-btn-secondary`. Fondo de página: `bg-base-200`. Agrupar con espacio antes que tarjetas con sombra.
+
+## Marca en logotipo (SVG)
+
+El wordmark e isotipo en `public/brand/` conservan el verde hospital de registro; la UI de pantalla usa Harbor. Alinear SVG con Harbor queda fuera del alcance actual salvo issue dedicada.
 
 ## Colores semánticos
 

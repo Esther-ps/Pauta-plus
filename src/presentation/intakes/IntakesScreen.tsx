@@ -229,7 +229,6 @@ export function PendingIntakePostponeActions({
 }
 
 export function IntakesScreen({
-  onBack,
   panel = 'all',
   onFindDaily, onFindHistory, onFindSummary, onRecord, onCorrect, onFindProducts,
   onBuildMedicationReport, onRenderMedicationReportPdf, onDownloadMedicationReportPdf,
@@ -442,18 +441,13 @@ export function IntakesScreen({
       ? 'Consulta registros, resumen y exportación PDF.'
       : 'Tú decides cuándo registrar cada toma.';
 
-  return <main className="w-full min-h-0 bg-base-200 p-4 pb-4"><div className="mx-auto w-full max-w-2xl space-y-5">
-    <header className="flex items-start justify-between gap-2">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-bold text-primary">{pageTitle}</h1>
-        <p className="text-sm text-base-content/80">{pageSubtitle}</p>
+  return <main className="w-full min-h-0 bg-base-200"><div className="pauta-page-wide space-y-5">
+    <header className="pauta-screen-header space-y-2">
+        <h1 className="pauta-text-screen-title">{pageTitle}</h1>
+        <p className="pauta-text-support">{pageSubtitle}</p>
         {showToday ? (
-          <p className="text-lg font-semibold capitalize text-base-content">{formatHeadingDate(day)}</p>
+          <p className="pauta-text-name capitalize">{formatHeadingDate(day)}</p>
         ) : null}
-      </div>
-      {onBack ? (
-        <button type="button" className="btn btn-ghost btn-sm" onClick={onBack}>Inicio</button>
-      ) : null}
     </header>
     {showToday ? (
     <section className="space-y-3" aria-labelledby="daily-title"><div className="flex items-end justify-between gap-3"><h2 id="daily-title" className="text-xl font-semibold">Tomas del día</h2>
