@@ -12,21 +12,21 @@ export function BottomNav({ active, onSelect }: BottomNavProps) {
       className="z-10 shrink-0 border-t border-base-content/10 bg-base-100 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1"
       aria-label="Secciones principales"
     >
-      <ul className="mx-auto grid max-w-2xl grid-cols-5 gap-0">
+      <ul className="mx-auto grid max-w-2xl grid-cols-5 gap-0 px-[max(0px,env(safe-area-inset-left))] pr-[max(0px,env(safe-area-inset-right))]">
         {BOTTOM_NAV_ITEMS.map((item) => {
           const selected = item.tab === active;
           return (
             <li key={item.tab}>
               <button
                 type="button"
-                className={`btn btn-ghost btn-sm flex h-auto min-h-12 w-full flex-col gap-0.5 rounded-none px-0.5 pauta-text-nav ${
-                  selected ? 'text-primary font-medium' : 'text-base-content/65 font-normal'
+                className={`btn btn-ghost btn-sm flex h-auto min-h-12 w-full flex-col gap-0.5 rounded-none px-0 pauta-text-nav ${
+                  selected ? 'text-primary font-medium' : 'text-base-content/70 font-normal'
                 }`}
                 aria-current={selected ? 'page' : undefined}
                 onClick={() => onSelect(item.tab)}
               >
                 <NavGlyph tab={item.tab} active={selected} />
-                <span className="max-w-full truncate px-0.5">{item.shortLabel}</span>
+                <span className="max-w-full px-0.5 text-center leading-tight whitespace-normal">{item.shortLabel}</span>
               </button>
             </li>
           );

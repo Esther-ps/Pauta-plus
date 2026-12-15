@@ -17,6 +17,7 @@ import {
   MEDICATION_REPORT_EMPTY_HISTORY,
   MEDICATION_REPORT_SHARE_WARNING,
 } from './intake-report-content.js';
+import { PAUTA_DAILY_TAGLINE } from '../brand/brand-content.js';
 import {
   REMINDER_POSTPONE_INTERVAL_MINUTES,
   type ReminderPostponeIntervalMinutes,
@@ -439,14 +440,14 @@ export function IntakesScreen({
   const pageSubtitle =
     panel === 'history'
       ? 'Consulta registros, resumen y exportación PDF.'
-      : 'Tú decides cuándo registrar cada toma.';
+      : PAUTA_DAILY_TAGLINE;
 
   return <main className="w-full min-h-0 bg-base-200"><div className="pauta-page-wide space-y-5">
     <header className="pauta-screen-header space-y-2">
         <h1 className="pauta-text-screen-title">{pageTitle}</h1>
         <p className="pauta-text-support">{pageSubtitle}</p>
         {showToday ? (
-          <p className="pauta-text-name capitalize">{formatHeadingDate(day)}</p>
+          <p className="pauta-text-header-meta capitalize font-medium">{formatHeadingDate(day)}</p>
         ) : null}
     </header>
     {showToday ? (

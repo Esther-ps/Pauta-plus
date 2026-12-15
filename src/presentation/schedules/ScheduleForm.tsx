@@ -43,7 +43,6 @@ export function ScheduleForm({
   const [endDate, setEndDate] = useState(schedule?.endDate ?? '');
   const [temporary, setTemporary] = useState(Boolean(schedule?.endDate));
   const savePointerClick = useRef<SavePointerClick | null>(null);
-  const primaryTime = times[0] ?? '';
 
   function changeFrequency(value: string) {
     setFrequency(value);
@@ -132,57 +131,43 @@ export function ScheduleForm({
 
         <fieldset className="space-y-3">
           <legend className="pauta-field-label mb-2">Horarios de toma</legend>
-          <label className="pauta-field">
-            <span className="pauta-field-label">Hora principal</span>
-            <input
-              className="pauta-input pauta-text-hero min-h-[3.25rem] border-0 border-b border-base-content/15 bg-transparent px-0 shadow-none focus:outline-none"
-              type="time"
-              required
-              value={primaryTime}
-              onChange={(event) => {
-                const value = event.target.value;
-                setTimes((current) => {
-                  if (current.length === 0) {
-                    return [value];
+          {times.map((time, index) => (
+            <div className="flex flex-wrap items-end gap-2" key={`time-${index}`}>
+              <label className="pauta-field min-w-0 flex-1">
+                <span className="pauta-field-label">
+                  {index === 0 ? 'Hora principal' : `Hora de toma ${index + 1}`}
+                </span>
+                <input
+                  className={
+                    index === 0
+                      ? 'pauta-input pauta-text-hero min-h-[3.25rem] border-0 border-b border-base-content/15 bg-transparent px-0 shadow-none focus:outline-none'
+                      : 'pauta-input'
                   }
-                  return current.map((hour, position) => (position === 0 ? value : hour));
-                });
-              }}
-            />
-            {primaryTime ? (
-              <span className="pauta-text-support">{formatScheduleTime24(primaryTime)} (24 h)</span>
-            ) : null}
-          </label>
-
-          {times.slice(1).map((time, offset) => {
-            const index = offset + 1;
-            return (
-              <div className="flex flex-wrap items-end gap-2" key={index}>
-                <label className="pauta-field min-w-0 flex-1">
-                  <span className="pauta-field-label">Hora de toma {index + 1}</span>
-                  <input
-                    className="pauta-input"
-                    type="time"
-                    required
-                    value={time}
-                    onChange={(event) => {
-                      const value = event.target.value;
-                      setTimes((current) =>
-                        current.map((hour, position) => (position === index ? value : hour)),
-                      );
-                    }}
-                  />
-                </label>
+                  type="time"
+                  required
+                  value={time}
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    setTimes((current) =>
+                      current.map((hour, position) => (position === index ? value : hour)),
+                    );
+                  }}
+                />
+                {index === 0 && time ? (
+                  <span className="pauta-text-support">{formatScheduleTime24(time)} (24 h)</span>
+                ) : null}
+              </label>
+              {times.length > 1 ? (
                 <button
                   type="button"
-                  className="pauta-btn-secondary"
+                  className="pauta-btn-secondary shrink-0"
                   onClick={() => setTimes((current) => current.filter((_, position) => position !== index))}
                 >
                   Quitar hora {index + 1}
                 </button>
-              </div>
-            );
-          })}
+              ) : null}
+            </div>
+          ))}
 
           <button
             type="button"

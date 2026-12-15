@@ -3,11 +3,11 @@
 ## Enfoque
 
 - Rediseño **solo de presentación** siguiendo la skill `.cursor/skills/pauta-diseno`.
-- Stack sin cambios: React, Tailwind v4, daisyUI, Capacitor; fuente **IBM Plex Sans** vía Google Fonts en `index.html`.
+- Stack sin cambios: React, Tailwind v4, daisyUI, Capacitor; fuente **IBM Plex Sans** local en `public/fonts/ibm-plex-sans/` (`pauta-fonts.css`).
 
 ## Identidad elegida: Harbor
 
-Esther eligió **Harbor** en el pase 4 (dic. 2025).
+Esther eligió **Harbor** en el pase 4 (dic. 2025; aplicación global y pase 5 en dic. 2026).
 
 | Aspecto | Decisión |
 | --- | --- |

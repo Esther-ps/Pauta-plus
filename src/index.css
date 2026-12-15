@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import './presentation/theme/pauta-fonts.css';
 @import './presentation/theme/pauta-daisyui.css';
 @import './presentation/theme/pauta-design-tokens.css';
 

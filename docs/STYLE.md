@@ -6,12 +6,13 @@ Arranque del cliente y comprobaciones (`pnpm run dev`, `build`, `test`): [README
 
 ## Marca y logotipo
 
-- Nombre en minúsculas: **pauta+**; **pauta** en verde hospital (`#087F70`) y el carácter **+** en verde positivo (`#22C55E`).
-- **Isotipo:** tile redondeado con **p** y **+** (fondo `#087F70`, **p** blanca, **+** positivo; variante sobre menta `#E5F5EF` con **p** hospital). Sin calendario, pastillas ni subrayados decorativos.
-- **Variantes:** `horizontal` y `compact` (wordmark), `mark` (isotipo), `stacked` (isotipo sobre wordmark, p. ej. splash).
-- **Implementación:** SVG canónicos en `public/brand/`: `pauta-logo-horizontal.svg` (cabecera), `pauta-logo-stacked.svg` (bienvenida), `pauta-mark.svg`, `pauta-wordmark.svg`. La UI referencia esos ficheros tal cual; el isotipo usa tipografía «p» + «+», no formas genéricas.
+- Nombre en minúsculas: **pauta+**; **pauta** en Harbor primary (`#1D4C5C`) y el carácter **+** en acento `#5A9AAC` (wordmark) o `#8CBFD0` (isotipo sobre tile).
+- **Isotipo:** tile redondeado con **p** y **+** (fondo `#1D4C5C`, **p** blanca, **+** acento claro). Sin calendario, pastillas ni subrayados decorativos.
+- **Variantes:** `horizontal` y `compact` (wordmark), `mark` (isotipo), `stacked` (isotipo + wordmark + frase diaria, p. ej. consentimiento y splash).
+- **Frase diaria (Harbor):** «Tú decides cuándo registrar cada toma.» — constante `PAUTA_DAILY_TAGLINE` en `src/presentation/brand/brand-content.ts`; en el lockup apilado (`pauta-logo-stacked.svg`).
+- **Implementación:** SVG canónicos en `public/brand/`; tipografía **IBM Plex Sans** servida desde `public/fonts/ibm-plex-sans/` (OFL, sin Google Fonts). Colores en `src/presentation/brand/brand-colors.ts`.
 - **Favicon:** `public/favicon.svg`.
-- **Android (nativo):** icono adaptativo con fondo `#087F70` a sangre y primer plano solo **p** + **+** (`ic_launcher_foreground.xml`). El tile redondeado solo en splash (`ic_splash_foreground.xml` sobre fondo blanco). PNG en `mipmap-*` vía `scripts/generate-android-launcher-png.ps1`.
+- **Android (nativo):** icono adaptativo con fondo `#1D4C5C` y primer plano **p** + **+** (`ic_launcher_foreground.xml`). Splash del sistema: fondo `#F2F5F6` y lockup apilado (`splash_composite` + `drawable-nodpi/splash_composite_image.png` generado con `scripts/generate-android-splash-composite.ps1`). PNG de launcher en `mipmap-*` vía `scripts/generate-android-launcher-png.ps1`.
 
 No uses la lámina de presentación completa como logotipo embebido ni símbolos de terceros u organismos oficiales.
 
@@ -45,7 +46,7 @@ Componentes de UI: clases `pauta-*` en `pauta-design-tokens.css`. Botón princip
 
 ## Marca en logotipo (SVG)
 
-El wordmark e isotipo en `public/brand/` conservan el verde hospital de registro; la UI de pantalla usa Harbor. Alinear SVG con Harbor queda fuera del alcance actual salvo issue dedicada.
+Wordmark, isotipo y lockup apilado en `public/brand/` usan la misma paleta Harbor que la UI.
 
 ## Colores semánticos
 

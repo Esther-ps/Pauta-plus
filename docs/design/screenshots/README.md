@@ -2,20 +2,28 @@
 
 ## Antes (referencia)
 
-Tomar del commit `33a63c9` o de capturas archivadas por la persona:
+Commit `33a63c9` o archivos históricos `after-pase4-*.png` (comparativa Atlas / Ledger / Harbor).
 
-- Medicamentos y suplementos
-- Pautas y formulario Editar pauta
-- Escanear envase (revisión)
-- Hoy, Vademécum, Historial, Ajustes
+## Después — Harbor definitivo (pase 5)
 
-## Después (pases 1–3)
+Generación (PowerShell, raíz del repo):
 
-Con `pnpm run dev` en viewport ~390×844:
+```powershell
+pnpm run dev
+```
 
-1. Medicación — lista, barra fija, menú de fila.
-2. Misma pantalla con `?visual=atlas`, `?visual=ledger`, `?visual=harbor` para el pase 4.
-3. Pautas → Editar pauta.
-4. Escanear envase → fase revisión.
+Viewport recomendado: **390×844** (mobile). Sin dependencia de red para la fuente (IBM Plex local).
 
-Guardar aquí como `after-medication.png`, `after-pase4-atlas.png`, etc., cuando se exporten.
+| Archivo | Pantalla |
+| --- | --- |
+| `harbor-privacidad.png` | Consentimiento inicial (si la base local está limpia) |
+| `harbor-hoy.png` | Hoy |
+| `harbor-medicacion.png` | Medicamentos y suplementos |
+| `harbor-pautas.png` | Pautas |
+| `harbor-editar-pauta.png` | Formulario Editar / Añadir pauta |
+| `harbor-vademecum.png` | Vademécum |
+| `harbor-historial.png` | Historial y estadísticas |
+| `harbor-ajustes.png` | Ajustes |
+| `harbor-nav-320.png` | Barra inferior (viewport estrecho, p. ej. 320×640) |
+
+Las capturas de esta carpeta con prefijo `harbor-` corresponden al diseño elegido en #45.

@@ -93,4 +93,12 @@ describe('ScheduleForm', () => {
     expect(form).toMatch(/<button[^>]*type="submit"[^>]*aria-busy="true"/);
     expect(form).toMatch(/role="alert"[^>]*>Error de prueba/);
   });
+
+  it('permite quitar cualquier horario cuando hay más de uno, incluido el primero', () => {
+    const form = renderForm(weekly);
+
+    expect(form.match(/Quitar hora/g)?.length).toBe(2);
+    expect(form).toContain('Quitar hora 1');
+    expect(form).toContain('Quitar hora 2');
+  });
 });

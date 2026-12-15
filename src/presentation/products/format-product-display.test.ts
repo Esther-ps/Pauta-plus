@@ -24,4 +24,9 @@ describe('formatProductDisplay', () => {
     expect(result.title).toBe('Mi producto casero');
     expect(result.subtitle).toContain('Medicamento');
   });
+
+  it('does not title-case manual names that lack catalog form keywords', () => {
+    const result = formatProductDisplay('PARACETAMOL CASA', 'medication', 'sobres');
+    expect(result.title).toBe('PARACETAMOL CASA');
+  });
 });

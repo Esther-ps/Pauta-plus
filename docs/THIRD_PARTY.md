@@ -35,6 +35,13 @@ Aplica a los ficheros del repositorio salvo dependencias con su propia licencia 
 - **Encargo de tratamiento:** el acuerdo del art. 28 RGPD queda pendiente antes de usuarios reales. La orientación preventiva (CL-01) está en [CONSTITUTION.md](CONSTITUTION.md): no se descarta el art. 9 solo por el diseño, y no se declara cumplimiento jurídico definitivo.
 - **Condiciones:** las del alojamiento EU de PostHog y la licencia de `posthog-js`, independientes de Apache-2.0 del código propio.
 
+## IBM Plex Sans (tipografía de interfaz)
+
+- **Qué es:** familia **IBM Plex Sans** (subconjunto latín, pesos 400, 500 y 600).
+- **Uso en pauta+:** tipografía de la interfaz web (y referencia de marca en SVG), servida desde `public/fonts/ibm-plex-sans/` sin peticiones a Google Fonts.
+- **Licencia:** [SIL Open Font License 1.1](https://openfontlicense.org/) — texto completo en `public/fonts/ibm-plex-sans/LICENSE.txt`.
+- **Origen:** derivado del repositorio [IBM/plex](https://github.com/IBM/plex); ficheros `.woff2` empaquetados en el cliente.
+
 ## Otras dependencias
 
 Las bibliotecas npm y Android (Capacitor, React, SQLite, jsPDF, etc.) llevan sus propias licencias en `pnpm-lock.yaml`, `package.json` y los árboles de dependencias de Gradle. No se reproducen aquí; revisar el origen de cada componente si hace falta cumplimiento legal detallado.

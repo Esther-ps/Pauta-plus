@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lockup apilado (isotipo + wordmark + frase); PNG generado con scripts/generate-android-splash-composite.ps1 -->
+<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
+    android:gravity="center"
+    android:src="@drawable/splash_composite_image" />

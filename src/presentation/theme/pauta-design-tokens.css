@@ -28,12 +28,15 @@
   }
 
   .pauta-screen-header .pauta-text-screen-title,
-  .pauta-screen-header .pauta-text-support {
+  .pauta-screen-header .pauta-text-support,
+  .pauta-screen-header .pauta-text-name,
+  .pauta-screen-header .pauta-text-header-meta {
     color: var(--color-primary-content);
   }
 
-  .pauta-screen-header .pauta-text-support {
-    opacity: 0.9;
+  .pauta-screen-header .pauta-text-support,
+  .pauta-screen-header .pauta-text-header-meta {
+    opacity: 0.92;
   }
 
   .pauta-page {
@@ -77,6 +80,12 @@
     line-height: 1.45;
     font-weight: 400;
     @apply text-base-content/75;
+  }
+
+  .pauta-text-header-meta {
+    font-size: 1.0625rem;
+    line-height: 1.35;
+    font-weight: 500;
   }
 
   .pauta-text-nav {
@@ -160,7 +169,8 @@
   }
 
   .pauta-sticky-actions {
-    @apply fixed inset-x-0 bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-20 border-t border-base-content/10 bg-base-200/95 px-5 py-3 backdrop-blur-sm;
+    bottom: calc(3.75rem + env(safe-area-inset-bottom) + env(keyboard-inset-height, 0px));
+    @apply fixed inset-x-0 z-20 border-t border-base-content/10 bg-base-200/95 px-5 py-3 backdrop-blur-sm;
   }
 
   .pauta-sticky-actions-inner {
