@@ -22,6 +22,9 @@ android/**/build/
 android/**/*.iml
 android/capacitor-cordova-android-plugins/build/
 
+# Visor OCR: no versionar pegados locales ni capturas de evaluación
+tools/ocr-viewer/.local/
+
 .tmp-*
 .commit-once.sh
 .commit-files.txt
