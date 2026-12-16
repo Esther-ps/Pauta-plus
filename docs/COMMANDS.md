@@ -4,6 +4,12 @@ Gestor oficial: **pnpm** (no uses `npm install`, `npm ci` ni `npx cap` en el cli
 
 Ejecuta estos comandos en la **raíz del repositorio** (carpeta con `package.json`), no dentro de `android/` ni `src/`.
 
+## Herramientas de desarrollo (fuera del cliente)
+
+| Recurso | Descripción |
+| --- | --- |
+| [tools/ocr-viewer/README.md](../tools/ocr-viewer/README.md) | Visor estático para JPEG de evaluación OCR (`evaluationImageDataUrl`); no entra en `pnpm run build` ni en Capacitor |
+
 ## Scripts de `package.json`
 
 | Comando | Descripción |

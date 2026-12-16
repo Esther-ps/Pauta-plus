@@ -157,7 +157,7 @@ Canal **opcional** y distinto de las métricas anteriores: evento `scan_evaluati
 - **Infraestructura** (`create-medicine-box-scan-telemetry.ts`, adaptador de evaluación): cola en memoria separada; `optOut` de telemetría vacía métricas e imágenes; retirar solo `scan-evaluation-image-v1` vacía la cola de imágenes sin desactivar métricas; reintento tras pérdida de red solo si ambos consentimientos siguen activos.
 - **Presentación:** mismos interruptores en Privacidad y Ajustes (etiquetas en `privacy-content.ts` y `settings-content.ts`).
 
-Fuente de propiedades, conservación en PostHog y riesgos: [THIRD_PARTY.md](THIRD_PARTY.md).
+Fuente de propiedades, conservación en PostHog y riesgos: [THIRD_PARTY.md](THIRD_PARTY.md). Para decodificar `evaluationImageDataUrl` en el equipo del mantenedor sin red, el repositorio incluye `tools/ocr-viewer/` (no forma parte de `dist/` ni de la APK).
 
 ## Exportación de informe PDF
 
