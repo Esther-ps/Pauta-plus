@@ -107,6 +107,15 @@ La app programa horarios de pautas activas sin conexión. Aviso genérico «Reco
 2. Modo avión en el emulador; pauta puntual unos minutos después.
 3. App en segundo plano; comprobar aviso y apertura de la toma.
 
+## Probar tipos de pauta sin red (emulador Android)
+
+Complementa la spec de la issue (migración, Hoy, recordatorios). La suite automatizada cubre SQL.js y reconciliación en código; en dispositivo o emulador confirma lo siguiente **con modo avión** tras instalar un build actualizado:
+
+1. Abrir la app (migración local si la base ya existía).
+2. En **Hoy**, registrar una toma **a demanda** y comprobar que persiste al cerrar y reabrir.
+3. Crear o editar una pauta **cíclica** y una **crónica**; en la crónica usar **Finalizar pauta** y comprobar que no quedan avisos fuera del periodo.
+4. Pasar la app a segundo plano y volver al primer plano: tomas y avisos deben reconciliarse sin conexión.
+
 ## Notificación de prueba
 
 Los permisos de notificación de pauta se solicitan al activar recordatorios desde **Ajustes** o al crear o editar una pauta con avisos.
