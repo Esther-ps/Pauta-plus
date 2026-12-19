@@ -45,6 +45,7 @@ describe('createJsPdfMedicationReportRenderer', () => {
           scheduleId: 's1',
           plannedDate: '2026-03-02',
           plannedTime: '08:00',
+          occurrenceSeq: 0,
           plannedAt: '2026-03-02T08:00:00.000Z',
           actualAt: null,
           status: 'taken',
@@ -52,6 +53,8 @@ describe('createJsPdfMedicationReportRenderer', () => {
           productName: 'Ibuprofeno 400 mg — ácido',
           doseAmount: '1',
           doseUnit: 'comprimido',
+          intakeOrigin: 'scheduled',
+          scheduleKindAtRecord: 'continuous',
         } satisfies Intake,
       ],
     });
@@ -74,6 +77,7 @@ describe('createJsPdfMedicationReportRenderer', () => {
         scheduleId: `s-${offset}`,
         plannedDate: date,
         plannedTime: '09:00',
+        occurrenceSeq: 0,
         plannedAt: `${date}T09:00:00.000Z`,
         actualAt: null,
         status: 'taken',
@@ -81,6 +85,8 @@ describe('createJsPdfMedicationReportRenderer', () => {
         productName: `Producto de prueba ${offset} con nombre largo para validar saltos`,
         doseAmount: '1',
         doseUnit: 'unidad',
+        intakeOrigin: 'scheduled',
+        scheduleKindAtRecord: 'continuous',
       });
     }
     const report = assembleMedicationReport({

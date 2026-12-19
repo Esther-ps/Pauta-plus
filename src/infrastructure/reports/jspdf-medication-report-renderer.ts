@@ -9,6 +9,7 @@ import { intakeSummaryPlannedCount } from '../../domain/intakes/intake-summary.j
 import type { MedicationReport } from '../../domain/intakes/medication-report.js';
 import type { MedicationReportRenderer } from '../../domain/reports/medication-report-renderer.js';
 import { MEDICATION_REPORT_BRAND } from './medication-report-brand-colors.js';
+import { formatCivilDate, formatInstant } from '../../shared/format-civil-date.js';
 
 const TILE_RGB = MEDICATION_REPORT_BRAND.tile;
 const DEEP_RGB = MEDICATION_REPORT_BRAND.deep;
@@ -57,14 +58,6 @@ function drawBrandLockup(doc: jsPDF, x: number, y: number): number {
   return plusX + doc.getTextWidth('+');
 }
 
-function formatDateTime(iso: string): string {
-  return new Intl.DateTimeFormat('es-ES', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso));
-}
-
-function formatCivilDate(date: string): string {
-  return new Intl.DateTimeFormat('es-ES', { dateStyle: 'medium' }).format(new Date(`${date}T12:00:00`));
-}
-
 function drawHeader(doc: jsPDF, report: MedicationReport): void {
   drawBrandLockup(doc, PAGE_MARGIN, 10);
 
@@ -74,7 +67,7 @@ function drawHeader(doc: jsPDF, report: MedicationReport): void {
   doc.text('Informe de medicación y suplementación', PAGE_MARGIN, 31);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(10);
-  doc.text(`Generado: ${formatDateTime(report.generatedAt)}`, PAGE_MARGIN, 38);
+  doc.text(`Generado: ${formatInstant(report.generatedAt)}`, PAGE_MARGIN, 38);
   doc.text(`Periodo: ${formatCivilDate(report.fromDate)} – ${formatCivilDate(report.throughDate)}`, PAGE_MARGIN, 44);
   doc.setDrawColor(...DEEP_RGB);
   doc.setLineWidth(0.45);
@@ -164,7 +157,7 @@ function renderHistory(doc: jsPDF, report: MedicationReport, startY: number): nu
         intake.productName,
         `${intake.doseAmount} ${intake.doseUnit}`,
         intake.plannedTime,
-        intake.actualAt ? formatDateTime(intake.actualAt) : '—',
+        intake.actualAt ? formatInstant(intake.actualAt) : '—',
         medicationReportIntakeStatusLabel(intake, now),
       ]);
     }

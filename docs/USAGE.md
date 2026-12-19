@@ -62,7 +62,7 @@ En **Privacidad** (primera vez) hay dos interruptores **independientes** entre s
 
 ## Consultar y registrar tomas
 
-1. En **Hoy**, consulta las tomas por hora. La barra de progreso cuenta realizadas sobre las tomas programadas del día (incluidas futuras); las registradas **a demanda** aparecen en su bloque y no entran en el porcentaje de cumplimiento. Al volver al primer plano se actualizan tomas y resúmenes; si pasó la medianoche mientras veías hoy, muestra el nuevo día.
+1. En **Hoy**, consulta las tomas por hora. La barra de progreso cuenta realizadas sobre las tomas programadas del día (incluidas futuras); las registradas **a demanda** aparecen en su bloque y no entran en el porcentaje de cumplimiento. Al volver al primer plano se actualizan las tomas del día; si pasó la medianoche mientras veías hoy, muestra el nuevo día. Las fechas que lees en pantalla usan el formato **DD/MM/AA** (por ejemplo, 19/12/26).
 2. **Marcar realizada** o **Marcar omitida**. En **Rectificar registro** puedes cambiar estado u hora real (no futuras). La hora prevista de la pauta no cambia.
 3. En **Historial**, filtra por fechas y producto. Los cambios en pautas o productos conservan tomas ya vencidas o marcadas y ajustan las pendientes futuras.
 4. Con el intervalo filtrado, **Exportar informe PDF** (máximo **366 días civiles**): generación solo en dispositivo, aviso de datos sanitarios; descarga en navegador o guardar/compartir en Android.

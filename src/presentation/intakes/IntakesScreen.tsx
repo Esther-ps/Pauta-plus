@@ -20,6 +20,7 @@ import {
   MEDICATION_REPORT_SHARE_WARNING,
 } from './intake-report-content.js';
 import { PAUTA_DAILY_TAGLINE } from '../brand/brand-content.js';
+import { formatCivilDate, formatInstant, formatWeekdayCivilDate } from '../../shared/format-civil-date.js';
 import {
   REMINDER_POSTPONE_INTERVAL_MINUTES,
   type ReminderPostponeIntervalMinutes,
@@ -70,16 +71,6 @@ function intakeRowKey(item: IntakeOccurrenceKey & { occurrenceSeq?: number }): s
   return `${item.scheduleId}\u0000${item.plannedDate}\u0000${item.plannedTime}\u0000${item.occurrenceSeq ?? 0}`;
 }
 
-function formatHeadingDate(isoDay: string): string {
-  const date = new Date(`${isoDay}T12:00:00`);
-  if (Number.isNaN(date.getTime())) return isoDay;
-  return new Intl.DateTimeFormat('es-ES', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  }).format(date);
-}
 export function intakePanelErrorMessage(code: string): string {
   if (code === 'consent.required') return 'El consentimiento de privacidad no está activo. Consulta Privacidad antes de usar el panel.';
   if (code === 'intake.date_invalid' || code === 'intake.range_invalid' || code === 'report.range_too_long') {
@@ -107,14 +98,10 @@ function validLocalDateTime(value: string): Date | null {
   return date;
 }
 
-function actualTimeLabel(value: string): string {
-  return new Intl.DateTimeFormat('es-ES', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
-}
-
 export function PostponedReminderNotice({ postponedUntil }: { postponedUntil: string }) {
   return (
     <p className="text-sm font-medium text-primary">
-      Aviso aplazado hasta: <time dateTime={postponedUntil}>{actualTimeLabel(postponedUntil)}</time>
+      Aviso aplazado hasta: <time dateTime={postponedUntil}>{formatInstant(postponedUntil)}</time>
     </p>
   );
 }
@@ -158,9 +145,10 @@ export function MedicationReportPreviewModal({
             Vista previa del informe
           </h2>
           <p className="pauta-text-support">
-            Informe de medicación y suplementación · {report.fromDate} – {report.throughDate}
+            Informe de medicación y suplementación · {formatCivilDate(report.fromDate)} –{' '}
+            {formatCivilDate(report.throughDate)}
           </p>
-          <p className="pauta-text-support">Generado: {formatDateTime(report.generatedAt)}</p>
+          <p className="pauta-text-support">Generado: {formatInstant(report.generatedAt)}</p>
         </header>
         <section className="space-y-2">
           <h3 className="font-semibold">Resumen de seguimiento</h3>
@@ -181,11 +169,11 @@ export function MedicationReportPreviewModal({
           <h3 className="font-semibold">Historial detallado</h3>
           {report.historyByDate.length ? report.historyByDate.map((day) => (
             <div key={day.date} className="space-y-1">
-              <p className="text-sm font-medium">{day.date}</p>
+              <p className="text-sm font-medium">{formatCivilDate(day.date)}</p>
               <ul className="space-y-1 text-sm">{day.intakes.map((intake) => (
                 <li key={`${intake.scheduleId}-${intake.plannedTime}`}>
                   {intake.productName} · {intake.doseAmount} {intake.doseUnit} · prevista {intake.plannedTime}
-                  {intake.actualAt ? ` · real ${formatDateTime(intake.actualAt)}` : ''}
+                  {intake.actualAt ? ` · real ${formatInstant(intake.actualAt)}` : ''}
                   {' · '}{medicationReportIntakeStatusLabel(intake, now)}
                 </li>
               ))}</ul>
@@ -254,6 +242,9 @@ export function IntakesScreen({
 }: IntakesScreenProps) {
   const now = new Date();
   const today = localDay(now);
+  const showToday = panel === 'all' || panel === 'today';
+  const showHistory = panel === 'all' || panel === 'history';
+  const showDaySummaries = panel === 'history';
   const [selection, setSelection] = useState<{ date: string | null; reminder: IntakeReminderView | null } | null>(null);
   const selectedDate = selection?.reminder === reminder ? selection.date : reminder?.occurrence?.plannedDate;
   const day = selectedDate ?? today;
@@ -279,13 +270,11 @@ export function IntakesScreen({
 
   useEffect(() => {
     let active = true;
-    const periods = ['day', 'week', 'month'] as const;
     void Promise.all([
       onFindDaily(day),
       onFindProducts(),
-      Promise.all(periods.map((period) => onFindSummary(day, period))),
       onFindSchedules?.() ?? Promise.resolve({ ok: true as const, value: [] as ScheduleView[] }),
-    ]).then(([dayResult, productsResult, summaryResults, schedulesResult]) => {
+    ]).then(([dayResult, productsResult, schedulesResult]) => {
       if (!active) return;
       setLoadedDay(day);
       setDaily(dayResult.ok ? dayResult.value : []);
@@ -300,15 +289,28 @@ export function IntakesScreen({
       } else {
         setAsNeededSchedules([]);
       }
+    });
+    return () => { active = false; };
+  }, [day, foregroundVersion, recordVersion, reminder, onFindDaily, onFindProducts, onFindSchedules]);
+
+  useEffect(() => {
+    if (!showDaySummaries) {
+      setSummaries({});
+      return;
+    }
+    let active = true;
+    const periods = ['day', 'week', 'month'] as const;
+    void Promise.all(periods.map((period) => onFindSummary(day, period))).then((summaryResults) => {
+      if (!active) return;
       const next: Partial<Record<SummaryPeriod, IntakeSummary>> = {};
-      if (dayResult.ok) periods.forEach((period, index) => {
+      periods.forEach((period, index) => {
         const result = summaryResults[index];
         if (result.ok) next[period] = result.value;
       });
       setSummaries(next);
     });
     return () => { active = false; };
-  }, [day, foregroundVersion, recordVersion, reminder, onFindDaily, onFindProducts, onFindSummary, onFindSchedules]);
+  }, [day, foregroundVersion, recordVersion, showDaySummaries, onFindSummary]);
 
   useEffect(() => {
     if (!historyQuery) return;
@@ -426,9 +428,6 @@ export function IntakesScreen({
   }
   const visibleSummaries = loadedDay === day ? summaries : {};
   const visibleError = error || (loadedDay === day ? dayError : '') || historyError;
-  const showToday = panel === 'all' || panel === 'today';
-  const showHistory = panel === 'all' || panel === 'history';
-  const showDaySummaries = panel === 'all' || panel === 'today' || panel === 'history';
 
   function summaryCard(label: string, summary?: IntakeSummary) {
     const evaluable = summary?.evaluable ?? 0;
@@ -471,6 +470,7 @@ export function IntakesScreen({
               <div className="min-w-0">
                 <p className="pauta-text-name wrap-anywhere">{item.productName}</p>
                 <p className="pauta-text-support mt-0.5">
+                  {source === 'history' ? `${formatCivilDate(item.plannedDate)} · ` : ''}
                   {item.doseAmount} {item.doseUnit} · {label}
                 </p>
               </div>
@@ -479,7 +479,7 @@ export function IntakesScreen({
             {postponedUntil ? <PostponedReminderNotice postponedUntil={postponedUntil} /> : null}
             {item.status === 'taken' && item.actualAt ? (
               <p className="pauta-text-support font-medium">
-                Realizada: <time dateTime={item.actualAt}>{actualTimeLabel(item.actualAt)}</time>
+                Realizada: <time dateTime={item.actualAt}>{formatInstant(item.actualAt)}</time>
               </p>
             ) : null}
             {allowActions && isPending ? (
@@ -577,7 +577,7 @@ export function IntakesScreen({
         <h1 className="pauta-text-screen-title">{pageTitle}</h1>
         <p className="pauta-text-support">{pageSubtitle}</p>
         {showToday ? (
-          <p className="pauta-text-canvas-date capitalize">{formatHeadingDate(day)}</p>
+          <p className="pauta-text-canvas-date capitalize">{formatWeekdayCivilDate(day)}</p>
         ) : null}
     </header>
     {showToday ? (
@@ -728,8 +728,4 @@ export function IntakesScreen({
       </p>
     ) : null}
   </div></main>;
-}
-
-function formatDateTime(iso: string): string {
-  return new Intl.DateTimeFormat('es-ES', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso));
 }
