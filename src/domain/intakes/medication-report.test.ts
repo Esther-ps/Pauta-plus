@@ -28,6 +28,8 @@ const baseSchedule = {
   productId: product.id,
   doseAmount: '1',
   doseUnit: 'unidad',
+  scheduleKind: 'continuous' as const,
+  cyclePattern: null,
   times: ['08:00'],
   frequency: 'daily' as const,
   weekdays: [] as const,
@@ -107,6 +109,7 @@ describe('medication report domain', () => {
       scheduleId: baseSchedule.id,
       plannedDate: date,
       plannedTime: time,
+      occurrenceSeq: 0,
       plannedAt: new Date(`${date}T${time}:00`).toISOString(),
       actualAt: null,
       status: 'pending',
@@ -114,6 +117,8 @@ describe('medication report domain', () => {
       productName: product.name,
       doseAmount: '1',
       doseUnit: 'unidad',
+      intakeOrigin: 'scheduled',
+      scheduleKindAtRecord: 'continuous',
     });
     expect(groupIntakeHistoryByDate([intake('2026-03-01', '08:00'), intake('2026-03-02', '08:00')])).toEqual([
       { date: '2026-03-02', intakes: [intake('2026-03-02', '08:00')] },

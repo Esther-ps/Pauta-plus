@@ -12,6 +12,8 @@ const schedule: Schedule = {
   productId: 'product-demo',
   doseAmount: '1',
   doseUnit: 'unidad',
+  scheduleKind: 'continuous',
+  cyclePattern: null,
   times: ['08:00'],
   frequency: 'daily',
   weekdays: [],

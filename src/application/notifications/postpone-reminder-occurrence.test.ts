@@ -92,17 +92,20 @@ function setup(platform: 'android' | 'web' = 'android') {
 describe('postpone reminder occurrence', () => {
   it('reemplaza el aplazamiento y programa el aviso aplazado', async () => {
     const { deps, postponements, postponedInventory, intakeRows } = setup();
-    const occurrence = {
+    const occurrence: Intake = {
       scheduleId: schedule.id,
       plannedDate: '2026-03-02',
       plannedTime: '08:00',
+      occurrenceSeq: 0,
       plannedAt: '2026-03-02T08:00:00.000Z',
       actualAt: null,
-      status: 'pending' as const,
+      status: 'pending',
       productId: product.id,
       productName: product.name,
       doseAmount: schedule.doseAmount,
       doseUnit: schedule.doseUnit,
+      intakeOrigin: 'scheduled',
+      scheduleKindAtRecord: 'continuous',
     };
     intakeRows.set(`${occurrence.scheduleId}/${occurrence.plannedDate}/${occurrence.plannedTime}`, occurrence);
 
@@ -119,17 +122,20 @@ describe('postpone reminder occurrence', () => {
 
   it('no aplaza el aviso antes de la hora prevista original', async () => {
     const { deps, intakeRows } = setup();
-    const occurrence = {
+    const occurrence: Intake = {
       scheduleId: schedule.id,
       plannedDate: '2026-03-02',
       plannedTime: '08:00',
+      occurrenceSeq: 0,
       plannedAt: '2026-03-02T08:00:00.000Z',
       actualAt: null,
-      status: 'pending' as const,
+      status: 'pending',
       productId: product.id,
       productName: product.name,
       doseAmount: schedule.doseAmount,
       doseUnit: schedule.doseUnit,
+      intakeOrigin: 'scheduled',
+      scheduleKindAtRecord: 'continuous',
     };
     intakeRows.set(`${occurrence.scheduleId}/${occurrence.plannedDate}/${occurrence.plannedTime}`, occurrence);
     deps.clock = () => new Date('2026-03-02T07:00:00.000Z');
@@ -145,6 +151,7 @@ describe('postpone reminder occurrence', () => {
     const key = { scheduleId: schedule.id, plannedDate: '2026-03-02', plannedTime: '08:00' };
     intakeRows.set(`${key.scheduleId}/${key.plannedDate}/${key.plannedTime}`, {
       ...key,
+      occurrenceSeq: 0,
       plannedAt: '2026-03-02T08:00:00.000Z',
       actualAt: '2026-03-02T08:10:00.000Z',
       status: 'taken',
@@ -152,6 +159,8 @@ describe('postpone reminder occurrence', () => {
       productName: product.name,
       doseAmount: schedule.doseAmount,
       doseUnit: schedule.doseUnit,
+      intakeOrigin: 'scheduled',
+      scheduleKindAtRecord: 'continuous',
     });
 
     expect(await postponeReminderOccurrence(deps, { ...key, intervalMinutes: 7 })).toMatchObject({
