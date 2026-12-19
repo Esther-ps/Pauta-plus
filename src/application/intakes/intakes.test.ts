@@ -14,7 +14,20 @@ import { createFakePostponementRepository } from '../products/test-fakes.js';
 
 const now = new Date('2026-03-02T12:00:00.000Z');
 const record: IntakeScheduleRecord = {
-  schedule: { id: 'schedule-demo', productId: 'product-demo', doseAmount: '1', doseUnit: 'unidad', times: ['08:00', '18:00'], frequency: 'daily', weekdays: [], startDate: '2026-03-01', endDate: null, status: 'active' },
+  schedule: {
+    id: 'schedule-demo',
+    productId: 'product-demo',
+    doseAmount: '1',
+    doseUnit: 'unidad',
+    scheduleKind: 'continuous',
+    cyclePattern: null,
+    times: ['08:00', '18:00'],
+    frequency: 'daily',
+    weekdays: [],
+    startDate: '2026-03-01',
+    endDate: null,
+    status: 'active',
+  },
   snapshot: { productId: 'product-demo', productName: 'Producto ficticio', doseAmount: '1', doseUnit: 'unidad' },
   knownFrom: '2026-03-01', validity: [{ from: '2026-03-01', through: null }],
 };

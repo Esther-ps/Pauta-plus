@@ -110,6 +110,18 @@ export function scheduleNotFound(): DomainError {
   return { kind: 'NOT_FOUND', code: `${SCHEDULE_LABEL}.not_found` };
 }
 
+export function scheduleKindInvalid(): DomainError {
+  return { kind: 'VALIDATION', code: `${SCHEDULE_LABEL}.kind_invalid` };
+}
+
+export function scheduleCycleInvalid(): DomainError {
+  return { kind: 'VALIDATION', code: `${SCHEDULE_LABEL}.cycle_invalid` };
+}
+
+export function scheduleEndDateRequired(): DomainError {
+  return { kind: 'VALIDATION', code: `${SCHEDULE_LABEL}.end_date_required` };
+}
+
 const SCAN_LABEL = 'scan';
 
 export function scanPermissionDenied(): DomainError {

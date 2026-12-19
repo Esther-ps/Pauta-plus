@@ -1,11 +1,14 @@
+import { isCycleActiveOnDate, type ScheduleKind } from '../schedules/schedule-kind.js';
 import type { Schedule, ScheduleWeekday } from '../schedules/schedule.js';
 
 export type IntakeStatus = 'pending' | 'taken' | 'skipped' | 'unrecorded';
+export type IntakeOrigin = 'scheduled' | 'as_needed';
 
 export type Intake = Readonly<{
   scheduleId: string;
   plannedDate: string;
   plannedTime: string;
+  occurrenceSeq: number;
   plannedAt: string;
   actualAt: string | null;
   status: IntakeStatus;
@@ -13,17 +16,39 @@ export type Intake = Readonly<{
   productName: string;
   doseAmount: string;
   doseUnit: string;
+  intakeOrigin: IntakeOrigin;
+  scheduleKindAtRecord: ScheduleKind;
 }>;
 
 export type IntakeSchedule = Pick<Schedule,
-  'id' | 'productId' | 'doseAmount' | 'doseUnit' | 'times' | 'frequency' | 'weekdays' | 'startDate' | 'endDate' | 'status'
+  | 'id'
+  | 'productId'
+  | 'doseAmount'
+  | 'doseUnit'
+  | 'scheduleKind'
+  | 'cyclePattern'
+  | 'times'
+  | 'frequency'
+  | 'weekdays'
+  | 'startDate'
+  | 'endDate'
+  | 'status'
 >;
 
 export type IntakeSnapshot = Pick<Intake,
   'productId' | 'productName' | 'doseAmount' | 'doseUnit'
 >;
 
-export type IntakeOccurrenceKey = Pick<Intake, 'scheduleId' | 'plannedDate' | 'plannedTime'>;
+export type IntakeOccurrenceKey = Readonly<{
+  scheduleId: string;
+  plannedDate: string;
+  plannedTime: string;
+  occurrenceSeq?: number;
+}>;
+
+export function intakeOccurrenceSeq(key: IntakeOccurrenceKey): number {
+  return key.occurrenceSeq ?? 0;
+}
 
 // Closed intervals retain the occurrence due at the instant of the change.
 export type ScheduleValidity = Readonly<{
@@ -34,7 +59,7 @@ export type ScheduleValidity = Readonly<{
 }>;
 
 export function intakeKey(intake: IntakeOccurrenceKey): string {
-  return `${intake.scheduleId}\u0000${intake.plannedDate}\u0000${intake.plannedTime}`;
+  return `${intake.scheduleId}\u0000${intake.plannedDate}\u0000${intake.plannedTime}\u0000${intakeOccurrenceSeq(intake)}`;
 }
 
 function dateParts(date: string): [number, number, number] {
@@ -58,6 +83,9 @@ export function plannedIntakeInstant(date: string, time: string): Date | null {
 
 function matchesDay(schedule: IntakeSchedule, date: string): boolean {
   if (date < schedule.startDate || (schedule.frequency === 'once' && date !== schedule.startDate) || (schedule.endDate !== null && date > schedule.endDate)) return false;
+  if (schedule.scheduleKind === 'cyclic' && schedule.cyclePattern !== null) {
+    if (!isCycleActiveOnDate(schedule.startDate, schedule.cyclePattern, date)) return false;
+  }
   if (schedule.frequency !== 'weekly') return true;
   const [year, month, day] = dateParts(date);
   const weekday = (new Date(Date.UTC(year, month - 1, day)).getUTCDay() || 7) as ScheduleWeekday;
@@ -89,8 +117,16 @@ export function createPendingIntake(
   const planned = plannedIntakeInstant(plannedDate, plannedTime);
   if (planned === null) return null;
   return {
-    scheduleId: schedule.id, plannedDate, plannedTime,
-    plannedAt: planned.toISOString(), actualAt: null, status: 'pending', ...snapshot,
+    scheduleId: schedule.id,
+    plannedDate,
+    plannedTime,
+    occurrenceSeq: 0,
+    plannedAt: planned.toISOString(),
+    actualAt: null,
+    status: 'pending',
+    intakeOrigin: 'scheduled',
+    scheduleKindAtRecord: schedule.scheduleKind,
+    ...snapshot,
   };
 }
 
@@ -102,6 +138,7 @@ export function listScheduledIntakes(
   knownFrom: string,
   validity: readonly ScheduleValidity[] = [],
 ): Intake[] {
+  if (schedule.scheduleKind === 'as_needed') return [];
   const from = [knownFrom, schedule.startDate].reduce((later, date) => date > later ? date : later, fromDate);
   const lastScheduleDate = schedule.frequency === 'once' ? schedule.startDate : schedule.endDate ?? throughDate;
   const lastVersionDate = validity.reduce((latest, period) => {

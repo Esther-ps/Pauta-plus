@@ -8,7 +8,20 @@ import {
 } from './intake-summary.js';
 import type { Intake, IntakeSchedule } from './intake.js';
 
-const schedule: IntakeSchedule = { id: 'schedule-demo', productId: 'product-demo', doseAmount: '1', doseUnit: 'unidad', times: ['20:00', '08:00'], frequency: 'daily', weekdays: [], startDate: '2026-02-27', endDate: '2026-03-02', status: 'active' };
+const schedule: IntakeSchedule = {
+  id: 'schedule-demo',
+  productId: 'product-demo',
+  doseAmount: '1',
+  doseUnit: 'unidad',
+  scheduleKind: 'temporary',
+  cyclePattern: null,
+  times: ['20:00', '08:00'],
+  frequency: 'daily',
+  weekdays: [],
+  startDate: '2026-02-27',
+  endDate: '2026-03-02',
+  status: 'active',
+};
 const snapshot = { productId: 'product-demo', productName: 'Producto ficticio', doseAmount: '1', doseUnit: 'unidad' };
 const intake = (plannedDate: string, plannedTime: string, status: Intake['status'] = 'pending'): Intake => ({ ...createPendingIntake(schedule, snapshot, plannedDate, plannedTime)!, status, actualAt: status === 'taken' ? '2026-03-01T10:00:00.000Z' : null });
 

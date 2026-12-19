@@ -33,16 +33,39 @@ function executor(db: Database): SqliteExecutor {
   };
 }
 
-const sample: Intake = { scheduleId: 'schedule-demo', plannedDate: '2026-03-02', plannedTime: '08:00', plannedAt: '2026-03-02T08:00:00.000Z', actualAt: null, status: 'pending', productId: 'product-demo', productName: 'Producto ficticio', doseAmount: '1', doseUnit: 'unidad' };
+const sample: Intake = {
+  scheduleId: 'schedule-demo',
+  plannedDate: '2026-03-02',
+  plannedTime: '08:00',
+  occurrenceSeq: 0,
+  plannedAt: '2026-03-02T08:00:00.000Z',
+  actualAt: null,
+  status: 'pending',
+  productId: 'product-demo',
+  productName: 'Producto ficticio',
+  doseAmount: '1',
+  doseUnit: 'unidad',
+  intakeOrigin: 'scheduled',
+  scheduleKindAtRecord: 'continuous',
+};
 
 const product: Product = {
   id: sample.productId, name: sample.productName, productType: 'medication',
   presentation: 'Comprimido ficticio', concentration: null, notes: null, cimaNregistro: null, active: true,
 };
 const schedule: Schedule = {
-  id: sample.scheduleId, productId: product.id, doseAmount: '1', doseUnit: 'unidad',
-  times: ['08:00', '12:00', '18:00', '21:00'], frequency: 'daily', weekdays: [],
-  startDate: '2026-03-01', endDate: null, status: 'active',
+  id: sample.scheduleId,
+  productId: product.id,
+  doseAmount: '1',
+  doseUnit: 'unidad',
+  scheduleKind: 'continuous',
+  cyclePattern: null,
+  times: ['08:00', '12:00', '18:00', '21:00'],
+  frequency: 'daily',
+  weekdays: [],
+  startDate: '2026-03-01',
+  endDate: null,
+  status: 'active',
 };
 const token = '29f4fd09-05f0-4bdb-b743-d37da7aa2c73';
 
@@ -70,7 +93,7 @@ describe('SQLite intakes persistence', () => {
     await sql.execute(
       "INSERT INTO products (id, name, product_type, presentation, concentration, notes, active, cima_nregistro) VALUES ('product-demo','Producto ficticio','medication','comprimido',NULL,NULL,1,NULL);",
     );
-    await sql.execute("INSERT INTO schedules VALUES ('schedule-demo','product-demo','1','unidad','[\"08:00\"]','daily','[]','2026-03-01',NULL,'active');");
+    await sql.execute("INSERT INTO schedules VALUES ('schedule-demo','product-demo','1','unidad','[\"08:00\"]','daily','[]','2026-03-01',NULL,'active','continuous',NULL);");
     await openScheduleVersion(sql, schedule, new Date('2026-03-01T07:00:00'));
     const source = createSqliteIntakeScheduleSource(sql);
     expect(await source.findVersionsByScheduleId(schedule.id)).toMatchObject([
@@ -94,7 +117,7 @@ describe('SQLite intakes persistence', () => {
     await sql.execute(
       "INSERT INTO products (id, name, product_type, presentation, concentration, notes, active, cima_nregistro) VALUES ('product-demo','Producto ficticio','medication','comprimido',NULL,NULL,1,NULL);",
     );
-    await sql.execute("INSERT INTO schedules VALUES ('schedule-demo','product-demo','1','unidad','[\"08:00\"]','daily','[]','2026-03-01',NULL,'active');");
+    await sql.execute("INSERT INTO schedules VALUES ('schedule-demo','product-demo','1','unidad','[\"08:00\"]','daily','[]','2026-03-01',NULL,'active','continuous',NULL);");
     await openScheduleVersion(sql, schedule, new Date('2026-03-01T07:00:00'));
     const cutoff = new Date('2026-03-10T12:00:00');
     await closeScheduleVersion(sql, schedule.id, cutoff);
