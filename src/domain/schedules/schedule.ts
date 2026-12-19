@@ -1,15 +1,26 @@
 import {
+  scheduleCycleInvalid,
   scheduleDoseInvalid,
   scheduleDoseUnitMissing,
   scheduleEndDateBeforeStart,
   scheduleEndDateInvalid,
+  scheduleEndDateRequired,
   scheduleFrequencyInvalid,
+  scheduleKindInvalid,
   scheduleStartDateInvalid,
   scheduleTimesInvalid,
   scheduleTimesRepeated,
   scheduleWeekdaysInvalid,
 } from '../errors/catalog.js';
 import type { DomainError } from '../errors/domain-error.js';
+import {
+  cyclicWeeklyHasActiveWeekday,
+  inferScheduleKindFromLegacy,
+  isScheduleKind,
+  parseCyclePattern,
+  type CyclePattern,
+  type ScheduleKind,
+} from './schedule-kind.js';
 
 export type ScheduleFrequency = 'daily' | 'weekly' | 'once';
 export type ScheduleStatus = 'active' | 'paused';
@@ -21,6 +32,8 @@ export type Schedule = Readonly<{
   productId: string;
   doseAmount: string;
   doseUnit: string;
+  scheduleKind: ScheduleKind;
+  cyclePattern: CyclePattern | null;
   times: readonly string[];
   frequency: ScheduleFrequency;
   weekdays: readonly ScheduleWeekday[];
@@ -33,6 +46,8 @@ export type ScheduleFieldInput = Readonly<{
   productId: string;
   doseAmount: string;
   doseUnit: string;
+  scheduleKind?: string;
+  cyclePattern?: CyclePattern | null;
   times: readonly string[];
   frequency: string;
   weekdays?: readonly number[];
@@ -57,8 +72,13 @@ function isWeekday(value: number): value is ScheduleWeekday {
   return Number.isInteger(value) && value >= 1 && value <= 7;
 }
 
+function isValidTime(time: string): boolean {
+  return /^([01]\d|2[0-3]):[0-5]\d$/.test(time);
+}
+
 function validatedFields(
   input: ScheduleFieldInput,
+  existing: Schedule | null,
 ): Omit<Schedule, 'id' | 'status'> | DomainError {
   const doseAmount = input.doseAmount.trim();
   if (!/^(?:\d+(?:[.,]\d+)?|[.,]\d+)$/.test(doseAmount) || !/[1-9]/.test(doseAmount)) {
@@ -69,31 +89,103 @@ function validatedFields(
     return scheduleDoseUnitMissing();
   }
 
-  const times = [...input.times];
-  if (times.length === 0 || times.some((time) => !/^([01]\d|2[0-3]):[0-5]\d$/.test(time))) {
-    return scheduleTimesInvalid();
-  }
-  if (new Set(times).size !== times.length) {
-    return scheduleTimesRepeated();
-  }
-
   const { frequency, startDate } = input;
   if (frequency !== 'daily' && frequency !== 'weekly' && frequency !== 'once') {
     return scheduleFrequencyInvalid();
   }
 
-  const weekdays = frequency === 'weekly' ? [...(input.weekdays ?? [])] : [];
+  if (!isCivilDate(startDate)) {
+    return scheduleStartDateInvalid();
+  }
+
+  let scheduleKind: ScheduleKind;
+  if (input.scheduleKind === undefined || input.scheduleKind === '') {
+    scheduleKind = inferScheduleKindFromLegacy(frequency, input.endDate ?? null);
+  } else if (!isScheduleKind(input.scheduleKind)) {
+    return scheduleKindInvalid();
+  } else {
+    scheduleKind = input.scheduleKind;
+  }
+
+  if (scheduleKind === 'single_dose' && frequency !== 'once') {
+    return scheduleFrequencyInvalid();
+  }
+  if (scheduleKind !== 'single_dose' && frequency === 'once') {
+    return scheduleFrequencyInvalid();
+  }
+
+  let cyclePattern: CyclePattern | null = null;
+  if (scheduleKind === 'cyclic') {
+    const parsed = parseCyclePattern(input.cyclePattern);
+    if (parsed === null || parsed.offDays < 1) {
+      return scheduleCycleInvalid();
+    }
+    cyclePattern = parsed;
+  } else if (input.cyclePattern != null) {
+    return scheduleCycleInvalid();
+  }
+
+  const times = [...input.times];
+  const legacyMultiTimeSingleDose =
+    existing !== null &&
+    existing.scheduleKind === 'single_dose' &&
+    existing.times.length > 1;
+  const legacyOnceMultiTimeOnCreate =
+    existing === null &&
+    scheduleKind === 'single_dose' &&
+    frequency === 'once' &&
+    times.length > 1 &&
+    (input.scheduleKind === undefined || input.scheduleKind === '');
+
+  if (scheduleKind === 'as_needed') {
+    if (times.length > 0 && times.some((time) => !isValidTime(time))) {
+      return scheduleTimesInvalid();
+    }
+    if (times.length > 0 && new Set(times).size !== times.length) {
+      return scheduleTimesRepeated();
+    }
+  } else {
+    if (times.length === 0 || times.some((time) => !isValidTime(time))) {
+      return scheduleTimesInvalid();
+    }
+    if (new Set(times).size !== times.length) {
+      return scheduleTimesRepeated();
+    }
+    if (
+      scheduleKind === 'single_dose' &&
+      !legacyMultiTimeSingleDose &&
+      !legacyOnceMultiTimeOnCreate &&
+      times.length !== 1
+    ) {
+      return scheduleTimesInvalid();
+    }
+  }
+
+  const weekdays =
+    frequency === 'weekly' ? [...(input.weekdays ?? [])] : [];
   if (
     !weekdays.every(isWeekday) ||
     (frequency === 'weekly' && (weekdays.length === 0 || new Set(weekdays).size !== weekdays.length))
   ) {
     return scheduleWeekdaysInvalid();
   }
-
-  if (!isCivilDate(startDate)) {
-    return scheduleStartDateInvalid();
+  let endDate: string | null;
+  if (scheduleKind === 'single_dose') {
+    endDate = null;
+  } else if (scheduleKind === 'continuous') {
+    endDate = input.endDate ?? null;
+    if (endDate !== null && existing === null) {
+      return scheduleEndDateInvalid();
+    }
+  } else if (scheduleKind === 'temporary') {
+    endDate = input.endDate ?? null;
+    if (endDate === null || endDate === '') {
+      return scheduleEndDateRequired();
+    }
+  } else {
+    endDate = input.endDate ?? null;
   }
-  const endDate = frequency === 'once' ? null : (input.endDate ?? null);
+
   if (endDate !== null) {
     if (!isCivilDate(endDate)) {
       return scheduleEndDateInvalid();
@@ -103,20 +195,38 @@ function validatedFields(
     }
   }
 
+  if (
+    scheduleKind === 'cyclic' &&
+    frequency === 'weekly' &&
+    cyclePattern !== null &&
+    !cyclicWeeklyHasActiveWeekday(startDate, cyclePattern, weekdays, endDate)
+  ) {
+    return scheduleCycleInvalid();
+  }
+
+  const resolvedFrequency: ScheduleFrequency =
+    scheduleKind === 'single_dose'
+      ? 'once'
+      : scheduleKind === 'as_needed'
+        ? 'daily'
+        : (frequency as ScheduleFrequency);
+
   return {
     productId: input.productId,
     doseAmount,
     doseUnit,
-    times,
-    frequency,
-    weekdays,
+    scheduleKind,
+    cyclePattern,
+    times: scheduleKind === 'as_needed' ? [] : times,
+    frequency: resolvedFrequency,
+    weekdays: resolvedFrequency === 'weekly' ? weekdays : [],
     startDate,
     endDate,
   };
 }
 
 export function createSchedule(id: string, input: ScheduleFieldInput): Schedule | DomainError {
-  const fields = validatedFields(input);
+  const fields = validatedFields(input, null);
   if ('kind' in fields) {
     return fields;
   }
@@ -127,7 +237,7 @@ export function editScheduleFields(
   existing: Schedule,
   input: ScheduleFieldInput,
 ): Schedule | DomainError {
-  const fields = validatedFields(input);
+  const fields = validatedFields(input, existing);
   if ('kind' in fields) {
     return fields;
   }

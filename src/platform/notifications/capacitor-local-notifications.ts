@@ -1,16 +1,14 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import type { IntakeOccurrenceKey } from '../../domain/intakes/intake.js';
-import type { PostponedScheduleReminder } from '../../domain/notifications/notification-scheduler.js';
+import type {
+  PostponedScheduleReminder,
+  ScheduleReminder,
+} from '../../domain/notifications/notification-scheduler.js';
 import type { CapacitorHostPlatform } from './capacitor-host-platform.js';
 
 type AndroidReminderSlot = { scheduleId: string; time: string };
-type AndroidReminder = AndroidReminderSlot & {
-  startDate: string;
-  endDate: string | null;
-  frequency: 'once' | 'daily' | 'weekly';
-  weekdays: readonly (1 | 2 | 3 | 4 | 5 | 6 | 7)[];
-};
+type AndroidReminder = ScheduleReminder;
 
 const androidReminders = registerPlugin<{
   isDisplayEnabled(): Promise<{ enabled: boolean }>;

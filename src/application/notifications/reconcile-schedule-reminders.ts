@@ -1,5 +1,9 @@
 import type { ConsentRepository } from '../../domain/consent/consent-repository.js';
-import { findNextReminder } from '../../domain/notifications/find-next-reminder.js';
+import {
+  findNextReminder,
+  reminderCyclePatternsEqual,
+} from '../../domain/notifications/find-next-reminder.js';
+import { scheduleGeneratesIntakes } from '../../domain/schedules/schedule-kind.js';
 import type {
   PostponedScheduleReminder,
   ScheduleReminder,
@@ -12,7 +16,7 @@ import {
 } from '../../domain/notifications/reminder-postponement.js';
 import type { ReminderPostponementRepository } from '../../domain/notifications/reminder-postponement-repository.js';
 import type { IntakeOccurrenceKey } from '../../domain/intakes/intake.js';
-import type { IntakeRepository } from '../../domain/intakes/intake-repository.js';
+import type { IntakeRepository, IntakeScheduleSource } from '../../domain/intakes/intake-repository.js';
 import type { ProductRepository } from '../../domain/products/product-repository.js';
 import type { ScheduleRepository } from '../../domain/schedules/schedule-repository.js';
 import { technicalUnexpected, type Result } from '../result.js';
@@ -22,10 +26,30 @@ export type ScheduleReminderData = {
   consent: ConsentRepository;
   products: ProductRepository;
   schedules: ScheduleRepository;
+  intakeSchedules: IntakeScheduleSource;
   intakes: IntakeRepository;
   postponements: ReminderPostponementRepository;
   clock: () => Date;
 };
+
+async function reminderBoundsForSchedule(
+  source: IntakeScheduleSource,
+  schedule: { id: string; endDate: string | null; scheduleKind: string },
+): Promise<{ validThroughInstant?: string } | undefined> {
+  if (schedule.endDate === null || schedule.scheduleKind !== 'continuous') return undefined;
+  const versions = await source.findVersionsByScheduleId(schedule.id);
+  if (versions.length === 0) return undefined;
+  const latest = versions[versions.length - 1];
+  if (latest.schedule.scheduleKind !== 'continuous' || latest.schedule.endDate !== schedule.endDate) {
+    return undefined;
+  }
+  for (const period of latest.validity) {
+    if (period.through === schedule.endDate && period.throughInstant !== undefined) {
+      return { validThroughInstant: period.throughInstant };
+    }
+  }
+  return undefined;
+}
 
 export type ReconcileScheduleRemindersDeps = ScheduleReminderData & {
   notifications: ScheduleReminderScheduler;
@@ -44,7 +68,9 @@ function occurrenceKey(key: IntakeOccurrenceKey): string {
 }
 
 function sameRule(current: ScheduleReminder, desired: ScheduleReminder): boolean {
-  return current.frequency === desired.frequency &&
+  return current.scheduleKind === desired.scheduleKind &&
+    reminderCyclePatternsEqual(current.cyclePattern, desired.cyclePattern) &&
+    current.frequency === desired.frequency &&
     current.startDate === desired.startDate &&
     current.endDate === desired.endDate &&
     current.weekdays.length === desired.weekdays.length &&
@@ -61,20 +87,33 @@ async function findDesiredReminders(deps: ScheduleReminderData) {
   const desired = new Map<string, { reminder: ScheduleReminder; future: boolean }>();
 
   for (const schedule of schedules) {
-    if (schedule.status !== 'active' || !activeProducts.has(schedule.productId)) continue;
+    if (
+      schedule.status !== 'active' ||
+      !activeProducts.has(schedule.productId) ||
+      !scheduleGeneratesIntakes(schedule.scheduleKind) ||
+      schedule.times.length === 0
+    ) {
+      continue;
+    }
+    const bounds = await reminderBoundsForSchedule(deps.intakeSchedules, schedule);
     for (const time of schedule.times) {
-      const occurrence = findNextReminder(schedule, beforeToday, time);
+      const occurrence = findNextReminder(schedule, beforeToday, time, bounds);
       if (occurrence === null) continue;
       const reminder = {
         scheduleId: schedule.id,
         time,
+        scheduleKind: schedule.scheduleKind,
+        cyclePattern: schedule.cyclePattern,
         frequency: schedule.frequency,
         weekdays: schedule.weekdays,
         startDate: schedule.startDate,
         endDate: schedule.endDate,
       };
       // A notice delivered today can still be opened, but past hours are never scheduled.
-      desired.set(slotKey(reminder), { reminder, future: occurrence > now || findNextReminder(schedule, now, time) !== null });
+      desired.set(slotKey(reminder), {
+        reminder,
+        future: occurrence > now || findNextReminder(schedule, now, time, bounds) !== null,
+      });
     }
   }
   return desired;

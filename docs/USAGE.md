@@ -62,7 +62,7 @@ En **Privacidad** (primera vez) hay dos interruptores **independientes** entre s
 
 ## Consultar y registrar tomas
 
-1. En **Hoy**, consulta las tomas por hora. La barra de progreso cuenta realizadas sobre todas las previstas del día (incluidas futuras). Al volver al primer plano se actualizan tomas y resúmenes; si pasó la medianoche mientras veías hoy, muestra el nuevo día.
+1. En **Hoy**, consulta las tomas por hora. La barra de progreso cuenta realizadas sobre las tomas programadas del día (incluidas futuras); las registradas **a demanda** aparecen en su bloque y no entran en el porcentaje de cumplimiento. Al volver al primer plano se actualizan tomas y resúmenes; si pasó la medianoche mientras veías hoy, muestra el nuevo día.
 2. **Marcar realizada** o **Marcar omitida**. En **Rectificar registro** puedes cambiar estado u hora real (no futuras). La hora prevista de la pauta no cambia.
 3. En **Historial**, filtra por fechas y producto. Los cambios en pautas o productos conservan tomas ya vencidas o marcadas y ajustan las pendientes futuras.
 4. Con el intervalo filtrado, **Exportar informe PDF** (máximo **366 días civiles**): generación solo en dispositivo, aviso de datos sanitarios; descarga en navegador o guardar/compartir en Android.
@@ -72,9 +72,10 @@ En **Privacidad** (primera vez) hay dos interruptores **independientes** entre s
 
 1. **Medicación** → alta en catálogo o **Vademécum** → búsqueda CIMA (con red). En Android, escaneo de envase desde catálogo o vademécum.
 2. **Medicación** → **Pautas** → **Añadir pauta**: producto activo, dosis, unidad y horarios (la app no recomienda dosis).
-3. Pauta puntual: fecha de la toma. Recurrente: fecha de inicio y fin opcional.
+3. Tipos de pauta visibles en la app: **Crónico** (sin fecha de fin al crear), **temporal**, **dosis única**, **a demanda** y **cíclico**. En pautas recurrentes nuevas, **Crónico** equivale a duración sin final definida; **temporal** exige fecha de fin.
+4. Pauta puntual: fecha de la toma. Recurrente con fin: fechas de inicio y finalización.
 
-Desde **Pautas**: editar, pausar, reanudar y eliminar. Desactivar un producto deja sus pautas; eliminar el producto elimina sus pautas.
+Desde **Pautas**: editar, pausar, reanudar y eliminar. En pautas **crónicas** activas, **Finalizar pauta** (menú de cada fila) fija la fecha de fin y deja de planificar tomas futuras, sin pausar ni borrar el historial. Desactivar un producto deja sus pautas; eliminar el producto elimina sus pautas.
 
 ## Escanear el envase en Android
 
@@ -105,6 +106,15 @@ La app programa horarios de pautas activas sin conexión. Aviso genérico «Reco
 1. Consentimiento y permisos en **Ajustes → Recordatorios**.
 2. Modo avión en el emulador; pauta puntual unos minutos después.
 3. App en segundo plano; comprobar aviso y apertura de la toma.
+
+## Probar tipos de pauta sin red (emulador Android)
+
+Complementa la spec de la issue (migración, Hoy, recordatorios). La suite automatizada cubre SQL.js y reconciliación en código; en dispositivo o emulador confirma lo siguiente **con modo avión** tras instalar un build actualizado:
+
+1. Abrir la app (migración local si la base ya existía).
+2. En **Hoy**, registrar una toma **a demanda** y comprobar que persiste al cerrar y reabrir.
+3. Crear o editar una pauta **cíclica** y una **crónica**; en la crónica usar **Finalizar pauta** y comprobar que no quedan avisos fuera del periodo.
+4. Pasar la app a segundo plano y volver al primer plano: tomas y avisos deben reconciliarse sin conexión.
 
 ## Notificación de prueba
 

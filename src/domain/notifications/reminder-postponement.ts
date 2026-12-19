@@ -1,4 +1,5 @@
 import type { Intake, IntakeOccurrenceKey } from '../intakes/intake.js';
+import { scheduleGeneratesIntakes } from '../schedules/schedule-kind.js';
 import type { Schedule } from '../schedules/schedule.js';
 import { intakeNotFound, reminderPostponeNotAllowed } from '../errors/catalog.js';
 import type { DomainError } from '../errors/domain-error.js';
@@ -27,12 +28,14 @@ export function computePostponedUntil(
 
 export function validateReminderPostponementEligibility(
   intake: Intake | null,
-  schedule: Pick<Schedule, 'status'> | null,
+  schedule: Pick<Schedule, 'status' | 'scheduleKind'> | null,
   productActive: boolean,
 ): DomainError | null {
   if (intake === null) return intakeNotFound();
   if (intake.status !== 'pending') return reminderPostponeNotAllowed();
-  if (schedule === null || schedule.status !== 'active') return reminderPostponeNotAllowed();
+  if (schedule === null || schedule.status !== 'active' || !scheduleGeneratesIntakes(schedule.scheduleKind)) {
+    return reminderPostponeNotAllowed();
+  }
   if (!productActive) return reminderPostponeNotAllowed();
   return null;
 }
