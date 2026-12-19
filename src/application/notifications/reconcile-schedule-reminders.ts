@@ -34,15 +34,18 @@ export type ScheduleReminderData = {
 
 async function reminderBoundsForSchedule(
   source: IntakeScheduleSource,
-  schedule: { id: string; endDate: string | null },
+  schedule: { id: string; endDate: string | null; scheduleKind: string },
 ): Promise<{ validThroughInstant?: string } | undefined> {
-  if (schedule.endDate === null) return undefined;
+  if (schedule.endDate === null || schedule.scheduleKind !== 'continuous') return undefined;
   const versions = await source.findVersionsByScheduleId(schedule.id);
-  for (let index = versions.length - 1; index >= 0; index -= 1) {
-    for (const period of versions[index].validity) {
-      if (period.through === schedule.endDate && period.throughInstant !== undefined) {
-        return { validThroughInstant: period.throughInstant };
-      }
+  if (versions.length === 0) return undefined;
+  const latest = versions[versions.length - 1];
+  if (latest.schedule.scheduleKind !== 'continuous' || latest.schedule.endDate !== schedule.endDate) {
+    return undefined;
+  }
+  for (const period of latest.validity) {
+    if (period.through === schedule.endDate && period.throughInstant !== undefined) {
+      return { validThroughInstant: period.throughInstant };
     }
   }
   return undefined;

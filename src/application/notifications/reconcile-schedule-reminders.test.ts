@@ -17,6 +17,7 @@ import {
   createFakeProductRepository,
   grantedConsent,
 } from '../products/test-fakes.js';
+import type { IntakeScheduleRecord } from '../../domain/intakes/intake-repository.js';
 import { findScheduleReminderDetail } from './find-schedule-reminder-detail.js';
 import { reconcileScheduleReminders } from './reconcile-schedule-reminders.js';
 
@@ -116,6 +117,51 @@ describe('recordatorios de pautas', () => {
       frequency: 'daily', weekdays: [],
       startDate: '2026-12-10', endDate: '2026-12-11',
     });
+  });
+
+  it('conserva avisos tardíos al editar una temporal que termina hoy sin finalización explícita', async () => {
+    const { deps, reconcile, slots } = setup();
+    const today = '2026-12-10';
+    const temporaryEndToday: Schedule = {
+      id: 'temp-today',
+      productId: medication.id,
+      doseAmount: '1',
+      doseUnit: 'unidad',
+      scheduleKind: 'temporary',
+      cyclePattern: null,
+      times: ['09:00', '20:00'],
+      frequency: 'daily',
+      weekdays: [],
+      startDate: today,
+      endDate: today,
+      status: 'active',
+    };
+    await deps.schedules.save(temporaryEndToday);
+    const closedByEdit: IntakeScheduleRecord = {
+      schedule: { ...temporaryEndToday, endDate: '2026-12-11' },
+      snapshot: {
+        productId: medication.id,
+        productName: medication.name,
+        doseAmount: '1',
+        doseUnit: 'unidad',
+      },
+      knownFrom: '2026-12-09',
+      validity: [{ from: '2026-12-09', through: today, throughInstant: `${today}T07:00:00.000Z` }],
+    };
+    const currentVersion: IntakeScheduleRecord = {
+      schedule: temporaryEndToday,
+      snapshot: closedByEdit.snapshot,
+      knownFrom: today,
+      validity: [{ from: today, through: null }],
+    };
+    deps.intakeSchedules.findVersionsByScheduleId = async (id) =>
+      (id === 'temp-today' ? [closedByEdit, currentVersion] : []);
+
+    await reconcile();
+    expect(slots().filter(([id, time]) => id === 'temp-today')).toEqual([
+      ['temp-today', '09:00'],
+      ['temp-today', '20:00'],
+    ]);
   });
 
   it('no programa avisos para pautas a demanda y persiste el patrón en cíclicas', async () => {
