@@ -1,5 +1,6 @@
+import process from 'node:process';
 import initSqlJs, { type Database } from 'sql.js';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { SqliteBindValue, SqliteExecutor } from '../../platform/sqlite/sqlite-executor.js';
 import type { Intake } from '../../domain/intakes/intake.js';
 import type { Product } from '../../domain/products/product.js';
@@ -16,10 +17,19 @@ import { migrateUserSchema } from '../sqlite/migrate-user-schema.js';
 import { createSqliteIntakeRepository } from './sqlite-intake-repository.js';
 import { createSqliteIntakeScheduleSource } from './sqlite-intake-schedule-source.js';
 import { closeScheduleVersion, openScheduleVersion } from './schedule-version-storage.js';
+import { editScheduleFields } from '../../domain/schedules/schedule.js';
 import { createSqliteLocalDataWiper } from '../local-data/sqlite-local-data-wiper.js';
 
 let SQL: Awaited<ReturnType<typeof initSqlJs>>;
-beforeAll(async () => { SQL = await initSqlJs(); });
+const previousTimezone = process.env.TZ;
+beforeAll(async () => {
+  process.env.TZ = 'Europe/Madrid';
+  SQL = await initSqlJs();
+});
+afterAll(() => {
+  if (previousTimezone === undefined) delete process.env.TZ;
+  else process.env.TZ = previousTimezone;
+});
 
 function executor(db: Database): SqliteExecutor {
   return {
@@ -295,6 +305,48 @@ describe('SQLite intakes persistence', () => {
       expect(await deps.intakes.findByDate(date)).toHaveLength(4);
       expect(await deps.intakes.findReminderKey!(token)).toMatchObject({ plannedTime: '18:00' });
     } finally { db.close(); }
+  });
+
+  it('no regenera tomas pendientes tras finalizar hoy pasado el instante de corte', async () => {
+    const { db, schedules, deps, setNow } = await setupValidity();
+    try {
+      const date = '2026-03-02';
+      setNow(`${date}T14:30:00`);
+      const beforeFinalize = await findDailyIntakes(deps, date);
+      expect(beforeFinalize.ok && beforeFinalize.value?.map((row) => row.plannedTime).sort())
+        .toEqual(['08:00', '12:00', '18:00', '21:00']);
+
+      const existing = await schedules.findById(schedule.id);
+      if (existing === null) throw new Error('missing schedule');
+      const updated = editScheduleFields(existing, {
+        productId: existing.productId,
+        doseAmount: existing.doseAmount,
+        doseUnit: existing.doseUnit,
+        scheduleKind: existing.scheduleKind,
+        cyclePattern: existing.cyclePattern,
+        times: [...existing.times],
+        frequency: existing.frequency,
+        weekdays: [...existing.weekdays],
+        startDate: existing.startDate,
+        endDate: date,
+      });
+      if ('kind' in updated) throw updated;
+      await schedules.save(updated);
+
+      const afterFinalize = await findDailyIntakes(deps, date);
+      expect(afterFinalize).toMatchObject({ ok: true });
+      if (!afterFinalize.ok) return;
+      const times = afterFinalize.value.map((row) => row.plannedTime).sort();
+      expect(times).not.toContain('18:00');
+      expect(times).not.toContain('21:00');
+
+      await findDailyIntakes(deps, date);
+      const afterReload = await findDailyIntakes(deps, date);
+      if (!afterReload.ok) throw new Error('expected daily intakes');
+      expect(afterReload.value.map((row) => row.plannedTime).sort()).toEqual(times);
+    } finally {
+      db.close();
+    }
   });
 
   it('conserva el límite civil inclusivo de las versiones creadas antes de añadir los instantes', async () => {

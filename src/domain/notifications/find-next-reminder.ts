@@ -40,10 +40,13 @@ function matchesReminderDay(schedule: ReminderCalendar, date: string): boolean {
   return schedule.weekdays.includes(weekday);
 }
 
+export type ReminderSearchBounds = Readonly<{ validThroughInstant?: string | null }>;
+
 export function findNextReminder(
   schedule: ReminderCalendar,
   after: Date,
   time?: string,
+  bounds?: ReminderSearchBounds,
 ): Date | null {
   if (schedule.status !== 'active' || resolvedKind(schedule) === 'as_needed') {
     return null;
@@ -68,6 +71,14 @@ export function findNextReminder(
       for (const localTime of times) {
         const occurrence = new Date(`${civilDate}T${localTime}:00`);
         const [hour, minute] = localTime.split(':').map(Number);
+        const throughInstant = bounds?.validThroughInstant;
+        if (
+          throughInstant !== undefined &&
+          throughInstant !== null &&
+          occurrence.toISOString() > throughInstant
+        ) {
+          continue;
+        }
         if (
           occurrence > after &&
           occurrence.getHours() === hour &&

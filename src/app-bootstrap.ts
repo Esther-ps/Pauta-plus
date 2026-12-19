@@ -255,6 +255,7 @@ export function createAppRootProps(persistence: AppPersistence): AppRootProps {
   };
   const reminderDeps = {
     ...scheduleDeps,
+    intakeSchedules: persistence.intakeSchedules,
     intakes: persistence.intakes,
     postponements: persistence.postponements,
     clock,

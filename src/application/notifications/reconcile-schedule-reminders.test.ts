@@ -79,6 +79,7 @@ function setup() {
     consent: createFakeConsentRepository(grantedConsent(PRIVACY_PURPOSE_VERSION)),
     products: createFakeProductRepository([medication, supplement]),
     schedules,
+    intakeSchedules: { async findAll() { return []; }, async findVersionsByScheduleId() { return []; } },
     intakes: {
       async findByKey(key: IntakeOccurrenceKey) { return intakeRows.get(intakeKey(key)) ?? null; },
       async findReminderKey() { return null; },

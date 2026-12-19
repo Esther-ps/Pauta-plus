@@ -1,5 +1,5 @@
 import { intakeActualTimeInvalid, scheduleAsNeededInvalid, scheduleNotFound } from '../../domain/errors/catalog.js';
-import { plannedIntakeInstant, type Intake } from '../../domain/intakes/intake.js';
+import { isScheduleValidOn, plannedIntakeInstant, type Intake } from '../../domain/intakes/intake.js';
 import type { Result } from '../result.js';
 import { localDate, withIntakeConsent, type IntakeDeps } from './intake-access.js';
 
@@ -32,7 +32,7 @@ export async function recordAsNeededIntake(
     if (record === undefined) {
       return { ok: false, ...scheduleNotFound() };
     }
-    const { schedule, snapshot } = record;
+    const { schedule, snapshot, validity } = record;
     if (schedule.scheduleKind !== 'as_needed' || schedule.status !== 'active') {
       return { ok: false, ...scheduleAsNeededInvalid() };
     }
@@ -43,6 +43,9 @@ export async function recordAsNeededIntake(
     }
 
     const plannedDate = localDate(actualAt);
+    if (!isScheduleValidOn(plannedDate, schedule, validity)) {
+      return { ok: false, ...scheduleAsNeededInvalid() };
+    }
     const plannedTime = formatTime24(actualAt);
     const planned = plannedIntakeInstant(plannedDate, plannedTime) ?? actualAt;
     const dayIntakes = await deps.intakes.findByDate(plannedDate);

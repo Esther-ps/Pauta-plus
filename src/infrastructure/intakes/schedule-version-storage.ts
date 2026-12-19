@@ -30,8 +30,21 @@ export async function closeScheduleVersion(executor: SqliteExecutor, scheduleId:
       );
     }
   }
-  await executor.execute(`DELETE FROM intakes
-    WHERE schedule_id = ? AND status = 'pending' AND planned_at > ?;`, [scheduleId, instant]);
+  const pending = await executor.query<{ planned_date: string; planned_time: string; occurrence_seq: number }>(
+    `SELECT planned_date, planned_time, occurrence_seq FROM intakes
+     WHERE schedule_id = ? AND status = 'pending';`,
+    [scheduleId],
+  );
+  for (const row of pending) {
+    const planned = plannedIntakeInstant(row.planned_date, row.planned_time);
+    if (planned === null || planned.getTime() > cutoff.getTime()) {
+      await executor.execute(
+        `DELETE FROM intakes
+         WHERE schedule_id = ? AND planned_date = ? AND planned_time = ? AND occurrence_seq = ?;`,
+        [scheduleId, row.planned_date, row.planned_time, row.occurrence_seq],
+      );
+    }
+  }
 }
 
 export async function openScheduleVersion(executor: SqliteExecutor, schedule: Schedule, cutoff: Date): Promise<void> {
@@ -39,11 +52,19 @@ export async function openScheduleVersion(executor: SqliteExecutor, schedule: Sc
     'SELECT name, active FROM products WHERE id = ?;', [schedule.productId],
   );
   if (!product || product.active !== 1) return;
+  const knownFrom = civilDateAt(cutoff);
+  let validThrough: string | null = null;
+  let validThroughInstant: string | null = null;
+  if (schedule.endDate !== null && schedule.endDate === knownFrom) {
+    validThrough = schedule.endDate;
+    validThroughInstant = cutoff.toISOString();
+  }
   await executor.execute(`INSERT INTO intake_schedule_versions
-    (schedule_id, known_from, known_from_instant, product_id, product_name, dose_amount, dose_unit, schedule_json)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?);`,
-  [schedule.id, civilDateAt(cutoff), cutoff.toISOString(), schedule.productId, product.name,
-    schedule.doseAmount, schedule.doseUnit, JSON.stringify(schedule)]);
+    (schedule_id, known_from, valid_through, known_from_instant, valid_through_instant,
+     product_id, product_name, dose_amount, dose_unit, schedule_json)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+  [schedule.id, knownFrom, validThrough, cutoff.toISOString(), validThroughInstant,
+    schedule.productId, product.name, schedule.doseAmount, schedule.doseUnit, JSON.stringify(schedule)]);
 }
 
 export async function withSqliteTransaction<T>(executor: SqliteExecutor, work: () => Promise<T>): Promise<T> {

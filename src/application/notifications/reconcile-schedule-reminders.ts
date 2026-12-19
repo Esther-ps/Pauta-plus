@@ -16,7 +16,7 @@ import {
 } from '../../domain/notifications/reminder-postponement.js';
 import type { ReminderPostponementRepository } from '../../domain/notifications/reminder-postponement-repository.js';
 import type { IntakeOccurrenceKey } from '../../domain/intakes/intake.js';
-import type { IntakeRepository } from '../../domain/intakes/intake-repository.js';
+import type { IntakeRepository, IntakeScheduleSource } from '../../domain/intakes/intake-repository.js';
 import type { ProductRepository } from '../../domain/products/product-repository.js';
 import type { ScheduleRepository } from '../../domain/schedules/schedule-repository.js';
 import { technicalUnexpected, type Result } from '../result.js';
@@ -26,10 +26,27 @@ export type ScheduleReminderData = {
   consent: ConsentRepository;
   products: ProductRepository;
   schedules: ScheduleRepository;
+  intakeSchedules: IntakeScheduleSource;
   intakes: IntakeRepository;
   postponements: ReminderPostponementRepository;
   clock: () => Date;
 };
+
+async function reminderBoundsForSchedule(
+  source: IntakeScheduleSource,
+  schedule: { id: string; endDate: string | null },
+): Promise<{ validThroughInstant?: string } | undefined> {
+  if (schedule.endDate === null) return undefined;
+  const versions = await source.findVersionsByScheduleId(schedule.id);
+  for (let index = versions.length - 1; index >= 0; index -= 1) {
+    for (const period of versions[index].validity) {
+      if (period.through === schedule.endDate && period.throughInstant !== undefined) {
+        return { validThroughInstant: period.throughInstant };
+      }
+    }
+  }
+  return undefined;
+}
 
 export type ReconcileScheduleRemindersDeps = ScheduleReminderData & {
   notifications: ScheduleReminderScheduler;
@@ -75,8 +92,9 @@ async function findDesiredReminders(deps: ScheduleReminderData) {
     ) {
       continue;
     }
+    const bounds = await reminderBoundsForSchedule(deps.intakeSchedules, schedule);
     for (const time of schedule.times) {
-      const occurrence = findNextReminder(schedule, beforeToday, time);
+      const occurrence = findNextReminder(schedule, beforeToday, time, bounds);
       if (occurrence === null) continue;
       const reminder = {
         scheduleId: schedule.id,
@@ -89,7 +107,10 @@ async function findDesiredReminders(deps: ScheduleReminderData) {
         endDate: schedule.endDate,
       };
       // A notice delivered today can still be opened, but past hours are never scheduled.
-      desired.set(slotKey(reminder), { reminder, future: occurrence > now || findNextReminder(schedule, now, time) !== null });
+      desired.set(slotKey(reminder), {
+        reminder,
+        future: occurrence > now || findNextReminder(schedule, now, time, bounds) !== null,
+      });
     }
   }
   return desired;

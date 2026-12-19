@@ -54,6 +54,32 @@ async function migrateIntakesOccurrenceColumns(executor: SqliteExecutor): Promis
       i.schedule_id, i.planned_date, i.planned_time, 0, i.planned_at, i.actual_at, i.status,
       i.product_id, i.product_name, i.dose_amount, i.dose_unit, 'scheduled',
       COALESCE(
+        (
+          SELECT CASE
+            WHEN json_extract(v.schedule_json, '$.scheduleKind') IN (
+              'continuous', 'temporary', 'single_dose', 'as_needed', 'cyclic'
+            ) THEN json_extract(v.schedule_json, '$.scheduleKind')
+            WHEN json_extract(v.schedule_json, '$.frequency') = 'once' THEN 'single_dose'
+            WHEN json_extract(v.schedule_json, '$.endDate') IS NOT NULL
+              AND json_extract(v.schedule_json, '$.endDate') != 'null' THEN 'temporary'
+            ELSE 'continuous'
+          END
+          FROM intake_schedule_versions v
+          WHERE v.schedule_id = i.schedule_id
+            AND (
+              (v.known_from_instant IS NOT NULL AND i.planned_at >= v.known_from_instant)
+              OR (v.known_from_instant IS NULL AND i.planned_date >= v.known_from)
+            )
+            AND (
+              (v.valid_through_instant IS NOT NULL AND i.planned_at <= v.valid_through_instant)
+              OR (
+                v.valid_through_instant IS NULL
+                AND (v.valid_through IS NULL OR i.planned_date <= v.valid_through)
+              )
+            )
+          ORDER BY v.id DESC
+          LIMIT 1
+        ),
         s.schedule_kind,
         CASE
           WHEN s.frequency = 'once' THEN 'single_dose'

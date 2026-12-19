@@ -81,6 +81,18 @@ describe('schedule', () => {
     });
   }
 
+  it('rechaza un ciclo semanal sin días activos coincidentes', () => {
+    expect(createSchedule('cyclic-weekly', {
+      ...fields,
+      scheduleKind: 'cyclic',
+      frequency: 'weekly',
+      weekdays: [3],
+      cyclePattern: { type: 'on_off', onDays: 2, offDays: 1 },
+      startDate: '2026-03-02',
+      endDate: null,
+    })).toEqual({ kind: 'VALIDATION', code: 'schedule.cycle_invalid' });
+  });
+
   it('mantiene la pausa al editar, con independencia del intervalo, y conserva los datos al reanudar', () => {
     const original = createSchedule('past-1', { ...fields, frequency: 'once', startDate: '2020-01-01' });
     if ('kind' in original) throw new Error('expected schedule');

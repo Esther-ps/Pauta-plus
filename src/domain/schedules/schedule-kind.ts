@@ -55,3 +55,31 @@ export function isCycleActiveOnDate(startDate: string, pattern: CyclePattern, da
 export function scheduleGeneratesIntakes(kind: ScheduleKind): boolean {
   return kind !== 'as_needed';
 }
+
+function utcWeekday(date: string): number {
+  const [year, month, day] = date.split('-').map(Number);
+  return new Date(Date.UTC(year, month - 1, day)).getUTCDay() || 7;
+}
+
+function addUtcDays(date: string, offset: number): string {
+  const day = new Date(`${date}T00:00:00Z`);
+  day.setUTCDate(day.getUTCDate() + offset);
+  return day.toISOString().slice(0, 10);
+}
+
+export function cyclicWeeklyHasActiveWeekday(
+  startDate: string,
+  pattern: CyclePattern,
+  weekdays: readonly number[],
+  endDate: string | null,
+): boolean {
+  const cycleLength = pattern.onDays + pattern.offDays;
+  if (cycleLength === 0 || weekdays.length === 0) return false;
+  for (let index = 0; index < cycleLength; index += 1) {
+    const date = addUtcDays(startDate, index);
+    if (endDate !== null && date > endDate) break;
+    if (index % cycleLength >= pattern.onDays) continue;
+    if (weekdays.includes(utcWeekday(date))) return true;
+  }
+  return false;
+}

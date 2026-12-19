@@ -14,6 +14,7 @@ import {
 } from '../errors/catalog.js';
 import type { DomainError } from '../errors/domain-error.js';
 import {
+  cyclicWeeklyHasActiveWeekday,
   inferScheduleKindFromLegacy,
   isScheduleKind,
   parseCyclePattern,
@@ -168,7 +169,6 @@ function validatedFields(
   ) {
     return scheduleWeekdaysInvalid();
   }
-
   let endDate: string | null;
   if (scheduleKind === 'single_dose') {
     endDate = null;
@@ -193,6 +193,15 @@ function validatedFields(
     if (endDate < startDate) {
       return scheduleEndDateBeforeStart();
     }
+  }
+
+  if (
+    scheduleKind === 'cyclic' &&
+    frequency === 'weekly' &&
+    cyclePattern !== null &&
+    !cyclicWeeklyHasActiveWeekday(startDate, cyclePattern, weekdays, endDate)
+  ) {
+    return scheduleCycleInvalid();
   }
 
   const resolvedFrequency: ScheduleFrequency =

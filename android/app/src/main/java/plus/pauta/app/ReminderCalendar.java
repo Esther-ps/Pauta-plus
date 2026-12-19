@@ -31,15 +31,17 @@ final class ReminderCalendar {
         frequency = value.getString("frequency");
         startDate = LocalDate.parse(value.getString("startDate"));
         endDate = value.isNull("endDate") ? null : LocalDate.parse(value.getString("endDate"));
-        cycleOnDays = null;
-        cycleOffDays = null;
+        Integer parsedCycleOnDays = null;
+        Integer parsedCycleOffDays = null;
         if (!value.isNull("cyclePattern")) {
             JSONObject cycle = value.getJSONObject("cyclePattern");
             if ("on_off".equals(cycle.optString("type"))) {
-                cycleOnDays = cycle.getInt("onDays");
-                cycleOffDays = cycle.getInt("offDays");
+                parsedCycleOnDays = cycle.getInt("onDays");
+                parsedCycleOffDays = cycle.getInt("offDays");
             }
         }
+        cycleOnDays = parsedCycleOnDays;
+        cycleOffDays = parsedCycleOffDays;
         weekdays = new ArrayList<>();
         JSONArray days = value.getJSONArray("weekdays");
         for (int index = 0; index < days.length(); index++) {

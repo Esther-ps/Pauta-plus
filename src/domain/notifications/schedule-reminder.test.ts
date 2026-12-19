@@ -105,4 +105,16 @@ describe('findNextReminder', () => {
     expect(findNextReminder(cyclic, new Date('2026-12-12T08:00:00Z'), '09:00'))
       .toEqual(new Date('2026-12-13T08:00:00Z'));
   });
+
+  it('no programa avisos posteriores al instante de cierre de versión el mismo día', () => {
+    const closedToday = {
+      ...daily,
+      endDate: '2026-12-10',
+      times: ['09:00', '20:00'],
+    };
+    const bounds = { validThroughInstant: '2026-12-10T14:00:00.000Z' };
+    expect(findNextReminder(closedToday, new Date('2026-12-10T06:00:00Z'), '20:00', bounds)).toBeNull();
+    expect(findNextReminder(closedToday, new Date('2026-12-10T06:00:00Z'), '09:00', bounds))
+      .toEqual(new Date('2026-12-10T08:00:00Z'));
+  });
 });

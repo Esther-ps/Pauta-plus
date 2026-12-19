@@ -193,6 +193,28 @@ describe('intake use cases', () => {
       .toMatchObject({ ok: false, code: 'schedule.as_needed_invalid' });
   });
 
+  it('rechaza tomas a demanda fuera de la vigencia de la pauta', async () => {
+    const { deps } = setup();
+    const bounded: IntakeScheduleRecord = {
+      ...record,
+      schedule: {
+        ...record.schedule,
+        scheduleKind: 'as_needed',
+        times: [],
+        frequency: 'daily',
+        startDate: '2026-03-01',
+        endDate: '2026-03-01',
+      },
+      validity: [{ from: '2026-03-01', through: '2026-03-01' }],
+    };
+    deps.schedules.findAll = async () => [bounded];
+    deps.schedules.findVersionsByScheduleId = async (id) => (id === bounded.schedule.id ? [bounded] : []);
+    expect(await recordAsNeededIntake(deps, {
+      scheduleId: bounded.schedule.id,
+      actualAt: '2026-03-02T10:00:00.000Z',
+    })).toMatchObject({ ok: false, code: 'schedule.as_needed_invalid' });
+  });
+
   it('rechaza tokens inválidos y resuelve el token válido a su ocurrencia', async () => {
     const { deps } = setup();
     expect(await findReminderIntakeByToken(deps, 'token-falso')).toMatchObject({ ok: false, code: 'intake.not_found' });
