@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { formatCivilDate, formatInstant, formatWeekdayCivilDate } from './format-civil-date.js';
+import {
+  formatCivilDate,
+  formatInstant,
+  formatWeekdayCivilDate,
+  parseDisplayCivilDate,
+} from './format-civil-date.js';
 
 describe('formatCivilDate', () => {
   it('formats a civil date as DD/MM/AA', () => {
@@ -21,6 +26,20 @@ describe('formatInstant', () => {
 
   it('returns invalid input unchanged', () => {
     expect(formatInstant('not-a-date')).toBe('not-a-date');
+  });
+});
+
+describe('parseDisplayCivilDate', () => {
+  it('acepta ISO y DD/MM/AA', () => {
+    expect(parseDisplayCivilDate('2026-12-19')).toBe('2026-12-19');
+    expect(parseDisplayCivilDate('19/12/26')).toBe('2026-12-19');
+    expect(parseDisplayCivilDate(' 01/01/00 ')).toBe('2000-01-01');
+  });
+
+  it('rechaza fechas inválidas', () => {
+    expect(parseDisplayCivilDate('')).toBeNull();
+    expect(parseDisplayCivilDate('31/02/26')).toBeNull();
+    expect(parseDisplayCivilDate('19-12-26')).toBeNull();
   });
 });
 
