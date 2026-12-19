@@ -317,6 +317,8 @@ export function AppRoot(props: AppRootProps) {
           onRecord: props.onRecordIntake,
           onCorrect: props.onCorrectIntake,
           onFindProducts: props.onFindProducts,
+          onFindSchedules: props.onFindSchedules,
+          onRecordAsNeeded: props.onRecordAsNeededIntake,
           onPostponeReminderOccurrence: props.onPostponeReminderOccurrence,
           reminderPostponeAvailable: props.reminderPostponeAvailable ?? false,
           reminder: intakeReminder,
@@ -407,6 +409,7 @@ export function AppRoot(props: AppRootProps) {
         onPauseSchedule={props.onPauseSchedule}
         onResumeSchedule={props.onResumeSchedule}
         onDeleteSchedule={props.onDeleteSchedule}
+        onFinalizeSchedule={props.onFinalizeSchedule}
       />,
       { showHeaderLogo: false },
     );

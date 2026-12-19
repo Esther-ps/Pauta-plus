@@ -44,6 +44,12 @@ const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   'schedule.start_date_invalid': 'Introduce una fecha de toma o de inicio válida.',
   'schedule.end_date_invalid': 'Introduce una fecha de finalización válida.',
   'schedule.end_date_before_start': 'La fecha de finalización debe ser igual o posterior a la de inicio.',
+  'schedule.end_date_required': 'Indica una fecha de finalización.',
+  'schedule.kind_invalid': 'Selecciona un tipo de pauta válido.',
+  'schedule.cycle_invalid': 'Revisa el ciclo de días activos y de descanso.',
+  'schedule.finalize_not_continuous': 'Solo puedes finalizar pautas crónicas.',
+  'schedule.finalize_end_invalid': 'La fecha de fin debe ser hoy o una fecha posterior.',
+  'schedule.as_needed_invalid': 'Esta acción solo aplica a pautas a demanda.',
 };
 
 export function scheduleMessageForCode(code: string, fallback: string): string {

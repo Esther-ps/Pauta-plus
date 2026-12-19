@@ -62,7 +62,7 @@ En **Privacidad** (primera vez) hay dos interruptores **independientes** entre s
 
 ## Consultar y registrar tomas
 
-1. En **Hoy**, consulta las tomas por hora. La barra de progreso cuenta realizadas sobre todas las previstas del día (incluidas futuras). Al volver al primer plano se actualizan tomas y resúmenes; si pasó la medianoche mientras veías hoy, muestra el nuevo día.
+1. En **Hoy**, consulta las tomas por hora. La barra de progreso cuenta realizadas sobre las tomas programadas del día (incluidas futuras); las registradas **a demanda** aparecen en su bloque y no entran en el porcentaje de cumplimiento. Al volver al primer plano se actualizan tomas y resúmenes; si pasó la medianoche mientras veías hoy, muestra el nuevo día.
 2. **Marcar realizada** o **Marcar omitida**. En **Rectificar registro** puedes cambiar estado u hora real (no futuras). La hora prevista de la pauta no cambia.
 3. En **Historial**, filtra por fechas y producto. Los cambios en pautas o productos conservan tomas ya vencidas o marcadas y ajustan las pendientes futuras.
 4. Con el intervalo filtrado, **Exportar informe PDF** (máximo **366 días civiles**): generación solo en dispositivo, aviso de datos sanitarios; descarga en navegador o guardar/compartir en Android.
@@ -75,7 +75,7 @@ En **Privacidad** (primera vez) hay dos interruptores **independientes** entre s
 3. Tipos de pauta visibles en la app: **Crónico** (sin fecha de fin al crear), **temporal**, **dosis única**, **a demanda** y **cíclico**. En pautas recurrentes nuevas, **Crónico** equivale a duración sin final definida; **temporal** exige fecha de fin.
 4. Pauta puntual: fecha de la toma. Recurrente con fin: fechas de inicio y finalización.
 
-Desde **Pautas**: editar, pausar, reanudar y eliminar. Las pautas crónicas pueden **finalizarse** con una fecha de fin (distinto de pausar o eliminar). Desactivar un producto deja sus pautas; eliminar el producto elimina sus pautas.
+Desde **Pautas**: editar, pausar, reanudar y eliminar. En pautas **crónicas** activas, **Finalizar pauta** (menú de cada fila) fija la fecha de fin y deja de planificar tomas futuras, sin pausar ni borrar el historial. Desactivar un producto deja sus pautas; eliminar el producto elimina sus pautas.
 
 ## Escanear el envase en Android
 

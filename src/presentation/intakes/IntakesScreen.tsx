@@ -4,6 +4,8 @@ import type { DailyIntakeRow } from '../../application/intakes/find-daily-intake
 import type { Intake, IntakeOccurrenceKey } from '../../domain/intakes/intake.js';
 import type { IntakeSummary, SummaryPeriod } from '../../domain/intakes/intake-summary.js';
 import type { ProductView } from '../../application/products/product-view.js';
+import type { ScheduleView } from '../../application/schedules/schedule-view.js';
+import { scheduleKindLabel } from '../schedules/schedule-content.js';
 import type { IntakeHistoryQuery } from '../../application/intakes/find-intake-history.js';
 import { medicationReportPdfFilename } from '../../application/intakes/render-medication-report-pdf.js';
 import {
@@ -37,6 +39,8 @@ export type IntakesScreenProps = {
   onRecord: (input: Change) => Promise<Result<Intake>>;
   onCorrect: (input: Change) => Promise<Result<Intake | null>>;
   onFindProducts: () => Promise<Result<ProductView[]>>;
+  onFindSchedules?: () => Promise<Result<ScheduleView[]>>;
+  onRecordAsNeeded?: (input: { scheduleId: string; actualAt?: string }) => Promise<Result<Intake>>;
   onBuildMedicationReport?: (query: IntakeHistoryQuery) => Promise<Result<MedicationReport>>;
   onRenderMedicationReportPdf?: (report: MedicationReport) => Promise<Result<Uint8Array>>;
   onDownloadMedicationReportPdf?: (bytes: Uint8Array, filename: string) => Promise<Result<null>>;
@@ -55,9 +59,15 @@ function localDay(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 function statusLabel(item: Intake, now: Date): string {
-  if (item.status === 'taken') return 'Realizada';
+  if (item.status === 'taken') {
+    return item.intakeOrigin === 'as_needed' ? 'Realizada (a demanda)' : 'Realizada';
+  }
   if (item.status === 'skipped') return 'Omitida';
   return new Date(item.plannedAt) <= now ? 'Sin registrar' : 'Pendiente';
+}
+
+function intakeRowKey(item: IntakeOccurrenceKey & { occurrenceSeq?: number }): string {
+  return `${item.scheduleId}\u0000${item.plannedDate}\u0000${item.plannedTime}\u0000${item.occurrenceSeq ?? 0}`;
 }
 
 function formatHeadingDate(isoDay: string): string {
@@ -239,6 +249,7 @@ export function IntakesScreen({
   onBuildMedicationReport, onRenderMedicationReportPdf, onDownloadMedicationReportPdf,
   onSaveMedicationReportPdf, onShareMedicationReportPdf, medicationReportShareAvailable = false,
   onPostponeReminderOccurrence, reminderPostponeAvailable = false,
+  onFindSchedules, onRecordAsNeeded,
   reminder = null, foregroundVersion = 0,
 }: IntakesScreenProps) {
   const now = new Date();
@@ -247,6 +258,7 @@ export function IntakesScreen({
   const selectedDate = selection?.reminder === reminder ? selection.date : reminder?.occurrence?.plannedDate;
   const day = selectedDate ?? today;
   const [daily, setDaily] = useState<DailyIntakeRow[]>([]);
+  const [asNeededSchedules, setAsNeededSchedules] = useState<ScheduleView[]>([]);
   const [loadedDay, setLoadedDay] = useState<string | null>(null);
   const [history, setHistory] = useState<Intake[]>([]);
   const [products, setProducts] = useState<ProductView[]>([]);
@@ -269,13 +281,25 @@ export function IntakesScreen({
     let active = true;
     const periods = ['day', 'week', 'month'] as const;
     void Promise.all([
-      onFindDaily(day), onFindProducts(), Promise.all(periods.map((period) => onFindSummary(day, period))),
-    ]).then(([dayResult, productsResult, summaryResults]) => {
+      onFindDaily(day),
+      onFindProducts(),
+      Promise.all(periods.map((period) => onFindSummary(day, period))),
+      onFindSchedules?.() ?? Promise.resolve({ ok: true as const, value: [] as ScheduleView[] }),
+    ]).then(([dayResult, productsResult, summaryResults, schedulesResult]) => {
       if (!active) return;
       setLoadedDay(day);
       setDaily(dayResult.ok ? dayResult.value : []);
       setDayError(dayResult.ok ? '' : dayResult.code);
       if (productsResult.ok) setProducts(productsResult.value);
+      if (schedulesResult.ok) {
+        setAsNeededSchedules(
+          schedulesResult.value.filter(
+            (entry) => entry.scheduleKind === 'as_needed' && entry.status === 'active' && entry.productActive,
+          ),
+        );
+      } else {
+        setAsNeededSchedules([]);
+      }
       const next: Partial<Record<SummaryPeriod, IntakeSummary>> = {};
       if (dayResult.ok) periods.forEach((period, index) => {
         const result = summaryResults[index];
@@ -284,7 +308,7 @@ export function IntakesScreen({
       setSummaries(next);
     });
     return () => { active = false; };
-  }, [day, foregroundVersion, recordVersion, reminder, onFindDaily, onFindProducts, onFindSummary]);
+  }, [day, foregroundVersion, recordVersion, reminder, onFindDaily, onFindProducts, onFindSummary, onFindSchedules]);
 
   useEffect(() => {
     if (!historyQuery) return;
@@ -344,7 +368,14 @@ export function IntakesScreen({
 
   async function change(item: Intake, status: Change['status'], correction = false, actualAt?: string): Promise<void> {
     setBusy(true); setError(''); setMessage('');
-    const input: Change = { scheduleId: item.scheduleId, plannedDate: item.plannedDate, plannedTime: item.plannedTime, status, ...(actualAt ? { actualAt } : {}) };
+    const input: Change = {
+      scheduleId: item.scheduleId,
+      plannedDate: item.plannedDate,
+      plannedTime: item.plannedTime,
+      occurrenceSeq: item.occurrenceSeq,
+      status,
+      ...(actualAt ? { actualAt } : {}),
+    };
     const result = await (correction ? onCorrect(input) : onRecord(input));
     if (!result.ok) setError(result.code);
     else {
@@ -363,6 +394,7 @@ export function IntakesScreen({
       scheduleId: item.scheduleId,
       plannedDate: item.plannedDate,
       plannedTime: item.plannedTime,
+      occurrenceSeq: item.occurrenceSeq,
       intervalMinutes,
     });
     if (!result.ok) setError(result.code);
@@ -374,7 +406,24 @@ export function IntakesScreen({
   }
 
   const visibleDaily = loadedDay === day ? daily : [];
-  const completedDaily = visibleDaily.filter((item) => item.status === 'taken').length;
+  const progressDaily = visibleDaily.filter(
+    (item) => item.intakeOrigin !== 'as_needed' && item.scheduleKindAtRecord !== 'as_needed',
+  );
+  const completedDaily = progressDaily.filter((item) => item.status === 'taken').length;
+  const visibleAsNeeded = loadedDay === day ? asNeededSchedules : [];
+  const canRegisterAsNeeded = onRecordAsNeeded !== undefined && day <= today;
+
+  async function registerAsNeeded(scheduleId: string): Promise<void> {
+    if (!onRecordAsNeeded) return;
+    setBusy(true); setError(''); setMessage('');
+    const result = await onRecordAsNeeded({ scheduleId });
+    if (!result.ok) setError(result.code);
+    else {
+      setMessage('Toma a demanda registrada.');
+      setRecordVersion((version) => version + 1);
+    }
+    setBusy(false);
+  }
   const visibleSummaries = loadedDay === day ? summaries : {};
   const visibleError = error || (loadedDay === day ? dayError : '') || historyError;
   const showToday = panel === 'all' || panel === 'today';
@@ -410,12 +459,12 @@ export function IntakesScreen({
     const postponedUntil = source === 'daily' && 'postponedUntil' in item ? item.postponedUntil : null;
     const label = statusLabel(item, now);
     const isPending = item.status === 'pending';
-    const occurrence = `${source}\u0000${item.scheduleId}\u0000${item.plannedDate}\u0000${item.plannedTime}`;
+    const occurrence = `${source}\u0000${intakeRowKey(item)}`;
     const isEditingActual = editingActual?.occurrence === occurrence;
     const focus = reminder?.occurrence;
     const focused = source === 'daily' && focus?.scheduleId === item.scheduleId && focus.plannedDate === item.plannedDate && focus.plannedTime === item.plannedTime;
     return (
-      <li key={`${item.scheduleId}-${item.plannedDate}-${item.plannedTime}`}>
+      <li key={intakeRowKey(item)}>
         <article className={`pauta-ticket ${focused ? 'ring-2 ring-primary ring-offset-2 ring-offset-base-200' : ''}`}>
           <div className="pauta-ticket-main flex-col items-stretch gap-2 py-4">
             <div className="flex w-full items-start justify-between gap-2">
@@ -555,13 +604,13 @@ export function IntakesScreen({
         {visibleDaily.length ? (
           <>
             <p id="daily-progress" className="pauta-text-support">
-              Progreso diario · {completedDaily} de {visibleDaily.length} tomas realizadas
+              Progreso diario · {completedDaily} de {progressDaily.length} tomas realizadas
             </p>
             <div className="pauta-progress-track" aria-labelledby="daily-progress">
               <div
                 className="pauta-progress-fill"
                 style={{
-                  width: visibleDaily.length > 0 ? `${(completedDaily / visibleDaily.length) * 100}%` : '0%',
+                  width: progressDaily.length > 0 ? `${(completedDaily / progressDaily.length) * 100}%` : '0%',
                 }}
               />
             </div>
@@ -570,6 +619,36 @@ export function IntakesScreen({
         ) : (
           <p className="pauta-text-support">No hay tomas planificadas para este día.</p>
         )}
+        {visibleAsNeeded.length > 0 ? (
+          <section className="mt-4 space-y-2 border-t border-base-content/10 pt-4" aria-labelledby="as-needed-title">
+            <h3 id="as-needed-title" className="pauta-text-name text-base">A demanda</h3>
+            <p className="pauta-text-support">Registra una toma cuando la necesites; no cuenta en el cumplimiento.</p>
+            <ul className="space-y-2">
+              {visibleAsNeeded.map((schedule) => (
+                <li key={schedule.id}>
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-box border border-base-300 p-3">
+                    <div className="min-w-0">
+                      <p className="pauta-text-name wrap-anywhere">{schedule.productName}</p>
+                      <p className="pauta-text-support">
+                        {schedule.doseAmount} {schedule.doseUnit} · {scheduleKindLabel('as_needed')}
+                      </p>
+                    </div>
+                    {canRegisterAsNeeded ? (
+                      <button
+                        type="button"
+                        className="pauta-btn-primary min-h-12 shrink-0 text-sm"
+                        disabled={busy}
+                        onClick={() => void registerAsNeeded(schedule.id)}
+                      >
+                        Registrar toma
+                      </button>
+                    ) : null}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
       </div>
     </section>
     ) : null}

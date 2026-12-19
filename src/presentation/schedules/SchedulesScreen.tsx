@@ -47,26 +47,24 @@ type ScheduleCardProps = {
   disabled: boolean;
   onEdit: () => void;
   onTogglePause: () => void;
+  onFinalize?: () => void;
   onDelete: () => void;
 };
 
-function ScheduleCard({ schedule, disabled, onEdit, onTogglePause, onDelete }: ScheduleCardProps) {
+function ScheduleCard({ schedule, disabled, onEdit, onTogglePause, onFinalize, onDelete }: ScheduleCardProps) {
   const paused = schedule.status === 'paused';
   const weekdays = WEEKDAYS.filter(({ value }) => schedule.weekdays.includes(value));
   const typeLabel = schedule.productType === 'medication' ? 'Medicamento' : 'Suplemento';
   const statusLabel = paused ? 'Pausada' : 'Activa';
   const frequencyLine = [
-    FREQUENCY_LABELS[schedule.frequency],
+    scheduleKindLabel(schedule.scheduleKind),
+    schedule.scheduleKind !== 'as_needed' ? FREQUENCY_LABELS[schedule.frequency] : null,
     weekdays.length > 0 ? weekdays.map(({ label }) => label).join(', ') : null,
     schedule.frequency === 'once'
       ? formatScheduleDate(schedule.startDate)
       : schedule.endDate
         ? `Hasta ${formatScheduleDate(schedule.endDate)}`
-        : schedule.scheduleKind === 'continuous'
-          ? scheduleKindLabel('continuous')
-          : schedule.scheduleKind === 'as_needed'
-            ? scheduleKindLabel('as_needed')
-            : null,
+        : null,
   ]
     .filter(Boolean)
     .join(' · ');
@@ -95,6 +93,14 @@ function ScheduleCard({ schedule, disabled, onEdit, onTogglePause, onDelete }: S
               onSelect: onTogglePause,
               disabled,
             },
+            ...(onFinalize
+              ? [{
+                id: 'finalize',
+                label: 'Finalizar pauta',
+                onSelect: onFinalize,
+                disabled,
+              }]
+              : []),
             {
               id: 'delete',
               label: 'Eliminar',
@@ -121,6 +127,7 @@ export function SchedulesScreen({
   onPauseSchedule,
   onResumeSchedule,
   onDeleteSchedule,
+  onFinalizeSchedule,
   onBack,
 }: SchedulesScreenProps) {
   const [list, setList] = useState<ScheduleListState>({ kind: 'loading' });
@@ -252,6 +259,31 @@ export function SchedulesScreen({
     lastSavePointerClick.current = null;
   }
 
+  function civilToday(): string {
+    const now = new Date();
+    return `${String(now.getFullYear()).padStart(4, '0')}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  }
+
+  function finalizeSchedule(schedule: ScheduleView) {
+    if (!onFinalizeSchedule) return;
+    const defaultEnd = civilToday();
+    const entered = globalThis.prompt?.(
+      `Fecha de finalización (AAAA-MM-DD). Debe ser hoy o una fecha posterior.`,
+      defaultEnd,
+    );
+    if (entered === null) return;
+    const endDate = entered.trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(endDate)) {
+      setError('Introduce una fecha de finalización válida.');
+      return;
+    }
+    void runMutation(
+      () => onFinalizeSchedule({ id: schedule.id, endDate }),
+      replaceSchedule,
+      'No se pudo finalizar la pauta.',
+    );
+  }
+
   function deleteSchedule(id: string) {
     if (globalThis.confirm?.('¿Eliminar esta pauta del dispositivo?')) {
       void runMutation(
@@ -342,6 +374,14 @@ export function SchedulesScreen({
                           paused ? 'No se pudo reanudar la pauta.' : 'No se pudo pausar la pauta.',
                         );
                       }}
+                      onFinalize={
+                        onFinalizeSchedule &&
+                          schedule.scheduleKind === 'continuous' &&
+                          schedule.status === 'active' &&
+                          schedule.endDate === null
+                          ? () => finalizeSchedule(schedule)
+                          : undefined
+                      }
                       onDelete={() => deleteSchedule(schedule.id)}
                     />
                   </li>

@@ -31,6 +31,8 @@ const weekly: ScheduleView = {
   productActive: false,
   doseAmount: '0.125',
   doseUnit: 'unidad de prueba',
+  scheduleKind: 'temporary',
+  cyclePattern: null,
   times: ['08:15', '19:30'],
   frequency: 'weekly',
   weekdays: [1, 4],
@@ -53,23 +55,26 @@ function renderForm(schedule: ScheduleView | null, saving = false, error: string
 }
 
 describe('ScheduleForm', () => {
-  it('ofrece los dos tipos de producto y deja los datos clínicos sin rellenar', () => {
+  it('ofrece los dos tipos de producto, el selector de tipo y deja los datos clínicos sin rellenar', () => {
     const form = renderForm(null);
 
     expect(form).toMatch(/<option[^>]*value="medication"/);
     expect(form).toMatch(/<option[^>]*value="supplement"/);
     expect(form).toMatch(/<option[^>]*value=""[^>]*selected/);
+    expect(form).toMatch(/<option[^>]*value="continuous"[^>]*selected/);
+    expect(form).toMatch(/Tipo de pauta/);
     expect(form).toMatch(/<input[^>]*inputMode="decimal"[^>]*value=""/i);
     expect(form).toMatch(/Unidad de la dosis<\/span><input[^>]*value=""/);
     expect(form).toMatch(/<input[^>]*type="time"[^>]*value=""/);
     expect(form).toMatch(/<input[^>]*type="date"[^>]*value=""/);
-    expect(form).toMatch(/<option[^>]*value="indefinite"[^>]*selected/);
+    expect(form).toMatch(/pautas crónicas no llevan fecha de fin/);
   });
 
   it('recupera los datos de edición de una pauta semanal temporal con un producto inactivo', () => {
     const form = renderForm(weekly);
 
     expect(form).toMatch(/<option(?=[^>]*value="inactive")(?=[^>]*disabled)(?=[^>]*selected)/);
+    expect(form).toMatch(/<option[^>]*value="temporary"[^>]*selected/);
     expect(form).toMatch(/<input[^>]*value="0.125"/);
     expect(form).toMatch(/<input[^>]*value="unidad de prueba"/);
     expect(form.match(/<input[^>]*type="time"/g)).toHaveLength(2);
@@ -81,14 +86,48 @@ describe('ScheduleForm', () => {
     expect(form).toContain('value="2026-10-25"');
   });
 
-  it('muestra una sola fecha para una pauta puntual y expone el error del guardado', () => {
-    const error = 'Error de prueba';
-    const form = renderForm({ ...weekly, frequency: 'once', weekdays: [], endDate: null }, true, error);
+  it('muestra campos acotados para dosis única y para a demanda', () => {
+    const once = renderForm({
+      ...weekly,
+      frequency: 'once',
+      scheduleKind: 'single_dose',
+      weekdays: [],
+      endDate: null,
+      times: ['08:15'],
+    });
+    expect(once.match(/<input[^>]*type="date"/g)).toHaveLength(1);
+    expect(once).toMatch(/Fecha de toma<\/span><input/);
+    expect(once).not.toContain('Fecha de finalización');
+    expect(once.match(/<input[^>]*type="time"/g)).toHaveLength(1);
 
-    expect(form.match(/<input[^>]*type="date"/g)).toHaveLength(1);
-    expect(form).toMatch(/Fecha de toma<\/span><input/);
-    expect(form).not.toContain('type="checkbox"');
-    expect(form).not.toContain('value="temporary"');
+    const asNeeded = renderForm({
+      ...weekly,
+      scheduleKind: 'as_needed',
+      times: [],
+      frequency: 'daily',
+      endDate: null,
+    });
+    expect(asNeeded).toMatch(/value="as_needed"[^>]*selected/);
+    expect(asNeeded).toMatch(/registran manualmente/);
+    expect(asNeeded).not.toContain('type="time"');
+  });
+
+  it('expone ciclo y error del guardado', () => {
+    const error = 'Error de prueba';
+    const form = renderForm(
+      {
+        ...weekly,
+        scheduleKind: 'cyclic',
+        cyclePattern: { type: 'on_off', onDays: 3, offDays: 2 },
+        endDate: null,
+      },
+      true,
+      error,
+    );
+
+    expect(form).toMatch(/Días de toma/);
+    expect(form).toContain('value="3"');
+    expect(form).toContain('value="2"');
     expect(form).toMatch(/<fieldset[^>]*disabled/);
     expect(form).toMatch(/<button[^>]*type="submit"[^>]*aria-busy="true"/);
     expect(form).toMatch(/role="alert"[^>]*>Error de prueba/);
