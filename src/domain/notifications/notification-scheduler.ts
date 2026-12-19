@@ -1,4 +1,5 @@
 import type { IntakeOccurrenceKey } from '../intakes/intake.js';
+import type { CyclePattern, ScheduleKind } from '../schedules/schedule-kind.js';
 import type { ScheduleFrequency, ScheduleWeekday } from '../schedules/schedule.js';
 
 export type NotificationPlatform = 'android' | 'web' | 'ios';
@@ -27,6 +28,8 @@ export type ScheduleReminderSlot = Readonly<{
 export type OpenedScheduleReminder = Readonly<{ token?: string }>;
 
 export type ScheduleReminder = ScheduleReminderSlot & Readonly<{
+  scheduleKind: ScheduleKind;
+  cyclePattern: CyclePattern | null;
   frequency: ScheduleFrequency;
   weekdays: readonly ScheduleWeekday[];
   startDate: string;

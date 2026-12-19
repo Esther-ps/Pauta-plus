@@ -1,16 +1,54 @@
+import {
+  inferScheduleKindFromLegacy,
+  isCycleActiveOnDate,
+  type CyclePattern,
+  type ScheduleKind,
+} from '../schedules/schedule-kind.js';
 import type { Schedule, ScheduleWeekday } from '../schedules/schedule.js';
 
-type ReminderCalendar = Pick<
+export type ReminderCalendar = Pick<
   Schedule,
-  'status' | 'startDate' | 'endDate' | 'frequency' | 'weekdays' | 'times'
+  | 'status'
+  | 'startDate'
+  | 'endDate'
+  | 'frequency'
+  | 'weekdays'
+  | 'times'
+  | 'scheduleKind'
+  | 'cyclePattern'
 >;
+
+function resolvedKind(schedule: ReminderCalendar): ScheduleKind {
+  return schedule.scheduleKind ?? inferScheduleKindFromLegacy(schedule.frequency, schedule.endDate);
+}
+
+function dateParts(date: string): [number, number, number] {
+  return date.split('-').map(Number) as [number, number, number];
+}
+
+function matchesReminderDay(schedule: ReminderCalendar, date: string): boolean {
+  if (date < schedule.startDate) return false;
+  if (schedule.frequency === 'once' && date !== schedule.startDate) return false;
+  if (schedule.endDate !== null && date > schedule.endDate) return false;
+  const kind = resolvedKind(schedule);
+  if (kind === 'cyclic' && schedule.cyclePattern !== null) {
+    if (!isCycleActiveOnDate(schedule.startDate, schedule.cyclePattern, date)) return false;
+  }
+  if (schedule.frequency !== 'weekly') return true;
+  const [year, month, day] = dateParts(date);
+  const weekday = (new Date(Date.UTC(year, month - 1, day)).getUTCDay() || 7) as ScheduleWeekday;
+  return schedule.weekdays.includes(weekday);
+}
+
+export type ReminderSearchBounds = Readonly<{ validThroughInstant?: string | null }>;
 
 export function findNextReminder(
   schedule: ReminderCalendar,
   after: Date,
   time?: string,
+  bounds?: ReminderSearchBounds,
 ): Date | null {
-  if (schedule.status !== 'active') {
+  if (schedule.status !== 'active' || resolvedKind(schedule) === 'as_needed') {
     return null;
   }
   const today = [
@@ -29,11 +67,18 @@ export function findNextReminder(
       return null;
     }
 
-    const weekday = (day.getUTCDay() || 7) as ScheduleWeekday;
-    if (schedule.frequency !== 'weekly' || schedule.weekdays.includes(weekday)) {
+    if (matchesReminderDay(schedule, civilDate)) {
       for (const localTime of times) {
         const occurrence = new Date(`${civilDate}T${localTime}:00`);
         const [hour, minute] = localTime.split(':').map(Number);
+        const throughInstant = bounds?.validThroughInstant;
+        if (
+          throughInstant !== undefined &&
+          throughInstant !== null &&
+          occurrence.toISOString() > throughInstant
+        ) {
+          continue;
+        }
         if (
           occurrence > after &&
           occurrence.getHours() === hour &&
@@ -47,4 +92,13 @@ export function findNextReminder(
     day.setUTCDate(day.getUTCDate() + 1);
   }
   return null;
+}
+
+export function reminderCyclePatternsEqual(
+  left: CyclePattern | null,
+  right: CyclePattern | null,
+): boolean {
+  if (left === null && right === null) return true;
+  if (left === null || right === null) return false;
+  return left.type === right.type && left.onDays === right.onDays && left.offDays === right.offDays;
 }

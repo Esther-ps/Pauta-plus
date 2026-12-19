@@ -1,8 +1,8 @@
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import {
-  medicationReportFrequencyLabel,
   medicationReportIntakeStatusLabel,
+  medicationReportScheduleSectionLabel,
   medicationReportVersionRoleLabel,
 } from '../../domain/intakes/medication-report-labels.js';
 import { intakeSummaryPlannedCount } from '../../domain/intakes/intake-summary.js';
@@ -133,7 +133,7 @@ function renderSchedules(doc: jsPDF, report: MedicationReport, startY: number): 
     section.productName,
     section.concentration ?? '—',
     `${section.snapshotDoseAmount} ${section.snapshotDoseUnit}`,
-    medicationReportFrequencyLabel(section.schedule),
+    medicationReportScheduleSectionLabel(section.schedule),
     section.schedule.times.join(', '),
     medicationReportVersionRoleLabel(section.versionRole),
   ]);

@@ -34,6 +34,8 @@ import { findSchedules } from './application/schedules/find-schedules.js';
 import { pauseSchedule } from './application/schedules/pause-schedule.js';
 import { registerSchedule } from './application/schedules/register-schedule.js';
 import { resumeSchedule } from './application/schedules/resume-schedule.js';
+import { finalizeSchedule } from './application/schedules/finalize-schedule.js';
+import { recordAsNeededIntake } from './application/intakes/record-as-needed-intake.js';
 import { findScanEvaluationImageConsent } from './application/consent/find-scan-evaluation-image-consent.js';
 import { findScanTelemetryConsent } from './application/consent/find-scan-telemetry-consent.js';
 import { grantScanEvaluationImageConsent } from './application/consent/grant-scan-evaluation-image-consent.js';
@@ -253,6 +255,7 @@ export function createAppRootProps(persistence: AppPersistence): AppRootProps {
   };
   const reminderDeps = {
     ...scheduleDeps,
+    intakeSchedules: persistence.intakeSchedules,
     intakes: persistence.intakes,
     postponements: persistence.postponements,
     clock,
@@ -399,6 +402,8 @@ export function createAppRootProps(persistence: AppPersistence): AppRootProps {
     onPauseSchedule: (command) => reconcileAfter(() => pauseSchedule(scheduleDeps, command)),
     onResumeSchedule: (command) => reconcileAfter(() => resumeSchedule(scheduleDeps, command)),
     onDeleteSchedule: (command) => reconcileAfter(() => deleteSchedule(scheduleDeps, command)),
+    onFinalizeSchedule: (command) => reconcileAfter(() => finalizeSchedule({ ...scheduleDeps, clock }, command)),
+    onRecordAsNeededIntake: (command) => reconcileAfter(() => recordAsNeededIntake(intakeDeps, command)),
     onRefreshReminders: () => runLocalWork(refreshReminders),
     onRequestReminderPermission: () => runLocalWork(() => refreshReminders(true)),
     onWatchReminderStatus: (listener) => {

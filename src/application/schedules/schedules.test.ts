@@ -10,6 +10,7 @@ import { findSchedules } from './find-schedules.js';
 import { pauseSchedule } from './pause-schedule.js';
 import { registerSchedule } from './register-schedule.js';
 import { resumeSchedule } from './resume-schedule.js';
+import { finalizeSchedule } from './finalize-schedule.js';
 
 const medication: Product = {
   id: 'medication', name: 'Medicamento ficticio', productType: 'medication',
@@ -140,6 +141,34 @@ describe('schedule use cases', () => {
     expect(await deps.schedules.findAll()).toEqual(before);
     expect(await findSchedules({ ...deps, consent: createFakeConsentRepository() }))
       .toMatchObject({ ok: false, code: 'consent.required' });
+  });
+
+  it('finaliza solo pautas continuas con fecha de fin válida', async () => {
+    const deps = setup();
+    const clock = () => new Date('2028-03-05T12:00:00Z');
+    await registerSchedule(deps, {
+      ...fields,
+      scheduleKind: 'continuous',
+      frequency: 'daily',
+      weekdays: [],
+      startDate: '2028-03-01',
+      endDate: null,
+    });
+    const finalized = await finalizeSchedule({ ...deps, clock }, { id: 'schedule-1', endDate: '2028-03-10' });
+    expect(finalized).toMatchObject({ ok: true, value: { scheduleKind: 'continuous', endDate: '2028-03-10' } });
+    expect(await finalizeSchedule({ ...deps, clock }, { id: 'schedule-1', endDate: '2028-02-28' }))
+      .toMatchObject({ ok: false, code: 'schedule.end_date_before_start' });
+    expect(await finalizeSchedule({ ...deps, clock }, { id: 'schedule-1', endDate: '2028-03-04' }))
+      .toMatchObject({ ok: false, code: 'schedule.finalize_end_invalid' });
+    await registerSchedule(deps, {
+      ...fields,
+      productId: supplement.id,
+      scheduleKind: 'temporary',
+      startDate: '2028-03-01',
+      endDate: '2028-03-15',
+    });
+    expect(await finalizeSchedule({ ...deps, clock }, { id: 'schedule-2', endDate: '2028-03-20' }))
+      .toMatchObject({ ok: false, code: 'schedule.finalize_not_continuous' });
   });
 
   it('devuelve un código técnico sin datos de la pauta cuando falla el puerto de escritura', async () => {

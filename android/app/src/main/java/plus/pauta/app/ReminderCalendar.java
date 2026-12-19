@@ -6,6 +6,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import org.json.JSONArray;
@@ -15,6 +16,9 @@ import org.json.JSONObject;
 final class ReminderCalendar {
     final String scheduleId;
     final LocalTime time;
+    final String scheduleKind;
+    final Integer cycleOnDays;
+    final Integer cycleOffDays;
     final String frequency;
     final LocalDate startDate;
     final LocalDate endDate;
@@ -23,9 +27,21 @@ final class ReminderCalendar {
     ReminderCalendar(JSONObject value) throws JSONException {
         scheduleId = value.getString("scheduleId");
         time = LocalTime.parse(value.getString("time"));
+        scheduleKind = value.optString("scheduleKind", "");
         frequency = value.getString("frequency");
         startDate = LocalDate.parse(value.getString("startDate"));
         endDate = value.isNull("endDate") ? null : LocalDate.parse(value.getString("endDate"));
+        Integer parsedCycleOnDays = null;
+        Integer parsedCycleOffDays = null;
+        if (!value.isNull("cyclePattern")) {
+            JSONObject cycle = value.getJSONObject("cyclePattern");
+            if ("on_off".equals(cycle.optString("type"))) {
+                parsedCycleOnDays = cycle.getInt("onDays");
+                parsedCycleOffDays = cycle.getInt("offDays");
+            }
+        }
+        cycleOnDays = parsedCycleOnDays;
+        cycleOffDays = parsedCycleOffDays;
         weekdays = new ArrayList<>();
         JSONArray days = value.getJSONArray("weekdays");
         for (int index = 0; index < days.length(); index++) {
@@ -38,20 +54,32 @@ final class ReminderCalendar {
         if (scheduleId.isEmpty() || time.getSecond() != 0 || time.getNano() != 0 ||
             startDate.getYear() < 1 || startDate.getYear() > 9999 ||
             (endDate != null && (endDate.isBefore(startDate) || endDate.getYear() > 9999)) ||
+            "as_needed".equals(scheduleKind) ||
             (!frequency.equals("once") && !frequency.equals("daily") && !frequency.equals("weekly")) ||
-            (frequency.equals("weekly") && weekdays.isEmpty())) {
+            (frequency.equals("weekly") && weekdays.isEmpty()) ||
+            ("cyclic".equals(scheduleKind) && (cycleOnDays == null || cycleOffDays == null || cycleOffDays < 1))) {
             throw new IllegalArgumentException("Invalid reminder calendar");
         }
     }
 
     JSONObject toJson() throws JSONException {
-        return new JSONObject()
+        JSONObject json = new JSONObject()
             .put("scheduleId", scheduleId)
             .put("time", time.toString())
+            .put("scheduleKind", scheduleKind.isEmpty() ? JSONObject.NULL : scheduleKind)
             .put("frequency", frequency)
             .put("startDate", startDate.toString())
             .put("endDate", endDate == null ? JSONObject.NULL : endDate.toString())
             .put("weekdays", new JSONArray(weekdays));
+        if (cycleOnDays != null && cycleOffDays != null) {
+            json.put("cyclePattern", new JSONObject()
+                .put("type", "on_off")
+                .put("onDays", cycleOnDays)
+                .put("offDays", cycleOffDays));
+        } else {
+            json.put("cyclePattern", JSONObject.NULL);
+        }
+        return json;
     }
 
     boolean matchesSlot(String otherScheduleId, String otherTime) {
@@ -59,6 +87,7 @@ final class ReminderCalendar {
     }
 
     Instant nextAfter(Instant now, ZoneId zone, LocalDate lastDelivered) {
+        if ("as_needed".equals(scheduleKind)) return null;
         LocalDate day = now.atZone(zone).toLocalDate();
         if (day.isBefore(startDate)) day = startDate;
         if (lastDelivered != null && !day.isAfter(lastDelivered)) day = lastDelivered.plusDays(1);
@@ -74,11 +103,22 @@ final class ReminderCalendar {
     Instant occurrenceOn(LocalDate day, ZoneId zone) {
         LocalDate end = frequency.equals("once") ? startDate : endDate;
         if (day.isBefore(startDate) || (end != null && day.isAfter(end)) ||
-            (frequency.equals("weekly") && !weekdays.contains(day.getDayOfWeek().getValue()))) {
+            (frequency.equals("weekly") && !weekdays.contains(day.getDayOfWeek().getValue())) ||
+            !isCycleActiveOnDate(day)) {
             return null;
         }
         LocalDateTime civilTime = day.atTime(time);
         List<ZoneOffset> offsets = zone.getRules().getValidOffsets(civilTime);
         return offsets.isEmpty() ? null : civilTime.toInstant(offsets.get(0));
+    }
+
+    private boolean isCycleActiveOnDate(LocalDate day) {
+        if (cycleOnDays == null || cycleOffDays == null) return true;
+        if (day.isBefore(startDate)) return false;
+        long dayIndex = ChronoUnit.DAYS.between(startDate, day);
+        if (dayIndex < 0) return false;
+        int cycleLength = cycleOnDays + cycleOffDays;
+        if (cycleLength == 0) return false;
+        return (dayIndex % cycleLength) < cycleOnDays;
     }
 }

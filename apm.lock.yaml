@@ -1,14 +1,11 @@
 lockfile_version: '4'
 apm_version: 0.40.0
-manifest_targets:
-- codex
-- cursor
 dependencies:
 - repo_url: venturars/delivery-workflow
   name: delivery-workflow
   host: github.com
-  resolved_commit: 84de979fd581b8ae2667368e19ca75967b7fd3e9
-  version: 4.6.0
+  resolved_commit: ab7bf281951e51d467f38a052dcbbaae358c488d
+  version: 4.7.0
   package_type: apm_package
   deployed_files:
   - .agents/skills/assign-author
@@ -237,6 +234,10 @@ dependencies:
   - .agents/skills/say-it-straight
   - .agents/skills/say-it-straight/LICENSE
   - .agents/skills/say-it-straight/SKILL.md
+  - .agents/skills/setup-anythingllm
+  - .agents/skills/setup-anythingllm/LICENSE
+  - .agents/skills/setup-anythingllm/SKILL.md
+  - .agents/skills/setup-anythingllm/scripts/setup-anythingllm.mjs
   - .agents/skills/setup-auto-configure-models
   - .agents/skills/setup-auto-configure-models/LICENSE
   - .agents/skills/setup-auto-configure-models/SKILL.md
@@ -353,6 +354,7 @@ dependencies:
   - .agents/skills/setup-sonarqube/assets/tests/python/conftest.py
   - .agents/skills/setup-sonarqube/assets/tests/python/test_ejemplo.py
   - .agents/skills/setup-sonarqube/references/local-analysis.md
+  - .agents/skills/setup-sonarqube/references/review-gate.md
   - .agents/skills/setup-sonarqube/scripts/setup-sonarqube.mjs
   - .agents/skills/start-phoenix
   - .agents/skills/start-phoenix/LICENSE
@@ -404,7 +406,7 @@ dependencies:
     .agents/skills/commit-changes/SKILL.md: sha256:14658a5cb60d7eab32c3aa464be9a63b06845dce8bd47cf5e2bc093106c176c2
     .agents/skills/commit-changes/scripts/check-commit.sh: sha256:0c6b756fc0f4bfb77dd45a47e39b76de6553be06714ad808e0d46ca764aebbec
     .agents/skills/commit-changes/scripts/commit-changes.sh: sha256:4fc1c0b82a0f9ead7db060851d805c72f8024490bc969451fa44632155085a2a
-    .agents/skills/commit-changes/scripts/install-git-hooks.sh: sha256:816cee30b36983e5ac25cd76d55d6f72d06044218111ba57c5dbf79249832dca
+    .agents/skills/commit-changes/scripts/install-git-hooks.sh: sha256:b5865076e6ec42bae3b5e96388d0adb5a4180eee2b2eb047b0ab8007c456b038
     .agents/skills/configure-models/LICENSE: sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
     .agents/skills/configure-models/SKILL.md: sha256:37d91583cd109c6f30a7e4aef32d5cdbfaef7af1e6a891fb0567eb5923f5c62f
     .agents/skills/configure-models/assets/agent-profiles.json: sha256:0db214e211a38a0cdcc27ac6e97710a49ade18a4508f83ccc8dffd8692aac24d
@@ -570,13 +572,16 @@ dependencies:
     .agents/skills/report-feedback/scripts/phoenix-spans.mjs: sha256:ae960cdac052b1cdaa1dd1a062a45486489fea7f9e1e3a7677632be123b7b9f2
     .agents/skills/report-feedback/scripts/report-feedback.mjs: sha256:58513af7579e0870b7dc0e7b84e8a341a179441c8ed90305f2c5225b2fea8311
     .agents/skills/review-pr/LICENSE: sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
-    .agents/skills/review-pr/SKILL.md: sha256:af9e44e1fe635f0d2455c732ef209425257ea092bb499982959051f9aaa518d9
+    .agents/skills/review-pr/SKILL.md: sha256:9c04b93ccd3fbf29196e9578ba981180b992bfdb05f40b56e7627e199f8fbd3d
     .agents/skills/review-pr/scripts/create-report-dir.mjs: sha256:2098f62a100645b849f60b6dd398f8fac5947f2cbf119918e50f8e07e4340c72
     .agents/skills/review-pr/scripts/gh.sh: sha256:52678dd36d3c0fca6c58177147d0c98bdc0e2d6cae6534195918d5f32a665e41
     .agents/skills/review-pr/scripts/gitlab.mjs: sha256:74a0391edc283d6768de2c68eafb8036ddc3a2530ae1cb050318af4dc9785c16
     .agents/skills/review-pr/scripts/review-pr.mjs: sha256:178a658e86a29a4263569595b7f622cdd06a77c567f293741328168b02723d83
     .agents/skills/say-it-straight/LICENSE: sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
     .agents/skills/say-it-straight/SKILL.md: sha256:635ec726e2307491943b3c84c778f564c24937f1e6218de5537f455af2496f43
+    .agents/skills/setup-anythingllm/LICENSE: sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+    .agents/skills/setup-anythingllm/SKILL.md: sha256:adadf2ae1a5939fe0a60f3ef81a8f3bc683e897b483de25cdc52139058df9600
+    .agents/skills/setup-anythingllm/scripts/setup-anythingllm.mjs: sha256:4c9132be266ddfc87f33fa9ebb7b8fa60f1f506fd854e13223ad4ded975ae8f1
     .agents/skills/setup-auto-configure-models/LICENSE: sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
     .agents/skills/setup-auto-configure-models/SKILL.md: sha256:e923ffbe29c0caaa6ee4abb43c15e25e527cbe9deb5a0cc9353f78f332623130
     .agents/skills/setup-auto-configure-models/scripts/setup-auto-configure-models.mjs: sha256:9e4d60573c68fb74fd496a1ddb66e25cc4d91a49e85e3d25ebc607311334f038
@@ -675,7 +680,7 @@ dependencies:
     .agents/skills/setup-simple-mode/SKILL.md: sha256:5ad3952295f45b9a3bdd6f05316a0f1292ab5af9896e243397eb0fabcbcf65da
     .agents/skills/setup-simple-mode/scripts/setup-simple-mode.sh: sha256:c7595113f07b0880a5d17f3951d02de7dfcd0be421e3877c1815542e8dae13bf
     .agents/skills/setup-sonarqube/LICENSE: sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
-    .agents/skills/setup-sonarqube/SKILL.md: sha256:a1560a7668331c830031729fc9edc062b0271949262837c7043f57e6b05c8ed7
+    .agents/skills/setup-sonarqube/SKILL.md: sha256:9c11676cdf5e1562cc8e26b40fac964f2748e072b90405544d3ab44bd2060fb5
     .agents/skills/setup-sonarqube/assets/docker-compose.sonarqube.yml: sha256:069ea3946ce271a564098ce05c7b408a2eaf46808d050ec2f8e7ae2a05c517df
     .agents/skills/setup-sonarqube/assets/sonar-project.properties: sha256:638a1f309912b528e707e73e35882ca0a20473fa6faf7ab3143e0869bca7c4e5
     .agents/skills/setup-sonarqube/assets/tests/node/ejemplo.test.mjs: sha256:e9aeb2a28b070b3aa5310c0ac92db907a4617a58957b572c1a14618a93c27c38
@@ -683,7 +688,8 @@ dependencies:
     .agents/skills/setup-sonarqube/assets/tests/python/conftest.py: sha256:a7a44a1ea80712c3ce2f74c2ede97e06e2bd1d7e4e526e8ce75ac94129af6d44
     .agents/skills/setup-sonarqube/assets/tests/python/test_ejemplo.py: sha256:b8a8a3887dc99ce608c787ff088f8c3a31c20e7d7f0cd2f0ef3d62b95292c19b
     .agents/skills/setup-sonarqube/references/local-analysis.md: sha256:77d7a0fca609dab59dbb07063a1aa75f7c4bd9a2f61386839aaa4e6c201caace
-    .agents/skills/setup-sonarqube/scripts/setup-sonarqube.mjs: sha256:49950c3650bd9e05c96302ab9c84fa52cabc7507ee9749822a626e7619da8526
+    .agents/skills/setup-sonarqube/references/review-gate.md: sha256:d29fc03fb50bce91715841fb3aeb5ea285944f44bbefa1b8931681f8b6b3243c
+    .agents/skills/setup-sonarqube/scripts/setup-sonarqube.mjs: sha256:e68f98cdbc299199b77c19d4ae3eb7951ce611928470a98d181a49e91ffb1c70
     .agents/skills/start-phoenix/LICENSE: sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
     .agents/skills/start-phoenix/SKILL.md: sha256:158f93af5a531ed0b6b54f357b03baa7f37d9165e87347ac608c07f7c56c8e8e
     .agents/skills/start-phoenix/scripts/start-phoenix.mjs: sha256:a33fb4b705040515e70d8f04392b5a3980829aceae6fa1750b423a453ed233ed
@@ -708,7 +714,7 @@ dependencies:
     .cursor/agents/pr-reviewer.md: sha256:e6d685d833990303b7ed56240ceebacdac241803ff955c387ad7f1087ab391a1
     .cursor/agents/pr-second-reviewer.md: sha256:ab8dcb26710b595d827c2e036b20e727ca616154477625b4b0bc5008020c40d9
     .cursor/agents/repo-reader.md: sha256:62c2e4d495ae65c41f5dc657565cf003f672f39ae84e8f76171eb35f796e5b43
-  content_hash: sha256:694cc8197ef8dbf05f929f59f5a94f2b38e6d13c775f66bccdc86b3bb96774f4
+  content_hash: sha256:c18a92954ed16a77994c8672c2a1b163202dcf94c7c0425ff14b69eb1173903c
   package_targets:
   - claude
   - codex
@@ -805,6 +811,9 @@ dependencies:
   - path: .apm/skills/say-it-straight/LICENSE
     source: LICENSE
     hash: sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+  - path: .apm/skills/setup-anythingllm/LICENSE
+    source: LICENSE
+    hash: sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
   - path: .apm/skills/setup-auto-configure-models/LICENSE
     source: LICENSE
     hash: sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
@@ -844,26 +853,22 @@ dependencies:
 - repo_url: venturars/delivery-workflow
   name: delivery-workflow-opencode-commands
   host: github.com
-  resolved_commit: 84de979fd581b8ae2667368e19ca75967b7fd3e9
-  resolved_ref: 84de979fd581b8ae2667368e19ca75967b7fd3e9
+  resolved_commit: ab7bf281951e51d467f38a052dcbbaae358c488d
+  resolved_ref: ab7bf281951e51d467f38a052dcbbaae358c488d
   version: 0.0.0
   virtual_path: opencode-commands
   is_virtual: true
   depth: 2
   resolved_by: venturars/delivery-workflow
   package_type: apm_package
-  content_hash: sha256:e2bb457bc1fb663c602cc88dde243c7ecb41d5710c714455b096e489d72737c7
+  content_hash: sha256:e126ff59e27fb3dc646473890afe9313fa23286fed622747f09f2edc971b6683
   package_targets:
   - opencode
-  carried_licenses:
-  - path: LICENSE
-    source: LICENSE
-    hash: sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
 - repo_url: venturars/delivery-workflow
   name: delivery-workflow-rules-guard-claude
   host: github.com
-  resolved_commit: 84de979fd581b8ae2667368e19ca75967b7fd3e9
-  resolved_ref: 84de979fd581b8ae2667368e19ca75967b7fd3e9
+  resolved_commit: ab7bf281951e51d467f38a052dcbbaae358c488d
+  resolved_ref: ab7bf281951e51d467f38a052dcbbaae358c488d
   version: 0.0.0
   virtual_path: rules-guard-claude
   is_virtual: true
@@ -876,8 +881,8 @@ dependencies:
 - repo_url: venturars/delivery-workflow
   name: delivery-workflow-rules-guard-codex
   host: github.com
-  resolved_commit: 84de979fd581b8ae2667368e19ca75967b7fd3e9
-  resolved_ref: 84de979fd581b8ae2667368e19ca75967b7fd3e9
+  resolved_commit: ab7bf281951e51d467f38a052dcbbaae358c488d
+  resolved_ref: ab7bf281951e51d467f38a052dcbbaae358c488d
   version: 0.0.0
   virtual_path: rules-guard-codex
   is_virtual: true
@@ -918,8 +923,8 @@ dependencies:
 - repo_url: venturars/delivery-workflow
   name: delivery-workflow-rules-guard-cursor
   host: github.com
-  resolved_commit: 84de979fd581b8ae2667368e19ca75967b7fd3e9
-  resolved_ref: 84de979fd581b8ae2667368e19ca75967b7fd3e9
+  resolved_commit: ab7bf281951e51d467f38a052dcbbaae358c488d
+  resolved_ref: ab7bf281951e51d467f38a052dcbbaae358c488d
   version: 0.0.0
   virtual_path: rules-guard-cursor
   is_virtual: true
@@ -1218,7 +1223,7 @@ deployments:
   owners:
   - venturars/delivery-workflow
   active_owner: venturars/delivery-workflow
-  content_hash: sha256:816cee30b36983e5ac25cd76d55d6f72d06044218111ba57c5dbf79249832dca
+  content_hash: sha256:b5865076e6ec42bae3b5e96388d0adb5a4180eee2b2eb047b0ab8007c456b038
 - kind: project-relative
   target: codex
   value: .agents/skills/configure-models
@@ -2928,7 +2933,7 @@ deployments:
   owners:
   - venturars/delivery-workflow
   active_owner: venturars/delivery-workflow
-  content_hash: sha256:af9e44e1fe635f0d2455c732ef209425257ea092bb499982959051f9aaa518d9
+  content_hash: sha256:9c04b93ccd3fbf29196e9578ba981180b992bfdb05f40b56e7627e199f8fbd3d
 - kind: project-relative
   target: codex
   value: .agents/skills/review-pr/scripts/create-report-dir.mjs
@@ -2992,6 +2997,42 @@ deployments:
   - venturars/delivery-workflow
   active_owner: venturars/delivery-workflow
   content_hash: sha256:635ec726e2307491943b3c84c778f564c24937f1e6218de5537f455af2496f43
+- kind: project-relative
+  target: codex
+  value: .agents/skills/setup-anythingllm
+  runtime: null
+  scope: project
+  owners:
+  - venturars/delivery-workflow
+  active_owner: venturars/delivery-workflow
+  content_hash: null
+- kind: project-relative
+  target: codex
+  value: .agents/skills/setup-anythingllm/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - venturars/delivery-workflow
+  active_owner: venturars/delivery-workflow
+  content_hash: sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+- kind: project-relative
+  target: codex
+  value: .agents/skills/setup-anythingllm/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - venturars/delivery-workflow
+  active_owner: venturars/delivery-workflow
+  content_hash: sha256:adadf2ae1a5939fe0a60f3ef81a8f3bc683e897b483de25cdc52139058df9600
+- kind: project-relative
+  target: codex
+  value: .agents/skills/setup-anythingllm/scripts/setup-anythingllm.mjs
+  runtime: null
+  scope: project
+  owners:
+  - venturars/delivery-workflow
+  active_owner: venturars/delivery-workflow
+  content_hash: sha256:4c9132be266ddfc87f33fa9ebb7b8fa60f1f506fd854e13223ad4ded975ae8f1
 - kind: project-relative
   target: codex
   value: .agents/skills/setup-auto-configure-models
@@ -3972,7 +4013,7 @@ deployments:
   owners:
   - venturars/delivery-workflow
   active_owner: venturars/delivery-workflow
-  content_hash: sha256:a1560a7668331c830031729fc9edc062b0271949262837c7043f57e6b05c8ed7
+  content_hash: sha256:9c11676cdf5e1562cc8e26b40fac964f2748e072b90405544d3ab44bd2060fb5
 - kind: project-relative
   target: codex
   value: .agents/skills/setup-sonarqube/assets/docker-compose.sonarqube.yml
@@ -4038,13 +4079,22 @@ deployments:
   content_hash: sha256:77d7a0fca609dab59dbb07063a1aa75f7c4bd9a2f61386839aaa4e6c201caace
 - kind: project-relative
   target: codex
+  value: .agents/skills/setup-sonarqube/references/review-gate.md
+  runtime: null
+  scope: project
+  owners:
+  - venturars/delivery-workflow
+  active_owner: venturars/delivery-workflow
+  content_hash: sha256:d29fc03fb50bce91715841fb3aeb5ea285944f44bbefa1b8931681f8b6b3243c
+- kind: project-relative
+  target: codex
   value: .agents/skills/setup-sonarqube/scripts/setup-sonarqube.mjs
   runtime: null
   scope: project
   owners:
   - venturars/delivery-workflow
   active_owner: venturars/delivery-workflow
-  content_hash: sha256:49950c3650bd9e05c96302ab9c84fa52cabc7507ee9749822a626e7619da8526
+  content_hash: sha256:e68f98cdbc299199b77c19d4ae3eb7951ce611928470a98d181a49e91ffb1c70
 - kind: project-relative
   target: codex
   value: .agents/skills/start-phoenix
@@ -4524,6 +4574,15 @@ deployments:
   content_hash: sha256:41377ba3f1f13f1b906915e8cd886cf39f797f84c0da9a7ca0d7ea36f02e8f0e
 - kind: uri
   target: mcp
+  value: eur-lex
+  runtime: codex
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:f39fe97b21c2d74de4ce28bdb20e05eb744b7d86f1cc48bcf3b4f3d6a64847d8
+- kind: uri
+  target: mcp
   value: context7
   runtime: cursor
   scope: project
@@ -4565,6 +4624,7 @@ mcp_configs:
 mcp_target_servers:
   codex:
   - context7
+  - eur-lex
   cursor:
   - context7
   - eur-lex

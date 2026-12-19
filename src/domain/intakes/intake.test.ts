@@ -8,7 +8,20 @@ import {
 } from './intake-summary.js';
 import type { Intake, IntakeSchedule } from './intake.js';
 
-const schedule: IntakeSchedule = { id: 'schedule-demo', productId: 'product-demo', doseAmount: '1', doseUnit: 'unidad', times: ['20:00', '08:00'], frequency: 'daily', weekdays: [], startDate: '2026-02-27', endDate: '2026-03-02', status: 'active' };
+const schedule: IntakeSchedule = {
+  id: 'schedule-demo',
+  productId: 'product-demo',
+  doseAmount: '1',
+  doseUnit: 'unidad',
+  scheduleKind: 'temporary',
+  cyclePattern: null,
+  times: ['20:00', '08:00'],
+  frequency: 'daily',
+  weekdays: [],
+  startDate: '2026-02-27',
+  endDate: '2026-03-02',
+  status: 'active',
+};
 const snapshot = { productId: 'product-demo', productName: 'Producto ficticio', doseAmount: '1', doseUnit: 'unidad' };
 const intake = (plannedDate: string, plannedTime: string, status: Intake['status'] = 'pending'): Intake => ({ ...createPendingIntake(schedule, snapshot, plannedDate, plannedTime)!, status, actualAt: status === 'taken' ? '2026-03-01T10:00:00.000Z' : null });
 
@@ -52,5 +65,21 @@ describe('intakes domain', () => {
     expect(result.evaluable + result.pending + result.unrecorded).toBe(6);
     expect(summarize([], '2026-03-01', '2026-03-01', new Date()).completionPercent).toBeNull();
     expect(summarize).toBe(summarizeIntakes);
+  });
+
+  it('excluye tomas a demanda del denominador de cumplimiento', () => {
+    const asNeeded: Intake = {
+      ...intake('2026-03-01', '14:30', 'taken'),
+      occurrenceSeq: 0,
+      intakeOrigin: 'as_needed',
+      scheduleKindAtRecord: 'as_needed',
+    };
+    const result = summarizeIntakes(
+      [intake('2026-03-01', '08:00', 'taken'), asNeeded],
+      '2026-03-01',
+      '2026-03-01',
+      new Date('2026-03-01T20:00:00'),
+    );
+    expect(result).toMatchObject({ taken: 1, evaluable: 1, completionPercent: 100 });
   });
 });
