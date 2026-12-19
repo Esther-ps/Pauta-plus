@@ -72,9 +72,10 @@ En **Privacidad** (primera vez) hay dos interruptores **independientes** entre s
 
 1. **Medicación** → alta en catálogo o **Vademécum** → búsqueda CIMA (con red). En Android, escaneo de envase desde catálogo o vademécum.
 2. **Medicación** → **Pautas** → **Añadir pauta**: producto activo, dosis, unidad y horarios (la app no recomienda dosis).
-3. Pauta puntual: fecha de la toma. Recurrente: fecha de inicio y fin opcional.
+3. Tipos de pauta visibles en la app: **Crónico** (sin fecha de fin al crear), **temporal**, **dosis única**, **a demanda** y **cíclico**. En pautas recurrentes nuevas, **Crónico** equivale a duración sin final definida; **temporal** exige fecha de fin.
+4. Pauta puntual: fecha de la toma. Recurrente con fin: fechas de inicio y finalización.
 
-Desde **Pautas**: editar, pausar, reanudar y eliminar. Desactivar un producto deja sus pautas; eliminar el producto elimina sus pautas.
+Desde **Pautas**: editar, pausar, reanudar y eliminar. Las pautas crónicas pueden **finalizarse** con una fecha de fin (distinto de pausar o eliminar). Desactivar un producto deja sus pautas; eliminar el producto elimina sus pautas.
 
 ## Escanear el envase en Android
 

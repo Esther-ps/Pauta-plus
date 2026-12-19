@@ -7,8 +7,8 @@ import type { ProductView } from '../../application/products/product-view.js';
 import type { IntakeHistoryQuery } from '../../application/intakes/find-intake-history.js';
 import { medicationReportPdfFilename } from '../../application/intakes/render-medication-report-pdf.js';
 import {
-  medicationReportFrequencyLabel,
   medicationReportIntakeStatusLabel,
+  medicationReportScheduleSectionLabel,
   medicationReportVersionRoleLabel,
 } from '../../application/intakes/medication-report-preview-labels.js';
 import type { MedicationReport } from '../../domain/intakes/medication-report.js';
@@ -162,7 +162,7 @@ export function MedicationReportPreviewModal({
           {report.scheduleSections.length ? report.scheduleSections.map((section) => (
             <div key={`${section.scheduleId}-${section.knownFrom}`} className="rounded-box border border-base-300 p-3 text-sm">
               <p className="font-medium">{section.productName}{section.concentration ? ` · ${section.concentration}` : ''}</p>
-              <p>{section.snapshotDoseAmount} {section.snapshotDoseUnit} · {medicationReportFrequencyLabel(section.schedule)} · {section.schedule.times.join(', ')}</p>
+              <p>{section.snapshotDoseAmount} {section.snapshotDoseUnit} · {medicationReportScheduleSectionLabel(section.schedule)} · {section.schedule.times.join(', ')}</p>
               <p>Pauta {medicationReportVersionRoleLabel(section.versionRole)}</p>
             </div>
           )) : <p className="text-sm">No hay pautas que apliquen al periodo.</p>}

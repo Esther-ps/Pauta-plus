@@ -1,4 +1,18 @@
 import type { ScheduleView } from '../../application/schedules/schedule-view.js';
+import type { ScheduleKind } from '../../domain/schedules/schedule-kind.js';
+
+/** Etiquetas visibles de tipo de pauta (el identificador técnico sigue siendo `scheduleKind`). */
+export const SCHEDULE_KIND_LABELS: Record<ScheduleKind, string> = {
+  continuous: 'Crónico',
+  temporary: 'Temporal',
+  single_dose: 'Dosis única',
+  as_needed: 'A demanda',
+  cyclic: 'Cíclico',
+};
+
+export function scheduleKindLabel(kind: ScheduleKind): string {
+  return SCHEDULE_KIND_LABELS[kind];
+}
 
 export const FREQUENCY_LABELS: Record<ScheduleView['frequency'], string> = {
   daily: 'Diaria',

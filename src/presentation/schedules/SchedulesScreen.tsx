@@ -12,6 +12,7 @@ import type { SavePointerClick } from './ScheduleForm.js';
 import {
   formatScheduleDate,
   FREQUENCY_LABELS,
+  scheduleKindLabel,
   scheduleMessageForCode,
   WEEKDAYS,
 } from './schedule-content.js';
@@ -61,7 +62,11 @@ function ScheduleCard({ schedule, disabled, onEdit, onTogglePause, onDelete }: S
       ? formatScheduleDate(schedule.startDate)
       : schedule.endDate
         ? `Hasta ${formatScheduleDate(schedule.endDate)}`
-        : null,
+        : schedule.scheduleKind === 'continuous'
+          ? scheduleKindLabel('continuous')
+          : schedule.scheduleKind === 'as_needed'
+            ? scheduleKindLabel('as_needed')
+            : null,
   ]
     .filter(Boolean)
     .join(' · ');

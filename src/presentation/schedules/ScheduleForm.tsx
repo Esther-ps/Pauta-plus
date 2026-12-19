@@ -245,7 +245,7 @@ export function ScheduleForm({
                 }
               }}
             >
-              <option value="indefinite">Indefinida</option>
+              <option value="indefinite">Crónico</option>
               <option value="temporary">Temporal</option>
             </select>
           </label>

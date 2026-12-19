@@ -4,7 +4,7 @@ import type { IntakeSchedule } from './intake.js';
 import type { MedicationReportVersionRole } from './medication-report.js';
 
 const SCHEDULE_KIND_LABELS: Record<ScheduleKind, string> = {
-  continuous: 'Continuo',
+  continuous: 'Crónico',
   temporary: 'Temporal',
   single_dose: 'Dosis única',
   as_needed: 'A demanda',
@@ -33,6 +33,14 @@ export function medicationReportScheduleKindLabel(schedule: IntakeSchedule): str
     return `${kind} (${schedule.cyclePattern.onDays} días / ${schedule.cyclePattern.offDays} reposo)`;
   }
   return kind;
+}
+
+export function medicationReportScheduleSectionLabel(schedule: IntakeSchedule): string {
+  const kind = medicationReportScheduleKindLabel(schedule);
+  if (schedule.scheduleKind === 'as_needed') {
+    return kind;
+  }
+  return `${kind} · ${medicationReportFrequencyLabel(schedule)}`;
 }
 
 export function medicationReportFrequencyLabel(schedule: IntakeSchedule): string {
