@@ -307,6 +307,37 @@ describe('SQLite intakes persistence', () => {
     } finally { db.close(); }
   });
 
+  it('deja las tomas del resto del día cuando una temporal termina hoy sin finalización explícita', async () => {
+    const { db, schedules, deps, setNow } = await setupValidity();
+    try {
+      const date = '2026-03-02';
+      setNow(`${date}T14:30:00`);
+      await findDailyIntakes(deps, date);
+      const existing = await schedules.findById(schedule.id);
+      if (existing === null) throw new Error('missing schedule');
+      const temporary = editScheduleFields(existing, {
+        productId: existing.productId,
+        doseAmount: existing.doseAmount,
+        doseUnit: existing.doseUnit,
+        scheduleKind: 'temporary',
+        cyclePattern: null,
+        times: [...existing.times],
+        frequency: existing.frequency,
+        weekdays: [...existing.weekdays],
+        startDate: existing.startDate,
+        endDate: date,
+      });
+      if ('kind' in temporary) throw temporary;
+      await schedules.save(temporary);
+
+      const afterSave = await findDailyIntakes(deps, date);
+      if (!afterSave.ok) throw new Error('expected daily intakes');
+      expect(afterSave.value.map((row) => row.plannedTime).sort()).toEqual(['08:00', '12:00', '18:00', '21:00']);
+    } finally {
+      db.close();
+    }
+  });
+
   it('no regenera tomas pendientes tras finalizar hoy pasado el instante de corte', async () => {
     const { db, schedules, deps, setNow } = await setupValidity();
     try {
@@ -331,7 +362,7 @@ describe('SQLite intakes persistence', () => {
         endDate: date,
       });
       if ('kind' in updated) throw updated;
-      await schedules.save(updated);
+      await schedules.save(updated, { boundThroughInstantOnEndDate: true });
 
       const afterFinalize = await findDailyIntakes(deps, date);
       expect(afterFinalize).toMatchObject({ ok: true });

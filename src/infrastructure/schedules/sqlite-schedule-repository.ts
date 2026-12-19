@@ -1,4 +1,4 @@
-import type { ScheduleRepository } from '../../domain/schedules/schedule-repository.js';
+import type { ScheduleRepository, ScheduleSaveOptions } from '../../domain/schedules/schedule-repository.js';
 import type { Schedule, ScheduleWeekday } from '../../domain/schedules/schedule.js';
 import {
   inferScheduleKindFromLegacy,
@@ -87,7 +87,7 @@ export function createSqliteScheduleRepository(executor: SqliteExecutor, clock =
       );
       return row ? mapScheduleRowForIntakes(row) : null;
     },
-    async save(schedule) {
+    async save(schedule, options?: ScheduleSaveOptions) {
       await withSqliteTransaction(executor, async () => {
         const cutoff = clock();
         const [previous] = await executor.query<{ id: string }>('SELECT id FROM schedules WHERE id = ?;', [schedule.id]);
@@ -125,7 +125,7 @@ export function createSqliteScheduleRepository(executor: SqliteExecutor, clock =
           ],
         );
         if (schedule.status === 'active') {
-          await openScheduleVersion(executor, schedule, cutoff);
+          await openScheduleVersion(executor, schedule, cutoff, options);
         }
       });
     },

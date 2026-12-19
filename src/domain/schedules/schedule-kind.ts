@@ -67,6 +67,22 @@ function addUtcDays(date: string, offset: number): string {
   return day.toISOString().slice(0, 10);
 }
 
+function gcd(left: number, right: number): number {
+  let a = left;
+  let b = right;
+  while (b !== 0) {
+    const remainder = a % b;
+    a = b;
+    b = remainder;
+  }
+  return a;
+}
+
+function lcm(left: number, right: number): number {
+  if (left === 0 || right === 0) return 0;
+  return (left / gcd(left, right)) * right;
+}
+
 export function cyclicWeeklyHasActiveWeekday(
   startDate: string,
   pattern: CyclePattern,
@@ -75,10 +91,15 @@ export function cyclicWeeklyHasActiveWeekday(
 ): boolean {
   const cycleLength = pattern.onDays + pattern.offDays;
   if (cycleLength === 0 || weekdays.length === 0) return false;
-  for (let index = 0; index < cycleLength; index += 1) {
-    const date = addUtcDays(startDate, index);
+  const lastOffset =
+    endDate === null
+      ? lcm(cycleLength, 7) - 1
+      : civilDaysSince(startDate, endDate);
+  if (lastOffset < 0) return false;
+  for (let offset = 0; offset <= lastOffset; offset += 1) {
+    const date = addUtcDays(startDate, offset);
     if (endDate !== null && date > endDate) break;
-    if (index % cycleLength >= pattern.onDays) continue;
+    if (!isCycleActiveOnDate(startDate, pattern, date)) continue;
     if (weekdays.includes(utcWeekday(date))) return true;
   }
   return false;

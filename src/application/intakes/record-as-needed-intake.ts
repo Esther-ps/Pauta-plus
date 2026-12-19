@@ -1,6 +1,7 @@
 import { intakeActualTimeInvalid, scheduleAsNeededInvalid, scheduleNotFound } from '../../domain/errors/catalog.js';
-import { isScheduleValidOn, plannedIntakeInstant, type Intake } from '../../domain/intakes/intake.js';
+import { plannedIntakeInstant, type Intake } from '../../domain/intakes/intake.js';
 import type { Result } from '../result.js';
+import { findIntakeScheduleAtInstant } from './find-intake-schedule-at-instant.js';
 import { localDate, withIntakeConsent, type IntakeDeps } from './intake-access.js';
 
 export type RecordAsNeededIntakeCommand = Readonly<{
@@ -27,25 +28,24 @@ export async function recordAsNeededIntake(
   command: RecordAsNeededIntakeCommand,
 ): Promise<Result<Intake>> {
   return withIntakeConsent(deps, async () => {
-    const records = await deps.schedules.findAll();
-    const record = records.find(({ schedule }) => schedule.id === command.scheduleId);
-    if (record === undefined) {
-      return { ok: false, ...scheduleNotFound() };
-    }
-    const { schedule, snapshot, validity } = record;
-    if (schedule.scheduleKind !== 'as_needed' || schedule.status !== 'active') {
-      return { ok: false, ...scheduleAsNeededInvalid() };
-    }
-
     const actualAt = command.actualAt == null ? deps.clock() : new Date(command.actualAt);
     if (Number.isNaN(actualAt.getTime()) || actualAt > deps.clock()) {
       return { ok: false, ...intakeActualTimeInvalid() };
     }
 
-    const plannedDate = localDate(actualAt);
-    if (!isScheduleValidOn(plannedDate, schedule, validity)) {
+    const record = await findIntakeScheduleAtInstant(deps.schedules, command.scheduleId, actualAt);
+    if (record === undefined) {
+      const known = await deps.schedules.findVersionsByScheduleId(command.scheduleId);
+      return known.length === 0
+        ? { ok: false, ...scheduleNotFound() }
+        : { ok: false, ...scheduleAsNeededInvalid() };
+    }
+    const { schedule, snapshot } = record;
+    if (schedule.scheduleKind !== 'as_needed' || schedule.status !== 'active') {
       return { ok: false, ...scheduleAsNeededInvalid() };
     }
+
+    const plannedDate = localDate(actualAt);
     const plannedTime = formatTime24(actualAt);
     const planned = plannedIntakeInstant(plannedDate, plannedTime) ?? actualAt;
     const dayIntakes = await deps.intakes.findByDate(plannedDate);

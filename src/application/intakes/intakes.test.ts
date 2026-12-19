@@ -188,9 +188,81 @@ describe('intake use cases', () => {
     expect(rows.size).toBe(2);
     expect(await recordAsNeededIntake(deps, { scheduleId: 'missing', actualAt: '2026-03-02T10:15:00.000Z' }))
       .toMatchObject({ ok: false, code: 'schedule.not_found' });
-    deps.schedules.findAll = async () => [record];
+    deps.schedules.findVersionsByScheduleId = async (id) => (id === record.schedule.id ? [record] : []);
     expect(await recordAsNeededIntake(deps, { scheduleId: record.schedule.id }))
       .toMatchObject({ ok: false, code: 'schedule.as_needed_invalid' });
+  });
+
+  it('elige la versión de pauta vigente en el instante de la toma a demanda', async () => {
+    const { deps, rows } = setup();
+    const base = {
+      ...record.schedule,
+      scheduleKind: 'as_needed' as const,
+      times: [] as string[],
+      frequency: 'daily' as const,
+    };
+    const firstVersion: IntakeScheduleRecord = {
+      schedule: { ...base, doseAmount: '1', status: 'active' },
+      snapshot: { ...record.snapshot, doseAmount: '1' },
+      knownFrom: '2026-03-01',
+      validity: [{ from: '2026-03-01', through: '2026-03-01' }],
+    };
+    const secondVersion: IntakeScheduleRecord = {
+      schedule: { ...base, doseAmount: '2', status: 'active' },
+      snapshot: { ...record.snapshot, doseAmount: '2' },
+      knownFrom: '2026-03-02',
+      validity: [{ from: '2026-03-02', through: null }],
+    };
+    deps.schedules.findVersionsByScheduleId = async (id) =>
+      (id === base.id ? [firstVersion, secondVersion] : []);
+
+    const onFirstDay = await recordAsNeededIntake(deps, {
+      scheduleId: base.id,
+      actualAt: '2026-03-01T11:00:00.000Z',
+    });
+    expect(onFirstDay).toMatchObject({ ok: true, value: { doseAmount: '1' } });
+
+    const onSecondDay = await recordAsNeededIntake(deps, {
+      scheduleId: base.id,
+      actualAt: '2026-03-02T11:00:00.000Z',
+    });
+    expect(onSecondDay).toMatchObject({ ok: true, value: { doseAmount: '2' } });
+    expect(rows.size).toBe(2);
+  });
+
+  it('rechaza tomas a demanda en versiones pausadas o de otro tipo', async () => {
+    const { deps } = setup();
+    const asNeeded = {
+      ...record.schedule,
+      scheduleKind: 'as_needed' as const,
+      times: [] as string[],
+      frequency: 'daily' as const,
+    };
+    deps.schedules.findVersionsByScheduleId = async (id) => {
+      if (id !== asNeeded.id) return [];
+      return [{
+        schedule: { ...asNeeded, status: 'paused' as const },
+        snapshot: record.snapshot,
+        knownFrom: '2026-03-02',
+        validity: [{ from: '2026-03-02', through: null }],
+      }];
+    };
+    expect(await recordAsNeededIntake(deps, {
+      scheduleId: asNeeded.id,
+      actualAt: '2026-03-02T11:00:00.000Z',
+    })).toMatchObject({ ok: false, code: 'schedule.as_needed_invalid' });
+
+    deps.schedules.findVersionsByScheduleId = async (id) => {
+      if (id !== record.schedule.id) return [];
+      return [{
+        ...record,
+        validity: [{ from: '2026-03-02', through: null }],
+      }];
+    };
+    expect(await recordAsNeededIntake(deps, {
+      scheduleId: record.schedule.id,
+      actualAt: '2026-03-02T11:00:00.000Z',
+    })).toMatchObject({ ok: false, code: 'schedule.as_needed_invalid' });
   });
 
   it('rechaza tomas a demanda fuera de la vigencia de la pauta', async () => {

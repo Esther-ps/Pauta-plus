@@ -68,7 +68,9 @@ export async function finalizeSchedule(
       return { ok: false, ...productInactive() };
     }
 
-    await deps.schedules.save(updated);
+    await deps.schedules.save(updated, {
+      boundThroughInstantOnEndDate: command.endDate === today,
+    });
     return { ok: true, value: toScheduleView(updated, product) };
   });
 }

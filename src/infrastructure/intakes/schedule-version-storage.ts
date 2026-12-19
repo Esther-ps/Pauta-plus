@@ -47,7 +47,16 @@ export async function closeScheduleVersion(executor: SqliteExecutor, scheduleId:
   }
 }
 
-export async function openScheduleVersion(executor: SqliteExecutor, schedule: Schedule, cutoff: Date): Promise<void> {
+export type OpenScheduleVersionOptions = Readonly<{
+  boundThroughInstantOnEndDate?: boolean;
+}>;
+
+export async function openScheduleVersion(
+  executor: SqliteExecutor,
+  schedule: Schedule,
+  cutoff: Date,
+  options?: OpenScheduleVersionOptions,
+): Promise<void> {
   const [product] = await executor.query<{ name: string; active: number }>(
     'SELECT name, active FROM products WHERE id = ?;', [schedule.productId],
   );
@@ -55,7 +64,11 @@ export async function openScheduleVersion(executor: SqliteExecutor, schedule: Sc
   const knownFrom = civilDateAt(cutoff);
   let validThrough: string | null = null;
   let validThroughInstant: string | null = null;
-  if (schedule.endDate !== null && schedule.endDate === knownFrom) {
+  if (
+    options?.boundThroughInstantOnEndDate === true &&
+    schedule.endDate !== null &&
+    schedule.endDate === knownFrom
+  ) {
     validThrough = schedule.endDate;
     validThroughInstant = cutoff.toISOString();
   }

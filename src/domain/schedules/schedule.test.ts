@@ -81,7 +81,7 @@ describe('schedule', () => {
     });
   }
 
-  it('rechaza un ciclo semanal sin días activos coincidentes', () => {
+  it('rechaza un ciclo semanal sin días activos coincidentes en el intervalo', () => {
     expect(createSchedule('cyclic-weekly', {
       ...fields,
       scheduleKind: 'cyclic',
@@ -89,7 +89,7 @@ describe('schedule', () => {
       weekdays: [3],
       cyclePattern: { type: 'on_off', onDays: 2, offDays: 1 },
       startDate: '2026-03-02',
-      endDate: null,
+      endDate: '2026-03-04',
     })).toEqual({ kind: 'VALIDATION', code: 'schedule.cycle_invalid' });
   });
 
