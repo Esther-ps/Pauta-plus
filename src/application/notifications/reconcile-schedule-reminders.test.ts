@@ -29,6 +29,7 @@ const supplement: Product = {
 };
 const first: Schedule = {
   id: 'first', productId: medication.id, doseAmount: '2', doseUnit: 'unidades QA',
+  scheduleKind: 'temporary', cyclePattern: null,
   times: ['09:00', '10:00'], frequency: 'daily', weekdays: [],
   startDate: '2026-12-10', endDate: '2026-12-11', status: 'active',
 };
@@ -110,8 +111,37 @@ describe('recordatorios de pautas', () => {
     expect(slots()).toEqual([['first', '09:00'], ['first', '10:00'], ['second', '09:00']]);
     expect(notifications.scheduleReminder).toHaveBeenCalledTimes(3);
     expect(inventory[0]).toEqual({
-      scheduleId: 'first', time: '09:00', frequency: 'daily', weekdays: [],
+      scheduleId: 'first', time: '09:00', scheduleKind: 'temporary', cyclePattern: null,
+      frequency: 'daily', weekdays: [],
       startDate: '2026-12-10', endDate: '2026-12-11',
+    });
+  });
+
+  it('no programa avisos para pautas a demanda y persiste el patrón en cíclicas', async () => {
+    const { deps, reconcile, slots, inventory } = setup();
+    const asNeeded: Schedule = {
+      ...first,
+      id: 'as-needed',
+      scheduleKind: 'as_needed',
+      times: [],
+      frequency: 'daily',
+      endDate: null,
+    };
+    const cyclic: Schedule = {
+      ...first,
+      id: 'cyclic',
+      scheduleKind: 'cyclic',
+      cyclePattern: { type: 'on_off', onDays: 2, offDays: 1 },
+      times: ['09:00'],
+      endDate: '2026-12-13',
+    };
+    await deps.schedules.save(asNeeded);
+    await deps.schedules.save(cyclic);
+    await reconcile();
+    expect(slots().filter(([id]) => id === 'as-needed')).toEqual([]);
+    expect(inventory.find((entry) => entry.scheduleId === 'cyclic')).toMatchObject({
+      scheduleKind: 'cyclic',
+      cyclePattern: { type: 'on_off', onDays: 2, offDays: 1 },
     });
   });
 

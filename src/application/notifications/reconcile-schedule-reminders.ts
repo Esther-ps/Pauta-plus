@@ -1,5 +1,9 @@
 import type { ConsentRepository } from '../../domain/consent/consent-repository.js';
-import { findNextReminder } from '../../domain/notifications/find-next-reminder.js';
+import {
+  findNextReminder,
+  reminderCyclePatternsEqual,
+} from '../../domain/notifications/find-next-reminder.js';
+import { scheduleGeneratesIntakes } from '../../domain/schedules/schedule-kind.js';
 import type {
   PostponedScheduleReminder,
   ScheduleReminder,
@@ -44,7 +48,9 @@ function occurrenceKey(key: IntakeOccurrenceKey): string {
 }
 
 function sameRule(current: ScheduleReminder, desired: ScheduleReminder): boolean {
-  return current.frequency === desired.frequency &&
+  return current.scheduleKind === desired.scheduleKind &&
+    reminderCyclePatternsEqual(current.cyclePattern, desired.cyclePattern) &&
+    current.frequency === desired.frequency &&
     current.startDate === desired.startDate &&
     current.endDate === desired.endDate &&
     current.weekdays.length === desired.weekdays.length &&
@@ -61,13 +67,22 @@ async function findDesiredReminders(deps: ScheduleReminderData) {
   const desired = new Map<string, { reminder: ScheduleReminder; future: boolean }>();
 
   for (const schedule of schedules) {
-    if (schedule.status !== 'active' || !activeProducts.has(schedule.productId)) continue;
+    if (
+      schedule.status !== 'active' ||
+      !activeProducts.has(schedule.productId) ||
+      !scheduleGeneratesIntakes(schedule.scheduleKind) ||
+      schedule.times.length === 0
+    ) {
+      continue;
+    }
     for (const time of schedule.times) {
       const occurrence = findNextReminder(schedule, beforeToday, time);
       if (occurrence === null) continue;
       const reminder = {
         scheduleId: schedule.id,
         time,
+        scheduleKind: schedule.scheduleKind,
+        cyclePattern: schedule.cyclePattern,
         frequency: schedule.frequency,
         weekdays: schedule.weekdays,
         startDate: schedule.startDate,
