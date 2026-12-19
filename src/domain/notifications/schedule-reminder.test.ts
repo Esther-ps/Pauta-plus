@@ -4,6 +4,8 @@ import { findNextReminder } from './find-next-reminder.js';
 
 const daily = {
   status: 'active',
+  scheduleKind: 'temporary',
+  cyclePattern: null,
   frequency: 'daily',
   startDate: '2026-12-10',
   endDate: '2026-12-12',
@@ -85,5 +87,34 @@ describe('findNextReminder', () => {
   it('no encuentra avisos para una pauta pausada', () => {
     expect(findNextReminder({ ...daily, status: 'paused' }, new Date('2026-12-10T00:00:00Z')))
       .toBeNull();
+  });
+
+  it('omite pautas a demanda y salta días de reposo en ciclos on/off', () => {
+    const asNeeded = { ...daily, scheduleKind: 'as_needed' as const, times: [] };
+    expect(findNextReminder(asNeeded, new Date('2026-12-10T00:00:00Z'))).toBeNull();
+
+    const cyclic = {
+      ...daily,
+      scheduleKind: 'cyclic' as const,
+      cyclePattern: { type: 'on_off' as const, onDays: 2, offDays: 1 },
+      endDate: '2026-12-15',
+      times: ['09:00'],
+    };
+    expect(findNextReminder(cyclic, new Date('2026-12-09T22:00:00Z'), '09:00'))
+      .toEqual(new Date('2026-12-10T08:00:00Z'));
+    expect(findNextReminder(cyclic, new Date('2026-12-12T08:00:00Z'), '09:00'))
+      .toEqual(new Date('2026-12-13T08:00:00Z'));
+  });
+
+  it('no programa avisos posteriores al instante de cierre de versión el mismo día', () => {
+    const closedToday = {
+      ...daily,
+      endDate: '2026-12-10',
+      times: ['09:00', '20:00'],
+    };
+    const bounds = { validThroughInstant: '2026-12-10T14:00:00.000Z' };
+    expect(findNextReminder(closedToday, new Date('2026-12-10T06:00:00Z'), '20:00', bounds)).toBeNull();
+    expect(findNextReminder(closedToday, new Date('2026-12-10T06:00:00Z'), '09:00', bounds))
+      .toEqual(new Date('2026-12-10T08:00:00Z'));
   });
 });

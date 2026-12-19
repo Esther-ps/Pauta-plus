@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Intake, IntakeOccurrenceKey } from '../../domain/intakes/intake.js';
+import { intakeKey, type Intake, type IntakeOccurrenceKey } from '../../domain/intakes/intake.js';
 import type { IntakeRepository, IntakeScheduleRecord } from '../../domain/intakes/intake-repository.js';
 import type { ConsentRecord } from '../../domain/consent/consent-record.js';
 import { PRIVACY_PURPOSE_VERSION } from '../consent/privacy-purpose.js';
@@ -10,18 +10,32 @@ import { findIntakeHistory } from './find-intake-history.js';
 import { findIntakeSummary } from './find-intake-summary.js';
 import { findReminderIntakeByToken } from './find-reminder-intake-by-token.js';
 import { ensureIntakesThrough } from './intake-generation.js';
+import { recordAsNeededIntake } from './record-as-needed-intake.js';
 import { createFakePostponementRepository } from '../products/test-fakes.js';
 
 const now = new Date('2026-03-02T12:00:00.000Z');
 const record: IntakeScheduleRecord = {
-  schedule: { id: 'schedule-demo', productId: 'product-demo', doseAmount: '1', doseUnit: 'unidad', times: ['08:00', '18:00'], frequency: 'daily', weekdays: [], startDate: '2026-03-01', endDate: null, status: 'active' },
+  schedule: {
+    id: 'schedule-demo',
+    productId: 'product-demo',
+    doseAmount: '1',
+    doseUnit: 'unidad',
+    scheduleKind: 'continuous',
+    cyclePattern: null,
+    times: ['08:00', '18:00'],
+    frequency: 'daily',
+    weekdays: [],
+    startDate: '2026-03-01',
+    endDate: null,
+    status: 'active',
+  },
   snapshot: { productId: 'product-demo', productName: 'Producto ficticio', doseAmount: '1', doseUnit: 'unidad' },
   knownFrom: '2026-03-01', validity: [{ from: '2026-03-01', through: null }],
 };
 
 function setup(consented = true, purposeVersion = PRIVACY_PURPOSE_VERSION) {
   const rows = new Map<string, Intake>();
-  const keyOf = (k: IntakeOccurrenceKey) => `${k.scheduleId}/${k.plannedDate}/${k.plannedTime}`;
+  const keyOf = (k: IntakeOccurrenceKey) => intakeKey(k);
   const intakes: IntakeRepository = {
     findByKey: async (key) => rows.get(keyOf(key)) ?? null,
     findReminderKey: async (token) => token === '29f4fd09-05f0-4bdb-b743-d37da7aa2c73' ? { scheduleId: record.schedule.id, plannedDate: '2026-03-02', plannedTime: '08:00' } : null,
@@ -135,10 +149,142 @@ describe('intake use cases', () => {
 
     await recordIntake(deps, { ...key, status: 'taken' });
     expect(postponements.items).toHaveLength(0);
-    expect(rows.get(`${key.scheduleId}/${key.plannedDate}/${key.plannedTime}`)).toMatchObject({
+    expect(rows.get(intakeKey(key))).toMatchObject({
       plannedTime: '08:00',
       status: 'taken',
     });
+  });
+
+  it('registra tomas a demanda con secuencia incremental y sin mezclar tipos', async () => {
+    const { deps, rows } = setup();
+    const asNeeded: IntakeScheduleRecord = {
+      ...record,
+      schedule: {
+        ...record.schedule,
+        scheduleKind: 'as_needed',
+        times: [],
+        frequency: 'daily',
+      },
+    };
+    deps.schedules.findAll = async () => [asNeeded];
+    deps.schedules.findVersionsByScheduleId = async (id) => (id === asNeeded.schedule.id ? [asNeeded] : []);
+
+    const actualAt = new Date('2026-03-02T10:15:00');
+    const plannedTime = `${String(actualAt.getHours()).padStart(2, '0')}:${String(actualAt.getMinutes()).padStart(2, '0')}`;
+    const first = await recordAsNeededIntake(deps, { scheduleId: asNeeded.schedule.id, actualAt: actualAt.toISOString() });
+    expect(first).toMatchObject({
+      ok: true,
+      value: {
+        plannedDate: '2026-03-02',
+        plannedTime,
+        occurrenceSeq: 0,
+        status: 'taken',
+        intakeOrigin: 'as_needed',
+        scheduleKindAtRecord: 'as_needed',
+      },
+    });
+    const second = await recordAsNeededIntake(deps, { scheduleId: asNeeded.schedule.id, actualAt: actualAt.toISOString() });
+    expect(second).toMatchObject({ ok: true, value: { occurrenceSeq: 1 } });
+    expect(rows.size).toBe(2);
+    expect(await recordAsNeededIntake(deps, { scheduleId: 'missing', actualAt: '2026-03-02T10:15:00.000Z' }))
+      .toMatchObject({ ok: false, code: 'schedule.not_found' });
+    deps.schedules.findVersionsByScheduleId = async (id) => (id === record.schedule.id ? [record] : []);
+    expect(await recordAsNeededIntake(deps, { scheduleId: record.schedule.id }))
+      .toMatchObject({ ok: false, code: 'schedule.as_needed_invalid' });
+  });
+
+  it('elige la versión de pauta vigente en el instante de la toma a demanda', async () => {
+    const { deps, rows } = setup();
+    const base = {
+      ...record.schedule,
+      scheduleKind: 'as_needed' as const,
+      times: [] as string[],
+      frequency: 'daily' as const,
+    };
+    const firstVersion: IntakeScheduleRecord = {
+      schedule: { ...base, doseAmount: '1', status: 'active' },
+      snapshot: { ...record.snapshot, doseAmount: '1' },
+      knownFrom: '2026-03-01',
+      validity: [{ from: '2026-03-01', through: '2026-03-01' }],
+    };
+    const secondVersion: IntakeScheduleRecord = {
+      schedule: { ...base, doseAmount: '2', status: 'active' },
+      snapshot: { ...record.snapshot, doseAmount: '2' },
+      knownFrom: '2026-03-02',
+      validity: [{ from: '2026-03-02', through: null }],
+    };
+    deps.schedules.findVersionsByScheduleId = async (id) =>
+      (id === base.id ? [firstVersion, secondVersion] : []);
+
+    const onFirstDay = await recordAsNeededIntake(deps, {
+      scheduleId: base.id,
+      actualAt: '2026-03-01T11:00:00.000Z',
+    });
+    expect(onFirstDay).toMatchObject({ ok: true, value: { doseAmount: '1' } });
+
+    const onSecondDay = await recordAsNeededIntake(deps, {
+      scheduleId: base.id,
+      actualAt: '2026-03-02T11:00:00.000Z',
+    });
+    expect(onSecondDay).toMatchObject({ ok: true, value: { doseAmount: '2' } });
+    expect(rows.size).toBe(2);
+  });
+
+  it('rechaza tomas a demanda en versiones pausadas o de otro tipo', async () => {
+    const { deps } = setup();
+    const asNeeded = {
+      ...record.schedule,
+      scheduleKind: 'as_needed' as const,
+      times: [] as string[],
+      frequency: 'daily' as const,
+    };
+    deps.schedules.findVersionsByScheduleId = async (id) => {
+      if (id !== asNeeded.id) return [];
+      return [{
+        schedule: { ...asNeeded, status: 'paused' as const },
+        snapshot: record.snapshot,
+        knownFrom: '2026-03-02',
+        validity: [{ from: '2026-03-02', through: null }],
+      }];
+    };
+    expect(await recordAsNeededIntake(deps, {
+      scheduleId: asNeeded.id,
+      actualAt: '2026-03-02T11:00:00.000Z',
+    })).toMatchObject({ ok: false, code: 'schedule.as_needed_invalid' });
+
+    deps.schedules.findVersionsByScheduleId = async (id) => {
+      if (id !== record.schedule.id) return [];
+      return [{
+        ...record,
+        validity: [{ from: '2026-03-02', through: null }],
+      }];
+    };
+    expect(await recordAsNeededIntake(deps, {
+      scheduleId: record.schedule.id,
+      actualAt: '2026-03-02T11:00:00.000Z',
+    })).toMatchObject({ ok: false, code: 'schedule.as_needed_invalid' });
+  });
+
+  it('rechaza tomas a demanda fuera de la vigencia de la pauta', async () => {
+    const { deps } = setup();
+    const bounded: IntakeScheduleRecord = {
+      ...record,
+      schedule: {
+        ...record.schedule,
+        scheduleKind: 'as_needed',
+        times: [],
+        frequency: 'daily',
+        startDate: '2026-03-01',
+        endDate: '2026-03-01',
+      },
+      validity: [{ from: '2026-03-01', through: '2026-03-01' }],
+    };
+    deps.schedules.findAll = async () => [bounded];
+    deps.schedules.findVersionsByScheduleId = async (id) => (id === bounded.schedule.id ? [bounded] : []);
+    expect(await recordAsNeededIntake(deps, {
+      scheduleId: bounded.schedule.id,
+      actualAt: '2026-03-02T10:00:00.000Z',
+    })).toMatchObject({ ok: false, code: 'schedule.as_needed_invalid' });
   });
 
   it('rechaza tokens inválidos y resuelve el token válido a su ocurrencia', async () => {

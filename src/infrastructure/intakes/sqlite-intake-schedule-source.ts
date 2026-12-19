@@ -1,13 +1,14 @@
-import { civilDateAt, type IntakeSchedule, type IntakeSnapshot, type ScheduleValidity } from '../../domain/intakes/intake.js';
+import { civilDateAt, type IntakeSnapshot, type ScheduleValidity } from '../../domain/intakes/intake.js';
 import type { IntakeScheduleRecord, IntakeScheduleSource } from '../../domain/intakes/intake-repository.js';
 import type { SqliteExecutor } from '../../platform/sqlite/sqlite-executor.js';
+import { parseStoredSchedule } from '../schedules/parse-stored-schedule.js';
 
 type VersionRow = { schedule_id: string; known_from: string; valid_through: string | null;
   known_from_instant: string | null; valid_through_instant: string | null; product_id: string;
   product_name: string; dose_amount: string; dose_unit: string; schedule_json: string };
 
 function fromVersion(row: VersionRow): IntakeScheduleRecord {
-  const schedule = JSON.parse(row.schedule_json) as IntakeSchedule;
+  const schedule = parseStoredSchedule(JSON.parse(row.schedule_json));
   const snapshot: IntakeSnapshot = { productId: row.product_id, productName: row.product_name,
     doseAmount: row.dose_amount, doseUnit: row.dose_unit };
   const fromInstant = row.known_from_instant ?? undefined;

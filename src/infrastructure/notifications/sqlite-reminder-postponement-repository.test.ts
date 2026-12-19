@@ -88,7 +88,7 @@ describe('sqlite reminder postponement repository', () => {
       "INSERT INTO products (id, name, product_type, presentation, concentration, notes, active, cima_nregistro) VALUES ('product-demo','Producto ficticio','medication','comprimido',NULL,NULL,1,NULL);",
     );
     await handle.executor.execute(
-      "INSERT INTO schedules VALUES ('schedule-demo','product-demo','1','unidad','[\"08:00\"]','daily','[]','2026-03-01',NULL,'active');",
+      "INSERT INTO schedules VALUES ('schedule-demo','product-demo','1','unidad','[\"08:00\"]','daily','[]','2026-03-01',NULL,'active','continuous',NULL);",
     );
     await openScheduleVersion(handle.executor, schedule, new Date('2026-03-01T07:00:00'));
     await repo.save({ ...occurrence, postponedUntil: '2026-03-02T18:00:00.000Z' });

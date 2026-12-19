@@ -28,6 +28,8 @@ const schedule: Schedule = {
   productId: product.id,
   doseAmount: '1',
   doseUnit: 'unidad',
+  scheduleKind: 'continuous',
+  cyclePattern: null,
   times: ['08:00'],
   frequency: 'daily',
   weekdays: [],
@@ -70,6 +72,7 @@ function setup(platform: 'android' | 'web' = 'android') {
     consent: createFakeConsentRepository(grantedConsent(PRIVACY_PURPOSE_VERSION)),
     products: createFakeProductRepository([product]),
     schedules,
+    intakeSchedules: { async findAll() { return []; }, async findVersionsByScheduleId() { return []; } },
     intakes: {
       async findByKey(key: IntakeOccurrenceKey) { return intakeRows.get(keyOf(key)) ?? null; },
       async findReminderKey() { return null; },
