@@ -122,6 +122,18 @@ export function scheduleEndDateRequired(): DomainError {
   return { kind: 'VALIDATION', code: `${SCHEDULE_LABEL}.end_date_required` };
 }
 
+export function scheduleFinalizeNotContinuous(): DomainError {
+  return { kind: 'VALIDATION', code: `${SCHEDULE_LABEL}.finalize_not_continuous` };
+}
+
+export function scheduleFinalizeEndInvalid(): DomainError {
+  return { kind: 'VALIDATION', code: `${SCHEDULE_LABEL}.finalize_end_invalid` };
+}
+
+export function scheduleAsNeededInvalid(): DomainError {
+  return { kind: 'VALIDATION', code: `${SCHEDULE_LABEL}.as_needed_invalid` };
+}
+
 const SCAN_LABEL = 'scan';
 
 export function scanPermissionDenied(): DomainError {

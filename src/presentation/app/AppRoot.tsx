@@ -69,6 +69,7 @@ export type AppRootProps = ScheduleActions & {
   onShareMedicationReportPdf?: (bytes: Uint8Array, filename: string) => Promise<Result<null>>;
   medicationReportShareAvailable?: boolean;
   onRecordIntake?: (input: IntakeOccurrenceKey & { status: 'pending' | 'taken' | 'skipped'; actualAt?: string | null }) => Promise<Result<Intake>>;
+  onRecordAsNeededIntake?: (input: { scheduleId: string; actualAt?: string }) => Promise<Result<Intake>>;
   onCorrectIntake?: (input: IntakeOccurrenceKey & { status: 'pending' | 'taken' | 'skipped'; actualAt?: string | null }) => Promise<Result<Intake | null>>;
   onRegisterProduct: (command: RegisterProductCommand) => Promise<Result<ProductView>>;
   onFindCimaMedicines: (command: FindCimaMedicinesCommand) => Promise<Result<CimaMedicineSummaryPage>>;

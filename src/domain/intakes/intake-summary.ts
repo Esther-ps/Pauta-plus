@@ -37,6 +37,7 @@ export function summarizeIntakes(
   let taken = 0; let skipped = 0; let pending = 0; let unrecorded = 0;
   for (const intake of intakes) {
     if (intake.plannedDate < fromDate || intake.plannedDate > throughDate) continue;
+    if (intake.intakeOrigin === 'as_needed' || intake.scheduleKindAtRecord === 'as_needed') continue;
     const status = intakeStatusAt(intake, now);
     if (status === 'taken') taken += 1;
     else if (status === 'skipped') skipped += 1;

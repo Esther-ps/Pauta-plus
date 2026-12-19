@@ -1,4 +1,5 @@
 import type { Product } from '../../domain/products/product.js';
+import type { CyclePattern, ScheduleKind } from '../../domain/schedules/schedule-kind.js';
 import type { Schedule } from '../../domain/schedules/schedule.js';
 
 export type ScheduleView = Readonly<{
@@ -9,6 +10,8 @@ export type ScheduleView = Readonly<{
   productActive: boolean;
   doseAmount: string;
   doseUnit: string;
+  scheduleKind: ScheduleKind;
+  cyclePattern: CyclePattern | null;
   times: readonly string[];
   frequency: Schedule['frequency'];
   weekdays: Schedule['weekdays'];
@@ -26,6 +29,8 @@ export function toScheduleView(schedule: Schedule, product: Product): ScheduleVi
     productActive: product.active,
     doseAmount: schedule.doseAmount,
     doseUnit: schedule.doseUnit,
+    scheduleKind: schedule.scheduleKind,
+    cyclePattern: schedule.cyclePattern === null ? null : { ...schedule.cyclePattern },
     times: [...schedule.times],
     frequency: schedule.frequency,
     weekdays: [...schedule.weekdays],

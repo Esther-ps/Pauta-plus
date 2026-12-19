@@ -3,6 +3,7 @@ import type { MouseEvent } from 'react';
 import type { ProductView } from '../../application/products/product-view.js';
 import type { Result } from '../../application/result.js';
 import type { EditScheduleCommand } from '../../application/schedules/edit-schedule.js';
+import type { FinalizeScheduleCommand } from '../../application/schedules/finalize-schedule.js';
 import type { RegisterScheduleCommand } from '../../application/schedules/register-schedule.js';
 import type { ScheduleView } from '../../application/schedules/schedule-view.js';
 import { RowActionsMenu } from '../ui/RowActionsMenu.js';
@@ -27,6 +28,7 @@ export type ScheduleActions = {
   onPauseSchedule: ScheduleAction<ScheduleView>;
   onResumeSchedule: ScheduleAction<ScheduleView>;
   onDeleteSchedule: ScheduleAction<void>;
+  onFinalizeSchedule?: (command: FinalizeScheduleCommand) => Promise<Result<ScheduleView>>;
 };
 
 type SchedulesScreenProps = ScheduleActions & {

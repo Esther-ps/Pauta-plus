@@ -66,4 +66,20 @@ describe('intakes domain', () => {
     expect(summarize([], '2026-03-01', '2026-03-01', new Date()).completionPercent).toBeNull();
     expect(summarize).toBe(summarizeIntakes);
   });
+
+  it('excluye tomas a demanda del denominador de cumplimiento', () => {
+    const asNeeded: Intake = {
+      ...intake('2026-03-01', '14:30', 'taken'),
+      occurrenceSeq: 0,
+      intakeOrigin: 'as_needed',
+      scheduleKindAtRecord: 'as_needed',
+    };
+    const result = summarizeIntakes(
+      [intake('2026-03-01', '08:00', 'taken'), asNeeded],
+      '2026-03-01',
+      '2026-03-01',
+      new Date('2026-03-01T20:00:00'),
+    );
+    expect(result).toMatchObject({ taken: 1, evaluable: 1, completionPercent: 100 });
+  });
 });

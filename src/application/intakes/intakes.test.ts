@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Intake, IntakeOccurrenceKey } from '../../domain/intakes/intake.js';
+import { intakeKey, type Intake, type IntakeOccurrenceKey } from '../../domain/intakes/intake.js';
 import type { IntakeRepository, IntakeScheduleRecord } from '../../domain/intakes/intake-repository.js';
 import type { ConsentRecord } from '../../domain/consent/consent-record.js';
 import { PRIVACY_PURPOSE_VERSION } from '../consent/privacy-purpose.js';
@@ -10,6 +10,7 @@ import { findIntakeHistory } from './find-intake-history.js';
 import { findIntakeSummary } from './find-intake-summary.js';
 import { findReminderIntakeByToken } from './find-reminder-intake-by-token.js';
 import { ensureIntakesThrough } from './intake-generation.js';
+import { recordAsNeededIntake } from './record-as-needed-intake.js';
 import { createFakePostponementRepository } from '../products/test-fakes.js';
 
 const now = new Date('2026-03-02T12:00:00.000Z');
@@ -34,7 +35,7 @@ const record: IntakeScheduleRecord = {
 
 function setup(consented = true, purposeVersion = PRIVACY_PURPOSE_VERSION) {
   const rows = new Map<string, Intake>();
-  const keyOf = (k: IntakeOccurrenceKey) => `${k.scheduleId}/${k.plannedDate}/${k.plannedTime}`;
+  const keyOf = (k: IntakeOccurrenceKey) => intakeKey(k);
   const intakes: IntakeRepository = {
     findByKey: async (key) => rows.get(keyOf(key)) ?? null,
     findReminderKey: async (token) => token === '29f4fd09-05f0-4bdb-b743-d37da7aa2c73' ? { scheduleId: record.schedule.id, plannedDate: '2026-03-02', plannedTime: '08:00' } : null,
@@ -148,10 +149,48 @@ describe('intake use cases', () => {
 
     await recordIntake(deps, { ...key, status: 'taken' });
     expect(postponements.items).toHaveLength(0);
-    expect(rows.get(`${key.scheduleId}/${key.plannedDate}/${key.plannedTime}`)).toMatchObject({
+    expect(rows.get(intakeKey(key))).toMatchObject({
       plannedTime: '08:00',
       status: 'taken',
     });
+  });
+
+  it('registra tomas a demanda con secuencia incremental y sin mezclar tipos', async () => {
+    const { deps, rows } = setup();
+    const asNeeded: IntakeScheduleRecord = {
+      ...record,
+      schedule: {
+        ...record.schedule,
+        scheduleKind: 'as_needed',
+        times: [],
+        frequency: 'daily',
+      },
+    };
+    deps.schedules.findAll = async () => [asNeeded];
+    deps.schedules.findVersionsByScheduleId = async (id) => (id === asNeeded.schedule.id ? [asNeeded] : []);
+
+    const actualAt = new Date('2026-03-02T10:15:00');
+    const plannedTime = `${String(actualAt.getHours()).padStart(2, '0')}:${String(actualAt.getMinutes()).padStart(2, '0')}`;
+    const first = await recordAsNeededIntake(deps, { scheduleId: asNeeded.schedule.id, actualAt: actualAt.toISOString() });
+    expect(first).toMatchObject({
+      ok: true,
+      value: {
+        plannedDate: '2026-03-02',
+        plannedTime,
+        occurrenceSeq: 0,
+        status: 'taken',
+        intakeOrigin: 'as_needed',
+        scheduleKindAtRecord: 'as_needed',
+      },
+    });
+    const second = await recordAsNeededIntake(deps, { scheduleId: asNeeded.schedule.id, actualAt: actualAt.toISOString() });
+    expect(second).toMatchObject({ ok: true, value: { occurrenceSeq: 1 } });
+    expect(rows.size).toBe(2);
+    expect(await recordAsNeededIntake(deps, { scheduleId: 'missing', actualAt: '2026-03-02T10:15:00.000Z' }))
+      .toMatchObject({ ok: false, code: 'schedule.not_found' });
+    deps.schedules.findAll = async () => [record];
+    expect(await recordAsNeededIntake(deps, { scheduleId: record.schedule.id }))
+      .toMatchObject({ ok: false, code: 'schedule.as_needed_invalid' });
   });
 
   it('rechaza tokens inválidos y resuelve el token válido a su ocurrencia', async () => {
