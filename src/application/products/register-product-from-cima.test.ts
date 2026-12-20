@@ -77,6 +77,8 @@ function createCimaStub(overrides: Partial<CimaMedicinesPort> = {}): CimaMedicin
 const scheduleFields = {
   doseAmount: '1',
   doseUnit: 'unidad',
+  scheduleKind: 'continuous' as const,
+  cyclePattern: null,
   times: ['08:00'] as const,
   frequency: 'daily' as const,
   weekdays: [] as const,

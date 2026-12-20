@@ -13,6 +13,7 @@ const pendingIntake: Intake = {
   scheduleId: 'schedule-1',
   plannedDate: '2026-03-02',
   plannedTime: '08:00',
+  occurrenceSeq: 0,
   plannedAt: '2026-03-02T08:00:00.000Z',
   actualAt: null,
   status: 'pending',
@@ -20,6 +21,8 @@ const pendingIntake: Intake = {
   productName: 'Producto ficticio',
   doseAmount: '1',
   doseUnit: 'unidad',
+  intakeOrigin: 'scheduled',
+  scheduleKindAtRecord: 'continuous',
 };
 
 describe('reminder postponement domain', () => {
@@ -45,21 +48,21 @@ describe('reminder postponement domain', () => {
   });
 
   it('exige intake pendiente, pauta activa y producto activo', () => {
-    expect(validateReminderPostponementEligibility(null, { status: 'active' }, true)).toMatchObject({
+    expect(validateReminderPostponementEligibility(null, { status: 'active', scheduleKind: 'continuous' }, true)).toMatchObject({
       code: 'intake.not_found',
     });
     expect(validateReminderPostponementEligibility(
       { ...pendingIntake, status: 'taken' },
-      { status: 'active' },
+      { status: 'active', scheduleKind: 'continuous' },
       true,
     )).toMatchObject({ code: 'reminder.postpone_not_allowed' });
-    expect(validateReminderPostponementEligibility(pendingIntake, { status: 'paused' }, true))
+    expect(validateReminderPostponementEligibility(pendingIntake, { status: 'paused', scheduleKind: 'continuous' }, true))
       .toMatchObject({ code: 'reminder.postpone_not_allowed' });
     expect(validateReminderPostponementEligibility(pendingIntake, null, true))
       .toMatchObject({ code: 'reminder.postpone_not_allowed' });
-    expect(validateReminderPostponementEligibility(pendingIntake, { status: 'active' }, false))
+    expect(validateReminderPostponementEligibility(pendingIntake, { status: 'active', scheduleKind: 'continuous' }, false))
       .toMatchObject({ code: 'reminder.postpone_not_allowed' });
-    expect(validateReminderPostponementEligibility(pendingIntake, { status: 'active' }, true)).toBeNull();
+    expect(validateReminderPostponementEligibility(pendingIntake, { status: 'active', scheduleKind: 'continuous' }, true)).toBeNull();
   });
 
   it('valida la entrega del aviso aplazado con precisión de milisegundos', () => {

@@ -80,7 +80,10 @@ function setup() {
     consent: createFakeConsentRepository(grantedConsent(PRIVACY_PURPOSE_VERSION)),
     products: createFakeProductRepository([medication, supplement]),
     schedules,
-    intakeSchedules: { async findAll() { return []; }, async findVersionsByScheduleId() { return []; } },
+    intakeSchedules: {
+      async findAll(): Promise<IntakeScheduleRecord[]> { return []; },
+      async findVersionsByScheduleId(_id: string): Promise<IntakeScheduleRecord[]> { return []; },
+    },
     intakes: {
       async findByKey(key: IntakeOccurrenceKey) { return intakeRows.get(intakeKey(key)) ?? null; },
       async findReminderKey() { return null; },
@@ -154,11 +157,11 @@ describe('recordatorios de pautas', () => {
       knownFrom: today,
       validity: [{ from: today, through: null }],
     };
-    deps.intakeSchedules.findVersionsByScheduleId = async (id) =>
+    deps.intakeSchedules.findVersionsByScheduleId = async (id: string): Promise<IntakeScheduleRecord[]> =>
       (id === 'temp-today' ? [closedByEdit, currentVersion] : []);
 
     await reconcile();
-    expect(slots().filter(([id, time]) => id === 'temp-today')).toEqual([
+    expect(slots().filter(([id]) => id === 'temp-today')).toEqual([
       ['temp-today', '09:00'],
       ['temp-today', '20:00'],
     ]);
@@ -311,17 +314,20 @@ describe('recordatorios de pautas', () => {
 
   it('programa aplazamientos válidos, limpia caducados y cancela los de pautas inválidas', async () => {
     const { reconcile, postponements, postponedInventory, intakeRows, deps, notifications } = setup();
-    const occurrence = {
+    const occurrence: Intake = {
       scheduleId: first.id,
       plannedDate: '2026-12-10',
       plannedTime: '09:00',
+      occurrenceSeq: 0,
       plannedAt: '2026-12-10T09:00:00.000Z',
       actualAt: null,
-      status: 'pending' as const,
+      status: 'pending',
       productId: medication.id,
       productName: medication.name,
       doseAmount: first.doseAmount,
       doseUnit: first.doseUnit,
+      intakeOrigin: 'scheduled',
+      scheduleKindAtRecord: 'temporary',
     };
     intakeRows.set(`${occurrence.scheduleId}/${occurrence.plannedDate}/${occurrence.plannedTime}`, occurrence);
     await postponements.save({ ...occurrence, postponedUntil: '2026-12-10T10:15:00.000Z' });

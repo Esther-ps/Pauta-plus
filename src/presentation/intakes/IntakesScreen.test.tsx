@@ -27,21 +27,30 @@ function renderScreen(overrides: Partial<IntakesScreenProps> = {}) {
 }
 
 describe('IntakesScreen', () => {
-  it('presenta el panel, filtros y resúmenes para los tres periodos', () => {
-    const { html } = renderScreen({ reminder: { occurrence: null, notice: 'Recordatorio ficticio abierto.' } });
+  it('presenta Hoy sin resumen visual ni llamadas a resúmenes', () => {
+    const { html, props } = renderScreen({
+      panel: 'today',
+      reminder: { occurrence: null, notice: 'Recordatorio ficticio abierto.' },
+    });
     expect(html).toContain('Hoy');
     expect(html).toContain('Tomas del día');
+    expect(html).not.toContain('Resumen visual');
+    expect(html).toContain('Recordatorio ficticio abierto.');
+    expect(html).toContain('No hay tomas planificadas para este día.');
+    expect(props.onFindSummary).not.toHaveBeenCalled();
+  });
+
+  it('muestra resumen visual solo en Historial', () => {
+    const { html } = renderScreen({ panel: 'history' });
     expect(html).toContain('Resumen visual');
     expect(html).toContain('Semana');
     expect(html).toContain('Mes');
     expect(html).toContain('Historial');
     expect(html).toContain('Producto (opcional)');
-    expect(html).toContain('Recordatorio ficticio abierto.');
-    expect(html).toContain('No hay tomas planificadas para este día.');
   });
 
   it('mantiene una única leyenda de historial vacío y ofrece controles de fecha', () => {
-    const { html } = renderScreen();
+    const { html } = renderScreen({ panel: 'all' });
     expect((html.match(/Sin resultados para esos filtros\./g) ?? [])).toHaveLength(1);
     expect(html).toContain('aria-label="Fecha del panel"');
     expect((html.match(/type="date"/g) ?? [])).toHaveLength(3);

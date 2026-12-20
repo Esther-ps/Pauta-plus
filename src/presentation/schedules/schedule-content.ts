@@ -1,5 +1,6 @@
 import type { ScheduleView } from '../../application/schedules/schedule-view.js';
 import type { ScheduleKind } from '../../domain/schedules/schedule-kind.js';
+import { formatCivilDate } from '../../shared/format-civil-date.js';
 
 /** Etiquetas visibles de tipo de pauta (el identificador técnico sigue siendo `scheduleKind`). */
 export const SCHEDULE_KIND_LABELS: Record<ScheduleKind, string> = {
@@ -57,32 +58,11 @@ export function scheduleMessageForCode(code: string, fallback: string): string {
 }
 
 export function formatScheduleDate(date: string): string {
-  const [year, month, day] = date.split('-');
-  return `${day}/${month}/${year}`;
+  return formatCivilDate(date);
 }
 
-const MONTH_NAMES = [
-  'enero',
-  'febrero',
-  'marzo',
-  'abril',
-  'mayo',
-  'junio',
-  'julio',
-  'agosto',
-  'septiembre',
-  'octubre',
-  'noviembre',
-  'diciembre',
-] as const;
-
 export function formatScheduleDateLong(date: string): string {
-  const [year, month, day] = date.split('-').map((part) => Number.parseInt(part, 10));
-  if (!year || !month || !day) {
-    return date;
-  }
-  const monthName = MONTH_NAMES[month - 1];
-  return `${day} de ${monthName} de ${year}`;
+  return formatCivilDate(date);
 }
 
 export function formatScheduleTime24(time: string): string {

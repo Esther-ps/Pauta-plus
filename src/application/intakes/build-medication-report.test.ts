@@ -31,6 +31,8 @@ const currentRecord: IntakeScheduleRecord = {
     times: ['08:00', '18:00'],
     frequency: 'daily',
     weekdays: [],
+    scheduleKind: 'continuous',
+    cyclePattern: null,
     startDate: '2026-03-01',
     endDate: null,
     status: 'active',

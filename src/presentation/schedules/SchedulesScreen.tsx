@@ -9,6 +9,7 @@ import type { ScheduleView } from '../../application/schedules/schedule-view.js'
 import { RowActionsMenu } from '../ui/RowActionsMenu.js';
 import { ScheduleForm } from './ScheduleForm.js';
 import type { SavePointerClick } from './ScheduleForm.js';
+import { formatCivilDate, parseDisplayCivilDate } from '../../shared/format-civil-date.js';
 import {
   formatScheduleDate,
   FREQUENCY_LABELS,
@@ -266,15 +267,15 @@ export function SchedulesScreen({
 
   function finalizeSchedule(schedule: ScheduleView) {
     if (!onFinalizeSchedule) return;
-    const defaultEnd = civilToday();
+    const defaultEnd = formatCivilDate(civilToday());
     const entered = globalThis.prompt?.(
-      `Fecha de finalización (AAAA-MM-DD). Debe ser hoy o una fecha posterior.`,
+      'Fecha de finalización (DD/MM/AA). Debe ser hoy o una fecha posterior.',
       defaultEnd,
     );
     if (entered === null) return;
-    const endDate = entered.trim();
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(endDate)) {
-      setError('Introduce una fecha de finalización válida.');
+    const endDate = parseDisplayCivilDate(entered);
+    if (endDate === null) {
+      setError('Introduce una fecha de finalización válida (DD/MM/AA).');
       return;
     }
     void runMutation(
