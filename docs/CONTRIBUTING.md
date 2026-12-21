@@ -13,6 +13,20 @@ Las decisiones relevantes quedan en la documentación versionada (`CONSTITUTION.
 
 Comandos del cliente (pnpm, build, tests, Android): [COMMANDS.md](COMMANDS.md).
 
+## Integración continua (GitHub Actions)
+
+El workflow [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) se ejecuta en **pull requests** hacia `staging` o `main` y en **push** a esas ramas. Usa Node **24** y **pnpm 12.15.0** (como `package.json`), caché del store de pnpm y permisos mínimos (`contents: read`).
+
+| Comprobación (job) | Comando local equivalente |
+| --- | --- |
+| Tests (Vitest) | `pnpm test` |
+| Architecture boundaries | `pnpm run check:boundaries` |
+| Production build | `pnpm run build` |
+| Audit (production) | `pnpm audit --prod --audit-level high` — **bloquea** la integración si hay hallazgos altos o críticos en dependencias de producción |
+| Audit (development, informational) | `pnpm audit --dev --audit-level moderate` — **no bloquea**; avisa de moderadas u otras en desarrollo para revisión manual |
+
+Antes de abrir o actualizar una pull request, la misma batería (salvo los jobs informativos de auditoría de desarrollo) está en [COMMANDS.md](COMMANDS.md#comprobación-local-completa). No hace falta secretos de forge ni datos sanitarios reales en CI.
+
 ## Delivery-workflow
 
 El repositorio usa el paquete APM **[delivery-workflow](https://github.com/venturars/delivery-workflow)** (véase `apm.yml`). Los agentes en Cursor (u otros entornos configurados) orquestan:
