@@ -212,7 +212,7 @@ Puerto en dominio; adaptador en infraestructura; orquestación en aplicación; r
 ### Metodología de validación
 
 1. Las reglas de calendario y reconciliación se comprueban con Vitest; el navegador no entrega notificaciones nativas.
-2. En **emulador Android** se contrastan, según el plan de cada tarea, programación y cancelación de avisos de pauta, privacidad del texto del aviso, entrega sin conexión y recuperación tras reinicio. La apertura de la toma desde la notificación en el emulador puede seguir pendiente de evidencia explícita.
+2. En **emulador Android** se contrastan, según el plan de cada tarea, programación y cancelación de avisos de pauta, privacidad del texto del aviso, entrega sin conexión, recuperación tras reinicio y apertura de la toma desde la notificación en sesiones manuales. La validación sistemática en **dispositivo físico** (incluidas alarmas exactas y ciclo de vida en hardware) sigue pendiente de prepublicación.
 3. La programación de recordatorios de pauta se valida con pruebas automatizadas y sesiones manuales en emulador; no hay herramientas de prueba expuestas en la UI de producción.
 4. **iOS** queda fuera del alcance de esta entrega. La validación en **dispositivo Android físico** sigue pendiente; no se garantiza comportamiento en hardware real hasta probarlo.
 5. No documentar como garantizado un comportamiento nativo no contrastado en la plataforma usada.
