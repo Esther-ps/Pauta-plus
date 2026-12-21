@@ -98,7 +98,6 @@ jobs:
     name: Audit (development, informational)
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - name: Setup pnpm
@@ -113,4 +112,4 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
       - name: Report development dependency vulnerabilities
-        run: pnpm audit --dev --audit-level moderate
+        run: pnpm audit --dev --audit-level moderate || true
