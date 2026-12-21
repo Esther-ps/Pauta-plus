@@ -3,6 +3,7 @@ import type { ProductView } from '../../application/products/product-view.js';
 import type { RegisterScheduleCommand } from '../../application/schedules/register-schedule.js';
 import type { ScheduleView } from '../../application/schedules/schedule-view.js';
 import type { ScheduleKind } from '../../domain/schedules/schedule-kind.js';
+import { CivilDateField } from '../ui/CivilDateField.js';
 import { PanelCloseButton } from '../ui/PanelCloseButton.js';
 import {
   FREQUENCY_LABELS,
@@ -346,31 +347,23 @@ export function ScheduleForm({
           <span className="pauta-field-label">
             {scheduleKind === 'single_dose' ? 'Fecha de toma' : 'Fecha de inicio'}
           </span>
-          <input
-            className="pauta-input"
-            type="date"
-            required
+          <CivilDateField
             value={startDate}
-            onChange={(event) => setStartDate(event.target.value)}
+            onChange={setStartDate}
+            required
+            disabled={saving}
           />
-          {startDate ? (
-            <span className="pauta-text-support">{formatScheduleDateLong(startDate)}</span>
-          ) : null}
         </label>
 
         {showTemporaryEnd ? (
           <label className="pauta-field">
             <span className="pauta-field-label">Fecha de finalización</span>
-            <input
-              className="pauta-input"
-              type="date"
-              required
+            <CivilDateField
               value={endDate}
-              onChange={(event) => setEndDate(event.target.value)}
+              onChange={setEndDate}
+              required
+              disabled={saving}
             />
-            {endDate ? (
-              <span className="pauta-text-support">{formatScheduleDateLong(endDate)}</span>
-            ) : null}
           </label>
         ) : null}
 
@@ -391,12 +384,11 @@ export function ScheduleForm({
             {cyclicEndEnabled ? (
               <label className="pauta-field">
                 <span className="pauta-field-label">Fecha de finalización</span>
-                <input
-                  className="pauta-input"
-                  type="date"
-                  required
+                <CivilDateField
                   value={endDate}
-                  onChange={(event) => setEndDate(event.target.value)}
+                  onChange={setEndDate}
+                  required
+                  disabled={saving}
                 />
               </label>
             ) : null}

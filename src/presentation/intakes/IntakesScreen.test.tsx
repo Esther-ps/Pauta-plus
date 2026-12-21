@@ -53,7 +53,8 @@ describe('IntakesScreen', () => {
     const { html } = renderScreen({ panel: 'all' });
     expect((html.match(/Sin resultados para esos filtros\./g) ?? [])).toHaveLength(1);
     expect(html).toContain('aria-label="Fecha del panel"');
-    expect((html.match(/type="date"/g) ?? [])).toHaveLength(3);
+    expect((html.match(/data-testid="civil-date-field"/g) ?? [])).toHaveLength(3);
+    expect(html).not.toContain('type="date"');
   });
 
   it('muestra exportar informe PDF cuando el callback está disponible', () => {

@@ -9,7 +9,6 @@ import type { ScheduleView } from '../../application/schedules/schedule-view.js'
 import { RowActionsMenu } from '../ui/RowActionsMenu.js';
 import { ScheduleForm } from './ScheduleForm.js';
 import type { SavePointerClick } from './ScheduleForm.js';
-import { formatCivilDate, parseDisplayCivilDate } from '../../shared/format-civil-date.js';
 import {
   formatScheduleDate,
   FREQUENCY_LABELS,
@@ -17,6 +16,7 @@ import {
   scheduleMessageForCode,
   WEEKDAYS,
 } from './schedule-content.js';
+import { FinalizeScheduleDialog } from './FinalizeScheduleDialog.js';
 
 const REPEATED_TAP_INTERVAL_MS = 500;
 const REPEATED_TAP_DISTANCE_PX = 12;
@@ -136,6 +136,8 @@ export function SchedulesScreen({
   const [form, setForm] = useState<{ schedule: ScheduleView | null } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [finalizeTarget, setFinalizeTarget] = useState<ScheduleView | null>(null);
+  const [finalizeFieldError, setFinalizeFieldError] = useState<string | null>(null);
   const mutationInFlight = useRef(false);
   const lastSavePointerClick = useRef<SavePointerClick | null>(null);
 
@@ -265,24 +267,32 @@ export function SchedulesScreen({
     return `${String(now.getFullYear()).padStart(4, '0')}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   }
 
-  function finalizeSchedule(schedule: ScheduleView) {
+  function openFinalizeSchedule(schedule: ScheduleView) {
     if (!onFinalizeSchedule) return;
-    const defaultEnd = formatCivilDate(civilToday());
-    const entered = globalThis.prompt?.(
-      'Fecha de finalización (DD/MM/AA). Debe ser hoy o una fecha posterior.',
-      defaultEnd,
-    );
-    if (entered === null) return;
-    const endDate = parseDisplayCivilDate(entered);
-    if (endDate === null) {
-      setError('Introduce una fecha de finalización válida (DD/MM/AA).');
+    setError(null);
+    setFinalizeFieldError(null);
+    setFinalizeTarget(schedule);
+  }
+
+  function confirmFinalizeSchedule(endDate: string) {
+    if (!onFinalizeSchedule || !finalizeTarget) return;
+    if (compareEndBeforeToday(endDate)) {
+      setFinalizeFieldError('La fecha de fin debe ser hoy o una fecha posterior.');
       return;
     }
     void runMutation(
-      () => onFinalizeSchedule({ id: schedule.id, endDate }),
-      replaceSchedule,
+      () => onFinalizeSchedule({ id: finalizeTarget.id, endDate }),
+      (updated) => {
+        replaceSchedule(updated);
+        setFinalizeTarget(null);
+        setFinalizeFieldError(null);
+      },
       'No se pudo finalizar la pauta.',
     );
+  }
+
+  function compareEndBeforeToday(endDate: string): boolean {
+    return endDate.localeCompare(civilToday()) < 0;
   }
 
   function deleteSchedule(id: string) {
@@ -380,7 +390,7 @@ export function SchedulesScreen({
                           schedule.scheduleKind === 'continuous' &&
                           schedule.status === 'active' &&
                           schedule.endDate === null
-                          ? () => finalizeSchedule(schedule)
+                          ? () => openFinalizeSchedule(schedule)
                           : undefined
                       }
                       onDelete={() => deleteSchedule(schedule.id)}
@@ -392,6 +402,19 @@ export function SchedulesScreen({
           </>
         ) : null}
       </div>
+      <FinalizeScheduleDialog
+        open={finalizeTarget !== null}
+        busy={busy}
+        initialEndIso={civilToday()}
+        minEndIso={civilToday()}
+        fieldError={finalizeFieldError}
+        onCancel={() => {
+          if (busy) return;
+          setFinalizeTarget(null);
+          setFinalizeFieldError(null);
+        }}
+        onConfirm={confirmFinalizeSchedule}
+      />
     </main>
   );
 }

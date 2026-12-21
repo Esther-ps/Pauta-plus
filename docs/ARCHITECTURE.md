@@ -73,7 +73,7 @@ Carta funcional para usuarios y tabla resumida: [USAGE.md](USAGE.md#estado-del-m
 | Aplicación | `src/application/**` | Casos de uso |
 | Dominio | `src/domain/**` | Entidades, reglas, puertos |
 | Infraestructura | `src/infrastructure/**` | SQLite, CIMA, adaptador de avisos locales, adaptador de imagen del envase, adaptador PostHog del escaneo y renderer PDF (`src/infrastructure/reports/`) |
-| Shared | `src/shared/**` | Utilidades sin negocio; p. ej. `format-civil-date.ts` (`DD/MM/AA`) usada por presentación e informes PDF |
+| Shared | `src/shared/**` | Utilidades sin negocio; p. ej. `format-civil-date.ts` (`DD/MM/AA`) y `civil-calendar.ts` (rejilla mensual) usadas por presentación e informes PDF |
 | Platform | `src/platform/**` | Envoltorios finos sobre APIs Capacitor |
 | Raíz de composición | `src/main.tsx` | Montaje React, proveedores, import de estilos globales Tailwind |
 | Pruebas | `src/**/*.test.ts`, `src/**/*.spec.ts` | Vitest |

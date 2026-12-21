@@ -20,7 +20,14 @@ import {
   MEDICATION_REPORT_SHARE_WARNING,
 } from './intake-report-content.js';
 import { PAUTA_DAILY_TAGLINE } from '../brand/brand-content.js';
-import { formatCivilDate, formatInstant, formatWeekdayCivilDate } from '../../shared/format-civil-date.js';
+import {
+  formatCivilDate,
+  formatInstant,
+  formatWeekdayCivilDate,
+  validCivilDateTimeFromDisplay,
+} from '../../shared/format-civil-date.js';
+import { CivilDateField } from '../ui/CivilDateField.js';
+import { CivilDateTimeField } from '../ui/CivilDateTimeField.js';
 import {
   REMINDER_POSTPONE_INTERVAL_MINUTES,
   type ReminderPostponeIntervalMinutes,
@@ -83,19 +90,6 @@ export function intakePanelErrorMessage(code: string): string {
   if (code === 'reminder.postpone_interval_invalid') return 'Elige uno de los intervalos permitidos para posponer el aviso.';
   if (code === 'notification.unavailable') return 'Posponer el aviso solo está disponible en la app Android.';
   return 'No se pudo completar la operación. Vuelve a intentarlo.';
-}
-
-function localDateTimeValue(value: string): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '';
-  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
-}
-
-function validLocalDateTime(value: string): Date | null {
-  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return null;
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime()) || localDateTimeValue(date.toISOString()) !== value || date.getTime() > Date.now()) return null;
-  return date;
 }
 
 export function PostponedReminderNotice({ postponedUntil }: { postponedUntil: string }) {
@@ -506,7 +500,7 @@ export function IntakesScreen({
                   <button type="button" className="pauta-btn-secondary min-h-12 px-3 text-sm" disabled={busy} onClick={() => {
                     if (item.status === 'taken' && item.actualAt) {
                       setError('');
-                      setEditingActual({ occurrence, value: localDateTimeValue(item.actualAt) });
+                      setEditingActual({ occurrence, value: formatInstant(item.actualAt) });
                     } else void change(item, 'taken', true);
                   }}>
                     Realizada
@@ -526,7 +520,7 @@ export function IntakesScreen({
                 className="mt-3 space-y-2 border-t border-base-content/10 pt-3"
                 onSubmit={(event) => {
                   event.preventDefault();
-                  const actual = validLocalDateTime(editingActual.value);
+                  const actual = validCivilDateTimeFromDisplay(editingActual.value, now);
                   if (!actual) {
                     setError('local.actual_time_invalid');
                     return;
@@ -536,13 +530,11 @@ export function IntakesScreen({
               >
                 <label className="pauta-field">
                   <span className="pauta-field-label">Fecha y hora real</span>
-                  <input
-                    type="datetime-local"
-                    className="pauta-input"
+                  <CivilDateTimeField
                     required
                     value={editingActual.value}
-                    max={localDateTimeValue(now.toISOString())}
-                    onChange={(event) => setEditingActual({ ...editingActual, value: event.target.value })}
+                    disabled={busy}
+                    onChange={(value) => setEditingActual({ ...editingActual, value })}
                   />
                 </label>
                 <div className="flex gap-2">
@@ -586,13 +578,12 @@ export function IntakesScreen({
         <h2 id="daily-title">Tomas del día</h2>
         <label className="flex min-w-0 flex-col gap-1">
           <span className="pauta-text-canvas text-sm">Fecha</span>
-          <input
+          <CivilDateField
             aria-label="Fecha del panel"
-            type="date"
-            className="pauta-input min-h-12 w-full min-w-[10.5rem]"
+            inputClassName="pauta-input min-h-12 w-full min-w-[10.5rem]"
             value={day}
-            onChange={(event) => {
-              const date = event.target.value;
+            disabled={busy}
+            onChange={(date) => {
               setSelection({ date: date === today ? null : date, reminder });
               setEditingActual(null);
             }}
@@ -668,11 +659,11 @@ export function IntakesScreen({
       <div className="pauta-panel grid gap-3 sm:grid-cols-2">
         <label className="pauta-field">
           <span className="pauta-field-label">Desde</span>
-          <input type="date" className="pauta-input" value={fromDate} onChange={(e) => setFromDate(e.target.value)} />
+          <CivilDateField value={fromDate} onChange={setFromDate} disabled={busy} />
         </label>
         <label className="pauta-field">
           <span className="pauta-field-label">Hasta</span>
-          <input type="date" className="pauta-input" value={throughDate} onChange={(e) => setThroughDate(e.target.value)} />
+          <CivilDateField value={throughDate} onChange={setThroughDate} disabled={busy} />
         </label>
         <label className="pauta-field sm:col-span-2">
           <span className="pauta-field-label">Producto (opcional)</span>

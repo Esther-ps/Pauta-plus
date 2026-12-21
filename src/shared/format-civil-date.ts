@@ -1,5 +1,6 @@
 const CIVIL_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const DISPLAY_CIVIL_DATE = /^(\d{1,2})\/(\d{1,2})\/(\d{2})$/;
+const DISPLAY_CIVIL_DATETIME = /^(\d{1,2})\/(\d{1,2})\/(\d{2}),?\s*(\d{1,2}):(\d{2})$/;
 
 function twoDigitYear(fullYear: number): string {
   return String(fullYear % 100).padStart(2, '0');
@@ -55,6 +56,40 @@ export function formatInstant(iso: string): string {
   const hours = String(date.getHours()).padStart(2, '0');
   const minutes = String(date.getMinutes()).padStart(2, '0');
   return `${day}/${month}/${year}, ${hours}:${minutes}`;
+}
+
+/** Parses display `DD/MM/AA, HH:mm` (comma optional) into an ISO instant. */
+export function parseDisplayCivilDateTime(input: string): string | null {
+  const trimmed = input.trim();
+  const match = DISPLAY_CIVIL_DATETIME.exec(trimmed);
+  if (!match) return null;
+  const day = Number.parseInt(match[1], 10);
+  const month = Number.parseInt(match[2], 10);
+  const year = 2000 + Number.parseInt(match[3], 10);
+  const hours = Number.parseInt(match[4], 10);
+  const minutes = Number.parseInt(match[5], 10);
+  if (!isValidCivilParts(year, month, day)) return null;
+  if (hours < 0 || hours > 23 || minutes < 0 || minutes > 59) return null;
+  const date = new Date(year, month - 1, day, hours, minutes, 0, 0);
+  if (
+    date.getFullYear() !== year
+    || date.getMonth() !== month - 1
+    || date.getDate() !== day
+    || date.getHours() !== hours
+    || date.getMinutes() !== minutes
+  ) {
+    return null;
+  }
+  return date.toISOString();
+}
+
+/** Validates civil datetime display and rejects future instants. */
+export function validCivilDateTimeFromDisplay(input: string, now = new Date()): Date | null {
+  const iso = parseDisplayCivilDateTime(input);
+  if (!iso) return null;
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime()) || date.getTime() > now.getTime()) return null;
+  return date;
 }
 
 /** Weekday name (es-ES) + civil short date for panel headings. */
