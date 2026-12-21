@@ -74,7 +74,7 @@ describe('CivilDateTimeField interaction', () => {
     expect(within(view.container).getByRole('alert').textContent).toMatch(/DD\/MM\/AA/);
     expect(onChange).not.toHaveBeenCalled();
     expect(fieldRef.current?.commit()).toBeNull();
-    expect(screen.getByRole('alert')).toBeTruthy();
+    expect(within(view.container).getByRole('alert')).toBeTruthy();
     expect(onValidityChange).toHaveBeenCalledWith(false);
   });
 });
