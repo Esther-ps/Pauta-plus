@@ -141,4 +141,15 @@ describe('ScheduleForm', () => {
     expect(form).toContain('Quitar hora 1');
     expect(form).toContain('Quitar hora 2');
   });
+
+  it('deshabilita Guardar si falta la fecha de inicio en una pauta nueva', () => {
+    const form = renderForm(null);
+    expect(form).toMatch(/<button[^>]*type="submit"[^>]*disabled[^>]*>[\s\S]*Guardar/);
+  });
+
+  it('mantiene Guardar habilitado en edición con fechas válidas', () => {
+    const form = renderForm(weekly);
+    expect(form).toContain('>Guardar<');
+    expect(form).not.toMatch(/<button[^>]*type="submit"[^>]*disabled[^>]*>[\s\S]*Guardar/);
+  });
 });
