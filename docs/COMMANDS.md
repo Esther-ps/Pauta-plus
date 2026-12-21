@@ -95,7 +95,7 @@ pnpm run cap:sync
 | `pnpm audit` | Vulnerabilidades conocidas en dependencias npm del cliente |
 | `pnpm run cap:sync` | Copia del build web al proyecto Android antes de Gradle o Android Studio |
 
-Una salida sin error en test, fronteras y build indica que el cliente web cumple la comprobación automatizada previa al empaquetado Android. Los comportamientos nativos (recordatorios en background, OCR con ML Kit en hardware, modo avión) requieren contraste en emulador o dispositivo según [ARCHITECTURE.md](ARCHITECTURE.md). No fijes en documentación matrices fechadas ni recuentos históricos de una sesión: la constitución (§10.6) reserva esa evidencia puntual fuera del control de versiones del código.
+Una salida sin error en test, fronteras y build indica que el cliente web cumple la comprobación automatizada previa al empaquetado Android. En GitHub, el workflow **CI** (véase [CONTRIBUTING.md](CONTRIBUTING.md#integración-continua-github-actions)) ejecuta la misma batería en pull requests y pushes a `staging` y `main`. Los comportamientos nativos (recordatorios en background, OCR con ML Kit en hardware, modo avión) requieren contraste en emulador o dispositivo según [ARCHITECTURE.md](ARCHITECTURE.md). No fijes en documentación matrices fechadas ni recuentos históricos de una sesión: la constitución (§10.6) reserva esa evidencia puntual fuera del control de versiones del código.
 
 Flujo delivery-workflow y APM: [CONTRIBUTING.md](CONTRIBUTING.md) (`apm install`, forge, variables en `.env`).
 

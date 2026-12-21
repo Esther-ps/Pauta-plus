@@ -327,7 +327,7 @@ export function IntakesScreen({
   function commitHistoryFilterDates(): IntakeHistoryQuery | null {
     const committedFrom = fromDateFieldRef.current?.commit();
     const committedThrough = throughDateFieldRef.current?.commit();
-    if (committedFrom === null || committedThrough === null) return null;
+    if (committedFrom == null || committedThrough == null) return null;
     return {
       fromDate: committedFrom,
       throughDate: committedThrough,
