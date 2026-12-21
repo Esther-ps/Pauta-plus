@@ -62,7 +62,7 @@ En **Privacidad** (primera vez) hay dos interruptores **independientes** entre s
 
 ## Consultar y registrar tomas
 
-1. En **Hoy**, consulta las tomas por hora. La barra de progreso cuenta realizadas sobre las tomas programadas del día (incluidas futuras); las registradas **a demanda** aparecen en su bloque y no entran en el porcentaje de cumplimiento. Al volver al primer plano se actualizan las tomas del día; si pasó la medianoche mientras veías hoy, muestra el nuevo día. Las fechas que lees en pantalla usan el formato **DD/MM/AA** (por ejemplo, 19/12/26).
+1. En **Hoy**, consulta las tomas por hora. La barra de progreso cuenta realizadas sobre las tomas programadas del día (incluidas futuras); las registradas **a demanda** aparecen en su bloque y no entran en el porcentaje de cumplimiento. Al volver al primer plano se actualizan las tomas del día; si pasó la medianoche mientras veías hoy, muestra el nuevo día. Los textos de fecha generados por la app (cabecera del día, listas, informes) usan **DD/MM/AA** (por ejemplo, 19/12/26); la cabecera de **Hoy** añade el nombre del día de la semana. Los campos **Fecha** con selector nativo (`type="date"` en Hoy e historial) muestran el formato del sistema en el widget, aunque internamente se guardan en ISO.
 2. **Marcar realizada** o **Marcar omitida**. En **Rectificar registro** puedes cambiar estado u hora real (no futuras). La hora prevista de la pauta no cambia.
 3. En **Historial**, filtra por fechas y producto. Los cambios en pautas o productos conservan tomas ya vencidas o marcadas y ajustan las pendientes futuras.
 4. Con el intervalo filtrado, **Exportar informe PDF** (máximo **366 días civiles**): generación solo en dispositivo, aviso de datos sanitarios; descarga en navegador o guardar/compartir en Android.
@@ -73,9 +73,9 @@ En **Privacidad** (primera vez) hay dos interruptores **independientes** entre s
 1. **Medicación** → alta en catálogo o **Vademécum** → búsqueda CIMA (con red). En Android, escaneo de envase desde catálogo o vademécum.
 2. **Medicación** → **Pautas** → **Añadir pauta**: producto activo, dosis, unidad y horarios (la app no recomienda dosis).
 3. Tipos de pauta visibles en la app: **Crónico** (sin fecha de fin al crear), **temporal**, **dosis única**, **a demanda** y **cíclico**. En pautas recurrentes nuevas, **Crónico** equivale a duración sin final definida; **temporal** exige fecha de fin.
-4. Pauta puntual: fecha de la toma. Recurrente con fin: fechas de inicio y finalización.
+4. Pauta puntual: fecha de la toma. Recurrente con fin: fechas de inicio y finalización. En el formulario, los selectores de fecha son nativos del dispositivo; debajo verás la misma fecha en **DD/MM/AA** cuando el campo tiene valor.
 
-Desde **Pautas**: editar, pausar, reanudar y eliminar. En pautas **crónicas** activas, **Finalizar pauta** (menú de cada fila) fija la fecha de fin y deja de planificar tomas futuras, sin pausar ni borrar el historial. Desactivar un producto deja sus pautas; eliminar el producto elimina sus pautas.
+Desde **Pautas**: editar, pausar, reanudar y eliminar. En pautas **crónicas** activas, **Finalizar pauta** (menú de cada fila) pide la fecha de fin en texto **DD/MM/AA**, fija el fin y deja de planificar tomas futuras, sin pausar ni borrar el historial. Desactivar un producto deja sus pautas; eliminar el producto elimina sus pautas.
 
 ## Escanear el envase en Android
 
