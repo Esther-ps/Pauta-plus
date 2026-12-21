@@ -1,5 +1,5 @@
-import { useEffect, useId, useState } from 'react';
-import { CivilDateField } from '../ui/CivilDateField.js';
+import { useEffect, useId, useRef, useState } from 'react';
+import { CivilDateField, type CivilDateFieldHandle } from '../ui/CivilDateField.js';
 
 export type FinalizeScheduleDialogProps = {
   open: boolean;
@@ -21,11 +21,14 @@ export function FinalizeScheduleDialog({
   onConfirm,
 }: FinalizeScheduleDialogProps) {
   const titleId = useId();
+  const fieldRef = useRef<CivilDateFieldHandle>(null);
   const [endDate, setEndDate] = useState(initialEndIso);
+  const [fieldValid, setFieldValid] = useState(true);
 
   useEffect(() => {
     if (open) {
       setEndDate(initialEndIso);
+      setFieldValid(true);
     }
   }, [open, initialEndIso]);
 
@@ -45,8 +48,10 @@ export function FinalizeScheduleDialog({
         <label className="pauta-field">
           <span className="pauta-field-label">Fecha de finalización</span>
           <CivilDateField
+            ref={fieldRef}
             value={endDate}
             onChange={setEndDate}
+            onValidityChange={setFieldValid}
             min={minEndIso}
             required
             disabled={busy}
@@ -64,8 +69,12 @@ export function FinalizeScheduleDialog({
           <button
             type="button"
             className="pauta-btn-primary min-h-12 flex-1"
-            disabled={busy || !endDate}
-            onClick={() => onConfirm(endDate)}
+            disabled={busy || !fieldValid}
+            onClick={() => {
+              const committed = fieldRef.current?.commit();
+              if (!committed) return;
+              onConfirm(committed);
+            }}
           >
             Finalizar
           </button>

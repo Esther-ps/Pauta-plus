@@ -55,6 +55,7 @@ describe('IntakesScreen', () => {
     expect(html).toContain('aria-label="Fecha del panel"');
     expect((html.match(/data-testid="civil-date-field"/g) ?? [])).toHaveLength(3);
     expect(html).not.toContain('type="date"');
+    expect(html).not.toContain('datetime-local');
   });
 
   it('muestra exportar informe PDF cuando el callback está disponible', () => {

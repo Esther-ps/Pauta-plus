@@ -2,6 +2,7 @@
 
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { assessCivilDateDraft } from '../../shared/civil-date-input.js';
 import { CivilDateField } from './CivilDateField.js';
 
 describe('CivilDateField', () => {
@@ -14,5 +15,14 @@ describe('CivilDateField', () => {
     expect(html).toContain('placeholder="DD/MM/AA"');
     expect(html).not.toContain('type="date"');
     expect(html).toContain('Abrir calendario');
+    expect(html).toContain('Calendario');
+  });
+
+  it('expone mensajes de error para entradas inválidas', () => {
+    const invalid = assessCivilDateDraft('99/99/99', { required: true });
+    expect(invalid.valid).toBe(false);
+    if (!invalid.valid) {
+      expect(invalid.error).toBeTruthy();
+    }
   });
 });

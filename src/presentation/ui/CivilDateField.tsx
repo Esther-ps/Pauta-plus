@@ -1,28 +1,31 @@
-import { useEffect, useId, useRef, useState } from 'react';
 import {
-  addMonths,
-  buildMonthGrid,
-  compareIsoYmd,
-  monthLabelEs,
-  parseIsoYmd,
+  forwardRef,
+  useEffect,
+  useId,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from 'react';
+import {
+  assessCivilDateDraft,
+  formatCivilDateDraftInput,
+} from '../../shared/civil-date-input.js';
+import { formatCivilDate } from '../../shared/format-civil-date.js';
+import {
+  CivilDateCalendarPopover,
+  initialCalendarMonth,
   type CivilMonthParts,
-} from '../../shared/civil-calendar.js';
-import { formatCivilDate, parseDisplayCivilDate } from '../../shared/format-civil-date.js';
+} from './CivilDateCalendarPopover.js';
 
-const WEEKDAY_SHORT = ['L', 'M', 'X', 'J', 'V', 'S', 'D'] as const;
-
-function monthFromIso(isoYmd: string): CivilMonthParts {
-  const parts = parseIsoYmd(isoYmd);
-  if (parts) {
-    return { year: parts.year, month: parts.month };
-  }
-  const now = new Date();
-  return { year: now.getFullYear(), month: now.getMonth() + 1 };
-}
+export type CivilDateFieldHandle = {
+  /** Commits the draft; returns ISO civil date or null if invalid. */
+  commit: () => string | null;
+};
 
 export type CivilDateFieldProps = {
   value: string;
   onChange: (isoYmd: string) => void;
+  onValidityChange?: (valid: boolean) => void;
   id?: string;
   name?: string;
   required?: boolean;
@@ -34,33 +37,87 @@ export type CivilDateFieldProps = {
   'aria-label'?: string;
 };
 
-export function CivilDateField({
-  value,
-  onChange,
-  id,
-  name,
-  required,
-  disabled,
-  min,
-  max,
-  className,
-  inputClassName,
-  'aria-label': ariaLabel,
-}: CivilDateFieldProps) {
+export const CivilDateField = forwardRef<CivilDateFieldHandle, CivilDateFieldProps>(function CivilDateField(
+  {
+    value,
+    onChange,
+    onValidityChange,
+    id,
+    name,
+    required,
+    disabled,
+    min,
+    max,
+    className,
+    inputClassName,
+    'aria-label': ariaLabel,
+  },
+  ref,
+) {
   const generatedId = useId();
   const inputId = id ?? generatedId;
+  const errorId = `${inputId}-error`;
   const calendarId = `${inputId}-calendar`;
   const rootRef = useRef<HTMLDivElement>(null);
-  const [draft, setDraft] = useState('');
+  const draftRef = useRef('');
+  const [draft, setDraft] = useState(() => (value ? formatCivilDate(value) : ''));
+  const [error, setError] = useState<string | null>(null);
+  const [showError, setShowError] = useState(false);
   const [focused, setFocused] = useState(false);
   const [open, setOpen] = useState(false);
-  const [viewMonth, setViewMonth] = useState<CivilMonthParts>(() => monthFromIso(value));
+  const [viewMonth, setViewMonth] = useState<CivilMonthParts>(() => initialCalendarMonth(value, min ?? ''));
+
+  draftRef.current = draft;
+
+  const assessOptions = { required, min, max };
+
+  function reportValidity(valid: boolean) {
+    onValidityChange?.(valid);
+  }
+
+  function applyAssessment(raw: string, announceInvalid: boolean): string | null {
+    const result = assessCivilDateDraft(raw, assessOptions);
+    if (result.valid) {
+      setError(null);
+      setShowError(false);
+      onChange(result.isoYmd);
+      setDraft(result.display);
+      reportValidity(true);
+      return result.isoYmd;
+    }
+    setError(result.error);
+    if (announceInvalid) setShowError(true);
+    setDraft(raw.trim() ? raw : '');
+    reportValidity(false);
+    return null;
+  }
+
+  function commitDraft(announceInvalid: boolean): string | null {
+    return applyAssessment(draftRef.current, announceInvalid);
+  }
+
+  useImperativeHandle(ref, () => ({
+    commit: () => commitDraft(true),
+  }), [required, min, max, value]);
 
   useEffect(() => {
     if (!focused) {
       setDraft(value ? formatCivilDate(value) : '');
+      const result = assessCivilDateDraft(value ? formatCivilDate(value) : '', assessOptions);
+      reportValidity(result.valid);
+      if (result.valid) {
+        setError(null);
+        setShowError(false);
+      }
     }
-  }, [value, focused]);
+  }, [value, focused, required, min, max]);
+
+  useEffect(() => {
+    const result = assessCivilDateDraft(draft, assessOptions);
+    if (focused) {
+      reportValidity(result.valid);
+    }
+  }, [draft, focused, required, min, max]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -73,37 +130,38 @@ export function CivilDateField({
     return () => document.removeEventListener('pointerdown', closeOnOutside);
   }, [open]);
 
-  function isIsoAllowed(iso: string): boolean {
-    if (min && compareIsoYmd(iso, min) < 0) return false;
-    if (max && compareIsoYmd(iso, max) > 0) return false;
-    return true;
+  function handleDraftChange(nextRaw: string) {
+    const formatted = formatCivilDateDraftInput(nextRaw);
+    setDraft(formatted);
+    const result = assessCivilDateDraft(formatted, assessOptions);
+    if (result.valid) {
+      setError(null);
+      setShowError(false);
+    } else if (showError) {
+      setError(result.error);
+    }
+    reportValidity(result.valid);
   }
 
-  function commitDraft(raw: string) {
-    if (!raw.trim()) {
-      onChange('');
-      setDraft('');
+  function selectDay(isoYmd: string) {
+    const result = assessCivilDateDraft(formatCivilDate(isoYmd), assessOptions);
+    if (!result.valid) {
+      setError(result.error);
+      setShowError(true);
+      reportValidity(false);
       return;
     }
-    const iso = parseDisplayCivilDate(raw);
-    if (!iso || !isIsoAllowed(iso)) {
-      setDraft(value ? formatCivilDate(value) : '');
-      return;
-    }
-    onChange(iso);
-    setDraft(formatCivilDate(iso));
-  }
-
-  function selectDay(iso: string) {
-    if (!isIsoAllowed(iso)) return;
-    onChange(iso);
-    setDraft(formatCivilDate(iso));
+    onChange(result.isoYmd);
+    setDraft(result.display);
+    setError(null);
+    setShowError(false);
     setOpen(false);
     setFocused(false);
+    reportValidity(true);
   }
 
-  const displayed = focused ? draft : (value ? formatCivilDate(value) : '');
-  const grid = buildMonthGrid(viewMonth);
+  const displayed = focused || showError ? draft : (value ? formatCivilDate(value) : '');
+  const selectedIso = value;
 
   return (
     <div ref={rootRef} className={['relative', className].filter(Boolean).join(' ')} data-testid="civil-date-field">
@@ -120,16 +178,24 @@ export function CivilDateField({
           disabled={disabled}
           name={name}
           aria-label={ariaLabel}
+          aria-invalid={showError && error ? true : undefined}
+          aria-describedby={showError && error ? errorId : undefined}
           value={displayed}
           onFocus={() => {
             setFocused(true);
-            setDraft(value ? formatCivilDate(value) : '');
+            setDraft(value ? formatCivilDate(value) : draft);
           }}
           onBlur={() => {
             setFocused(false);
-            commitDraft(draft);
+            commitDraft(true);
           }}
-          onChange={(event) => setDraft(event.target.value)}
+          onChange={(event) => handleDraftChange(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') {
+              event.preventDefault();
+              commitDraft(true);
+            }
+          }}
         />
         <button
           type="button"
@@ -140,76 +206,29 @@ export function CivilDateField({
           aria-controls={calendarId}
           onClick={() => {
             if (disabled) return;
-            setViewMonth(monthFromIso(value || min || ''));
+            setViewMonth(initialCalendarMonth(value || draft || min || ''));
             setOpen((current) => !current);
           }}
         >
           Calendario
         </button>
       </div>
+      {showError && error ? (
+        <p id={errorId} className="pauta-text-support mt-1 text-error" role="alert">
+          {error}
+        </p>
+      ) : null}
       {open ? (
-        <div
+        <CivilDateCalendarPopover
           id={calendarId}
-          role="dialog"
-          aria-label="Seleccionar fecha"
-          className="absolute right-0 z-20 mt-2 w-[18rem] rounded-box border border-base-300 bg-base-100 p-3 shadow-lg"
-        >
-          <div className="mb-2 flex items-center justify-between gap-2">
-            <button
-              type="button"
-              className="pauta-btn-ghost min-h-10 px-2 text-sm"
-              aria-label="Mes anterior"
-              onClick={() => setViewMonth((current) => addMonths(current, -1))}
-            >
-              ‹
-            </button>
-            <p className="pauta-text-body text-sm font-medium capitalize">{monthLabelEs(viewMonth)}</p>
-            <button
-              type="button"
-              className="pauta-btn-ghost min-h-10 px-2 text-sm"
-              aria-label="Mes siguiente"
-              onClick={() => setViewMonth((current) => addMonths(current, 1))}
-            >
-              ›
-            </button>
-          </div>
-          <div className="grid grid-cols-7 gap-1 text-center text-xs font-medium text-base-content/70">
-            {WEEKDAY_SHORT.map((label) => (
-              <span key={label} className="py-1">
-                {label}
-              </span>
-            ))}
-          </div>
-          <div className="grid grid-cols-7 gap-1 text-center text-sm">
-            {grid.map((cell, index) => {
-              if (!cell) {
-                return <span key={`empty-${index}`} aria-hidden="true" />;
-              }
-              const selected = value === cell.iso;
-              const disabledDay = !isIsoAllowed(cell.iso);
-              return (
-                <button
-                  key={cell.iso}
-                  type="button"
-                  disabled={disabledDay}
-                  aria-label={formatCivilDate(cell.iso)}
-                  aria-pressed={selected}
-                  className={[
-                    'min-h-9 rounded-btn',
-                    selected ? 'bg-primary text-primary-content' : 'hover:bg-base-200',
-                    disabledDay ? 'cursor-not-allowed opacity-40' : '',
-                  ]
-                    .filter(Boolean)
-                    .join(' ')}
-                  onClick={() => selectDay(cell.iso)}
-                >
-                  {cell.day}
-                </button>
-              );
-            })}
-          </div>
-        </div>
+          viewMonth={viewMonth}
+          onViewMonthChange={setViewMonth}
+          selectedIso={selectedIso}
+          min={min}
+          max={max}
+          onSelectDay={selectDay}
+        />
       ) : null}
     </div>
   );
-}
+});

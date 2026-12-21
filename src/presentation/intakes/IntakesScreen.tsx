@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Result } from '../../application/result.js';
 import type { DailyIntakeRow } from '../../application/intakes/find-daily-intakes.js';
 import type { Intake, IntakeOccurrenceKey } from '../../domain/intakes/intake.js';
@@ -27,7 +27,7 @@ import {
   validCivilDateTimeFromDisplay,
 } from '../../shared/format-civil-date.js';
 import { CivilDateField } from '../ui/CivilDateField.js';
-import { CivilDateTimeField } from '../ui/CivilDateTimeField.js';
+import { CivilDateTimeField, type CivilDateTimeFieldHandle } from '../ui/CivilDateTimeField.js';
 import {
   REMINDER_POSTPONE_INTERVAL_MINUTES,
   type ReminderPostponeIntervalMinutes,
@@ -258,6 +258,8 @@ export function IntakesScreen({
   const [historyError, setHistoryError] = useState('');
   const [busy, setBusy] = useState(false);
   const [editingActual, setEditingActual] = useState<{ occurrence: string; value: string } | null>(null);
+  const actualTimeFieldRef = useRef<CivilDateTimeFieldHandle>(null);
+  const [actualTimeValid, setActualTimeValid] = useState(true);
   const [recordVersion, setRecordVersion] = useState(0);
   const [reportPreview, setReportPreview] = useState<MedicationReport | null>(null);
   const [reportBusy, setReportBusy] = useState(false);
@@ -500,6 +502,7 @@ export function IntakesScreen({
                   <button type="button" className="pauta-btn-secondary min-h-12 px-3 text-sm" disabled={busy} onClick={() => {
                     if (item.status === 'taken' && item.actualAt) {
                       setError('');
+                      setActualTimeValid(true);
                       setEditingActual({ occurrence, value: formatInstant(item.actualAt) });
                     } else void change(item, 'taken', true);
                   }}>
@@ -520,7 +523,12 @@ export function IntakesScreen({
                 className="mt-3 space-y-2 border-t border-base-content/10 pt-3"
                 onSubmit={(event) => {
                   event.preventDefault();
-                  const actual = validCivilDateTimeFromDisplay(editingActual.value, now);
+                  const committed = actualTimeFieldRef.current?.commit();
+                  if (!committed) {
+                    setError('local.actual_time_invalid');
+                    return;
+                  }
+                  const actual = validCivilDateTimeFromDisplay(committed, now);
                   if (!actual) {
                     setError('local.actual_time_invalid');
                     return;
@@ -531,14 +539,17 @@ export function IntakesScreen({
                 <label className="pauta-field">
                   <span className="pauta-field-label">Fecha y hora real</span>
                   <CivilDateTimeField
+                    ref={actualTimeFieldRef}
                     required
                     value={editingActual.value}
+                    maxNow={now}
                     disabled={busy}
+                    onValidityChange={setActualTimeValid}
                     onChange={(value) => setEditingActual({ ...editingActual, value })}
                   />
                 </label>
                 <div className="flex gap-2">
-                  <button type="submit" className="pauta-btn-primary min-h-12 flex-1 text-sm" disabled={busy}>
+                  <button type="submit" className="pauta-btn-primary min-h-12 flex-1 text-sm" disabled={busy || !actualTimeValid}>
                     Guardar rectificación
                   </button>
                   <button type="button" className="pauta-btn-ghost min-h-12 text-sm" disabled={busy} onClick={() => setEditingActual(null)}>
