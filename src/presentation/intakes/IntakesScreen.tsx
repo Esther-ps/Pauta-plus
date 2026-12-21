@@ -26,7 +26,7 @@ import {
   formatWeekdayCivilDate,
   validCivilDateTimeFromDisplay,
 } from '../../shared/format-civil-date.js';
-import { CivilDateField } from '../ui/CivilDateField.js';
+import { CivilDateField, type CivilDateFieldHandle } from '../ui/CivilDateField.js';
 import { CivilDateTimeField, type CivilDateTimeFieldHandle } from '../ui/CivilDateTimeField.js';
 import {
   REMINDER_POSTPONE_INTERVAL_MINUTES,
@@ -260,6 +260,11 @@ export function IntakesScreen({
   const [editingActual, setEditingActual] = useState<{ occurrence: string; value: string } | null>(null);
   const actualTimeFieldRef = useRef<CivilDateTimeFieldHandle>(null);
   const [actualTimeValid, setActualTimeValid] = useState(true);
+  const fromDateFieldRef = useRef<CivilDateFieldHandle>(null);
+  const throughDateFieldRef = useRef<CivilDateFieldHandle>(null);
+  const [fromDateValid, setFromDateValid] = useState(true);
+  const [throughDateValid, setThroughDateValid] = useState(true);
+  const historyFilterDatesValid = fromDateValid && throughDateValid;
   const [recordVersion, setRecordVersion] = useState(0);
   const [reportPreview, setReportPreview] = useState<MedicationReport | null>(null);
   const [reportBusy, setReportBusy] = useState(false);
@@ -319,18 +324,29 @@ export function IntakesScreen({
     return () => { active = false; };
   }, [historyQuery, foregroundVersion, recordVersion, onFindHistory]);
 
-  function applyHistoryFilter() {
-    setHistoryQuery({ fromDate, throughDate, ...(productId ? { productId } : {}) });
+  function commitHistoryFilterDates(): IntakeHistoryQuery | null {
+    const committedFrom = fromDateFieldRef.current?.commit();
+    const committedThrough = throughDateFieldRef.current?.commit();
+    if (committedFrom === null || committedThrough === null) return null;
+    return {
+      fromDate: committedFrom,
+      throughDate: committedThrough,
+      ...(productId ? { productId } : {}),
+    };
   }
 
-  function historyExportQuery(): IntakeHistoryQuery {
-    return { fromDate, throughDate, ...(productId ? { productId } : {}) };
+  function applyHistoryFilter() {
+    const query = commitHistoryFilterDates();
+    if (!query) return;
+    setHistoryQuery(query);
   }
 
   async function openReportPreview(): Promise<void> {
     if (!onBuildMedicationReport) return;
+    const query = commitHistoryFilterDates();
+    if (!query) return;
     setReportBusy(true); setError(''); setMessage('');
-    const result = await onBuildMedicationReport(historyExportQuery());
+    const result = await onBuildMedicationReport(query);
     if (!result.ok) setError(result.code);
     else setReportPreview(result.value);
     setReportBusy(false);
@@ -670,11 +686,25 @@ export function IntakesScreen({
       <div className="pauta-panel grid gap-3 sm:grid-cols-2">
         <label className="pauta-field">
           <span className="pauta-field-label">Desde</span>
-          <CivilDateField value={fromDate} onChange={setFromDate} disabled={busy} />
+          <CivilDateField
+            ref={fromDateFieldRef}
+            value={fromDate}
+            onChange={setFromDate}
+            onValidityChange={setFromDateValid}
+            required
+            disabled={busy}
+          />
         </label>
         <label className="pauta-field">
           <span className="pauta-field-label">Hasta</span>
-          <CivilDateField value={throughDate} onChange={setThroughDate} disabled={busy} />
+          <CivilDateField
+            ref={throughDateFieldRef}
+            value={throughDate}
+            onChange={setThroughDate}
+            onValidityChange={setThroughDateValid}
+            required
+            disabled={busy}
+          />
         </label>
         <label className="pauta-field sm:col-span-2">
           <span className="pauta-field-label">Producto (opcional)</span>
@@ -687,14 +717,19 @@ export function IntakesScreen({
             ))}
           </select>
         </label>
-        <button className="pauta-btn-primary sm:col-span-2" type="button" onClick={applyHistoryFilter}>
+        <button
+          className="pauta-btn-primary sm:col-span-2"
+          type="button"
+          disabled={busy || !historyFilterDatesValid}
+          onClick={applyHistoryFilter}
+        >
           Filtrar historial
         </button>
         {onBuildMedicationReport ? (
           <button
             className="pauta-btn-secondary sm:col-span-2"
             type="button"
-            disabled={reportBusy || busy}
+            disabled={reportBusy || busy || !historyFilterDatesValid}
             onClick={() => void openReportPreview()}
           >
             {reportBusy ? 'Generando informe…' : 'Exportar informe PDF'}
