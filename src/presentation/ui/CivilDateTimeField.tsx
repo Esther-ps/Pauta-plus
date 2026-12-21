@@ -12,7 +12,7 @@ import {
   formatCivilDateTimeDraftInput,
   readTimeFromCivilDateTimeDraft,
 } from '../../shared/civil-date-input.js';
-import { formatCivilDate, parseDisplayCivilDate, parseDisplayCivilDateTime } from '../../shared/format-civil-date.js';
+import { parseDisplayCivilDate, parseDisplayCivilDateTime } from '../../shared/format-civil-date.js';
 import {
   CivilDateCalendarPopover,
   initialCalendarMonth,

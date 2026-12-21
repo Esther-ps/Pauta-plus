@@ -153,11 +153,11 @@ export function ScheduleForm({
       onSubmit={(event) => {
         event.preventDefault();
         const committedStart = startDateFieldRef.current?.commit();
-        if (committedStart === null) return;
+        if (committedStart == null) return;
         let committedEnd: string | null = endDate;
         if (showTemporaryEnd || (showCyclicEnd && cyclicEndEnabled)) {
           const end = endDateFieldRef.current?.commit();
-          if (end === null) return;
+          if (end == null) return;
           committedEnd = end;
         }
         const pointerClick = savePointerClick.current;

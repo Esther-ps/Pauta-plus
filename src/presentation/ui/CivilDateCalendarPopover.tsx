@@ -7,6 +7,8 @@ import {
   parseIsoYmd,
   type CivilMonthParts,
 } from '../../shared/civil-calendar.js';
+
+export type { CivilMonthParts };
 import { formatCivilDate } from '../../shared/format-civil-date.js';
 
 const WEEKDAY_SHORT = ['L', 'M', 'X', 'J', 'V', 'S', 'D'] as const;

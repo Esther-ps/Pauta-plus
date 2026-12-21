@@ -85,7 +85,7 @@ export const CivilDateField = forwardRef<CivilDateFieldHandle, CivilDateFieldPro
       onChange(result.isoYmd);
       setDraft(result.display);
       reportValidity(true);
-      return result.isoYmd;
+      return result.isoYmd ?? null;
     }
     setError(result.error);
     if (announceInvalid) setShowError(true);
