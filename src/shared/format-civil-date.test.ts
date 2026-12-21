@@ -4,6 +4,8 @@ import {
   formatInstant,
   formatWeekdayCivilDate,
   parseDisplayCivilDate,
+  parseDisplayCivilDateTime,
+  validCivilDateTimeFromDisplay,
 } from './format-civil-date.js';
 
 describe('formatCivilDate', () => {
@@ -40,6 +42,26 @@ describe('parseDisplayCivilDate', () => {
     expect(parseDisplayCivilDate('')).toBeNull();
     expect(parseDisplayCivilDate('31/02/26')).toBeNull();
     expect(parseDisplayCivilDate('19-12-26')).toBeNull();
+  });
+});
+
+describe('parseDisplayCivilDateTime', () => {
+  it('parses DD/MM/AA, HH:mm in local time', () => {
+    const iso = parseDisplayCivilDateTime('19/12/26, 14:30');
+    expect(iso).not.toBeNull();
+    const date = new Date(iso!);
+    expect(date.getDate()).toBe(19);
+    expect(date.getMonth()).toBe(11);
+    expect(date.getHours()).toBe(14);
+    expect(date.getMinutes()).toBe(30);
+  });
+
+  it('rejects invalid values and future instants', () => {
+    expect(parseDisplayCivilDateTime('')).toBeNull();
+    expect(parseDisplayCivilDateTime('31/02/26, 10:00')).toBeNull();
+    const now = new Date(2026, 11, 19, 12, 0, 0, 0);
+    expect(validCivilDateTimeFromDisplay('19/12/26, 12:01', now)).toBeNull();
+    expect(validCivilDateTimeFromDisplay('19/12/26, 11:30', now)?.getMinutes()).toBe(30);
   });
 });
 

@@ -3,6 +3,7 @@ import type { ProductView } from '../../application/products/product-view.js';
 import type { RegisterScheduleCommand } from '../../application/schedules/register-schedule.js';
 import type { ScheduleView } from '../../application/schedules/schedule-view.js';
 import type { ScheduleKind } from '../../domain/schedules/schedule-kind.js';
+import { CivilDateField, type CivilDateFieldHandle } from '../ui/CivilDateField.js';
 import { PanelCloseButton } from '../ui/PanelCloseButton.js';
 import {
   FREQUENCY_LABELS,
@@ -68,6 +69,10 @@ export function ScheduleForm({
   const [cycleOnDays, setCycleOnDays] = useState(String(schedule?.cyclePattern?.onDays ?? 2));
   const [cycleOffDays, setCycleOffDays] = useState(String(schedule?.cyclePattern?.offDays ?? 1));
   const savePointerClick = useRef<SavePointerClick | null>(null);
+  const startDateFieldRef = useRef<CivilDateFieldHandle>(null);
+  const endDateFieldRef = useRef<CivilDateFieldHandle>(null);
+  const [startDateValid, setStartDateValid] = useState(() => Boolean(schedule?.startDate));
+  const [endDateValid, setEndDateValid] = useState(() => Boolean(schedule?.endDate));
 
   const showTimes = scheduleKind !== 'as_needed';
   const showFrequency = scheduleKind !== 'single_dose' && scheduleKind !== 'as_needed';
@@ -79,6 +84,8 @@ export function ScheduleForm({
   const allowMultipleTimes =
     scheduleKind !== 'single_dose' || legacyMultiTimeSingleDose;
   const singleTimeOnly = scheduleKind === 'single_dose' && !legacyMultiTimeSingleDose;
+  const requiresEndDate = showTemporaryEnd || (showCyclicEnd && cyclicEndEnabled);
+  const formDatesValid = startDateValid && (!requiresEndDate || endDateValid);
 
   function changeScheduleKind(kind: ScheduleKind) {
     setScheduleKind(kind);
@@ -106,16 +113,18 @@ export function ScheduleForm({
     }
   }
 
-  function buildCommand(): RegisterScheduleCommand {
+  function buildCommand(dates?: { startDate: string; endDate?: string | null }): RegisterScheduleCommand {
     const parsedOn = Number.parseInt(cycleOnDays, 10);
     const parsedOff = Number.parseInt(cycleOffDays, 10);
     const resolvedFrequency =
       scheduleKind === 'single_dose' ? 'once' : scheduleKind === 'as_needed' ? 'daily' : frequency;
+    const effectiveStart = dates?.startDate ?? startDate;
+    const effectiveEndInput = dates?.endDate ?? endDate;
     let resolvedEnd: string | null = null;
     if (scheduleKind === 'temporary') {
-      resolvedEnd = endDate;
+      resolvedEnd = effectiveEndInput;
     } else if (scheduleKind === 'cyclic' && cyclicEndEnabled) {
-      resolvedEnd = endDate || null;
+      resolvedEnd = effectiveEndInput || null;
     } else if (scheduleKind === 'continuous' && schedule?.endDate) {
       resolvedEnd = schedule.endDate;
     }
@@ -132,7 +141,7 @@ export function ScheduleForm({
       times: scheduleKind === 'as_needed' ? [] : times,
       frequency: resolvedFrequency,
       weekdays: showWeekdays ? weekdays : [],
-      startDate,
+      startDate: effectiveStart,
       endDate: resolvedEnd,
     };
   }
@@ -143,9 +152,17 @@ export function ScheduleForm({
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
+        const committedStart = startDateFieldRef.current?.commit();
+        if (committedStart === null) return;
+        let committedEnd: string | null = endDate;
+        if (showTemporaryEnd || (showCyclicEnd && cyclicEndEnabled)) {
+          const end = endDateFieldRef.current?.commit();
+          if (end === null) return;
+          committedEnd = end;
+        }
         const pointerClick = savePointerClick.current;
         savePointerClick.current = null;
-        onSave(buildCommand(), pointerClick);
+        onSave(buildCommand({ startDate: committedStart, endDate: committedEnd }), pointerClick);
       }}
     >
       <div className="flex items-center gap-2">
@@ -346,31 +363,27 @@ export function ScheduleForm({
           <span className="pauta-field-label">
             {scheduleKind === 'single_dose' ? 'Fecha de toma' : 'Fecha de inicio'}
           </span>
-          <input
-            className="pauta-input"
-            type="date"
-            required
+          <CivilDateField
+            ref={startDateFieldRef}
             value={startDate}
-            onChange={(event) => setStartDate(event.target.value)}
+            onChange={setStartDate}
+            onValidityChange={setStartDateValid}
+            required
+            disabled={saving}
           />
-          {startDate ? (
-            <span className="pauta-text-support">{formatScheduleDateLong(startDate)}</span>
-          ) : null}
         </label>
 
         {showTemporaryEnd ? (
           <label className="pauta-field">
             <span className="pauta-field-label">Fecha de finalización</span>
-            <input
-              className="pauta-input"
-              type="date"
-              required
+            <CivilDateField
+              ref={endDateFieldRef}
               value={endDate}
-              onChange={(event) => setEndDate(event.target.value)}
+              onChange={setEndDate}
+              onValidityChange={setEndDateValid}
+              required
+              disabled={saving}
             />
-            {endDate ? (
-              <span className="pauta-text-support">{formatScheduleDateLong(endDate)}</span>
-            ) : null}
           </label>
         ) : null}
 
@@ -391,12 +404,13 @@ export function ScheduleForm({
             {cyclicEndEnabled ? (
               <label className="pauta-field">
                 <span className="pauta-field-label">Fecha de finalización</span>
-                <input
-                  className="pauta-input"
-                  type="date"
-                  required
+                <CivilDateField
+                  ref={endDateFieldRef}
                   value={endDate}
-                  onChange={(event) => setEndDate(event.target.value)}
+                  onChange={setEndDate}
+                  onValidityChange={setEndDateValid}
+                  required
+                  disabled={saving}
                 />
               </label>
             ) : null}
@@ -426,6 +440,7 @@ export function ScheduleForm({
             type="submit"
             className="pauta-btn-primary w-full"
             aria-busy={saving}
+            disabled={saving || !formDatesValid}
             onClick={({ detail, clientX, clientY, timeStamp }) => {
               savePointerClick.current = detail > 0 ? { clientX, clientY, timeStamp } : null;
             }}

@@ -44,7 +44,7 @@ Decisión de producto y tokens: [docs/design/DECISIONS.md](design/DECISIONS.md).
 
 Componentes de UI: clases `pauta-*` en `pauta-design-tokens.css`. Listas: `pauta-ticket` (talón solo con cantidad de envase segura). Botón principal: `pauta-btn-primary` (ámbar). Secundario en lienzo: `pauta-btn-secondary` (blanco). Vademécum: primario único = Buscar.
 
-Campos `date`, `time` y `datetime-local` usan `pauta-input` / `pauta-select` sobre tarjeta blanca: `color-scheme: light only` y `accent-color` ámbar en web. En **Android**, los diálogos nativos del WebView siguen el tema `AppTheme.NoActionBar` (`colors.xml`: acento `#E8A317`); tras cambiar icono o tema, recompila e instala la app.
+Las fechas civiles se capturan con `CivilDateField` (`src/presentation/ui/`): texto **DD/MM/AA**, botón **Calendario** y rejilla mensual en popover. Las fechas con hora usan `CivilDateTimeField` (**DD/MM/AA, HH:mm**). Los campos `time` siguen siendo nativos en 24 h. Estilo de entrada: `pauta-input` sobre tarjeta blanca con `accent-color` ámbar. En **Android**, el calendario embebido respeta el tema `AppTheme.NoActionBar` (`colors.xml`: acento `#E8A317`); tras cambiar icono o tema, recompila e instala la app.
 
 ## Contraste (AA)
 

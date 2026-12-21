@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Result } from '../../application/result.js';
 import type { DailyIntakeRow } from '../../application/intakes/find-daily-intakes.js';
 import type { Intake, IntakeOccurrenceKey } from '../../domain/intakes/intake.js';
@@ -20,7 +20,14 @@ import {
   MEDICATION_REPORT_SHARE_WARNING,
 } from './intake-report-content.js';
 import { PAUTA_DAILY_TAGLINE } from '../brand/brand-content.js';
-import { formatCivilDate, formatInstant, formatWeekdayCivilDate } from '../../shared/format-civil-date.js';
+import {
+  formatCivilDate,
+  formatInstant,
+  formatWeekdayCivilDate,
+  validCivilDateTimeFromDisplay,
+} from '../../shared/format-civil-date.js';
+import { CivilDateField, type CivilDateFieldHandle } from '../ui/CivilDateField.js';
+import { CivilDateTimeField, type CivilDateTimeFieldHandle } from '../ui/CivilDateTimeField.js';
 import {
   REMINDER_POSTPONE_INTERVAL_MINUTES,
   type ReminderPostponeIntervalMinutes,
@@ -83,19 +90,6 @@ export function intakePanelErrorMessage(code: string): string {
   if (code === 'reminder.postpone_interval_invalid') return 'Elige uno de los intervalos permitidos para posponer el aviso.';
   if (code === 'notification.unavailable') return 'Posponer el aviso solo está disponible en la app Android.';
   return 'No se pudo completar la operación. Vuelve a intentarlo.';
-}
-
-function localDateTimeValue(value: string): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '';
-  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
-}
-
-function validLocalDateTime(value: string): Date | null {
-  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return null;
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime()) || localDateTimeValue(date.toISOString()) !== value || date.getTime() > Date.now()) return null;
-  return date;
 }
 
 export function PostponedReminderNotice({ postponedUntil }: { postponedUntil: string }) {
@@ -264,6 +258,13 @@ export function IntakesScreen({
   const [historyError, setHistoryError] = useState('');
   const [busy, setBusy] = useState(false);
   const [editingActual, setEditingActual] = useState<{ occurrence: string; value: string } | null>(null);
+  const actualTimeFieldRef = useRef<CivilDateTimeFieldHandle>(null);
+  const [actualTimeValid, setActualTimeValid] = useState(true);
+  const fromDateFieldRef = useRef<CivilDateFieldHandle>(null);
+  const throughDateFieldRef = useRef<CivilDateFieldHandle>(null);
+  const [fromDateValid, setFromDateValid] = useState(true);
+  const [throughDateValid, setThroughDateValid] = useState(true);
+  const historyFilterDatesValid = fromDateValid && throughDateValid;
   const [recordVersion, setRecordVersion] = useState(0);
   const [reportPreview, setReportPreview] = useState<MedicationReport | null>(null);
   const [reportBusy, setReportBusy] = useState(false);
@@ -323,18 +324,29 @@ export function IntakesScreen({
     return () => { active = false; };
   }, [historyQuery, foregroundVersion, recordVersion, onFindHistory]);
 
-  function applyHistoryFilter() {
-    setHistoryQuery({ fromDate, throughDate, ...(productId ? { productId } : {}) });
+  function commitHistoryFilterDates(): IntakeHistoryQuery | null {
+    const committedFrom = fromDateFieldRef.current?.commit();
+    const committedThrough = throughDateFieldRef.current?.commit();
+    if (committedFrom === null || committedThrough === null) return null;
+    return {
+      fromDate: committedFrom,
+      throughDate: committedThrough,
+      ...(productId ? { productId } : {}),
+    };
   }
 
-  function historyExportQuery(): IntakeHistoryQuery {
-    return { fromDate, throughDate, ...(productId ? { productId } : {}) };
+  function applyHistoryFilter() {
+    const query = commitHistoryFilterDates();
+    if (!query) return;
+    setHistoryQuery(query);
   }
 
   async function openReportPreview(): Promise<void> {
     if (!onBuildMedicationReport) return;
+    const query = commitHistoryFilterDates();
+    if (!query) return;
     setReportBusy(true); setError(''); setMessage('');
-    const result = await onBuildMedicationReport(historyExportQuery());
+    const result = await onBuildMedicationReport(query);
     if (!result.ok) setError(result.code);
     else setReportPreview(result.value);
     setReportBusy(false);
@@ -506,7 +518,8 @@ export function IntakesScreen({
                   <button type="button" className="pauta-btn-secondary min-h-12 px-3 text-sm" disabled={busy} onClick={() => {
                     if (item.status === 'taken' && item.actualAt) {
                       setError('');
-                      setEditingActual({ occurrence, value: localDateTimeValue(item.actualAt) });
+                      setActualTimeValid(true);
+                      setEditingActual({ occurrence, value: formatInstant(item.actualAt) });
                     } else void change(item, 'taken', true);
                   }}>
                     Realizada
@@ -526,7 +539,12 @@ export function IntakesScreen({
                 className="mt-3 space-y-2 border-t border-base-content/10 pt-3"
                 onSubmit={(event) => {
                   event.preventDefault();
-                  const actual = validLocalDateTime(editingActual.value);
+                  const committed = actualTimeFieldRef.current?.commit();
+                  if (!committed) {
+                    setError('local.actual_time_invalid');
+                    return;
+                  }
+                  const actual = validCivilDateTimeFromDisplay(committed, now);
                   if (!actual) {
                     setError('local.actual_time_invalid');
                     return;
@@ -536,17 +554,18 @@ export function IntakesScreen({
               >
                 <label className="pauta-field">
                   <span className="pauta-field-label">Fecha y hora real</span>
-                  <input
-                    type="datetime-local"
-                    className="pauta-input"
+                  <CivilDateTimeField
+                    ref={actualTimeFieldRef}
                     required
                     value={editingActual.value}
-                    max={localDateTimeValue(now.toISOString())}
-                    onChange={(event) => setEditingActual({ ...editingActual, value: event.target.value })}
+                    maxNow={now}
+                    disabled={busy}
+                    onValidityChange={setActualTimeValid}
+                    onChange={(value) => setEditingActual({ ...editingActual, value })}
                   />
                 </label>
                 <div className="flex gap-2">
-                  <button type="submit" className="pauta-btn-primary min-h-12 flex-1 text-sm" disabled={busy}>
+                  <button type="submit" className="pauta-btn-primary min-h-12 flex-1 text-sm" disabled={busy || !actualTimeValid}>
                     Guardar rectificación
                   </button>
                   <button type="button" className="pauta-btn-ghost min-h-12 text-sm" disabled={busy} onClick={() => setEditingActual(null)}>
@@ -586,13 +605,12 @@ export function IntakesScreen({
         <h2 id="daily-title">Tomas del día</h2>
         <label className="flex min-w-0 flex-col gap-1">
           <span className="pauta-text-canvas text-sm">Fecha</span>
-          <input
+          <CivilDateField
             aria-label="Fecha del panel"
-            type="date"
-            className="pauta-input min-h-12 w-full min-w-[10.5rem]"
+            inputClassName="pauta-input min-h-12 w-full min-w-[10.5rem]"
             value={day}
-            onChange={(event) => {
-              const date = event.target.value;
+            disabled={busy}
+            onChange={(date) => {
               setSelection({ date: date === today ? null : date, reminder });
               setEditingActual(null);
             }}
@@ -668,11 +686,25 @@ export function IntakesScreen({
       <div className="pauta-panel grid gap-3 sm:grid-cols-2">
         <label className="pauta-field">
           <span className="pauta-field-label">Desde</span>
-          <input type="date" className="pauta-input" value={fromDate} onChange={(e) => setFromDate(e.target.value)} />
+          <CivilDateField
+            ref={fromDateFieldRef}
+            value={fromDate}
+            onChange={setFromDate}
+            onValidityChange={setFromDateValid}
+            required
+            disabled={busy}
+          />
         </label>
         <label className="pauta-field">
           <span className="pauta-field-label">Hasta</span>
-          <input type="date" className="pauta-input" value={throughDate} onChange={(e) => setThroughDate(e.target.value)} />
+          <CivilDateField
+            ref={throughDateFieldRef}
+            value={throughDate}
+            onChange={setThroughDate}
+            onValidityChange={setThroughDateValid}
+            required
+            disabled={busy}
+          />
         </label>
         <label className="pauta-field sm:col-span-2">
           <span className="pauta-field-label">Producto (opcional)</span>
@@ -685,14 +717,19 @@ export function IntakesScreen({
             ))}
           </select>
         </label>
-        <button className="pauta-btn-primary sm:col-span-2" type="button" onClick={applyHistoryFilter}>
+        <button
+          className="pauta-btn-primary sm:col-span-2"
+          type="button"
+          disabled={busy || !historyFilterDatesValid}
+          onClick={applyHistoryFilter}
+        >
           Filtrar historial
         </button>
         {onBuildMedicationReport ? (
           <button
             className="pauta-btn-secondary sm:col-span-2"
             type="button"
-            disabled={reportBusy || busy}
+            disabled={reportBusy || busy || !historyFilterDatesValid}
             onClick={() => void openReportPreview()}
           >
             {reportBusy ? 'Generando informe…' : 'Exportar informe PDF'}

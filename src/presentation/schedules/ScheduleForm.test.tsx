@@ -66,7 +66,8 @@ describe('ScheduleForm', () => {
     expect(form).toMatch(/<input[^>]*inputMode="decimal"[^>]*value=""/i);
     expect(form).toMatch(/Unidad de la dosis<\/span><input[^>]*value=""/);
     expect(form).toMatch(/<input[^>]*type="time"[^>]*value=""/);
-    expect(form).toMatch(/<input[^>]*type="date"[^>]*value=""/);
+    expect(form).toContain('data-testid="civil-date-field"');
+    expect(form).not.toContain('type="date"');
     expect(form).toMatch(/pautas crónicas no llevan fecha de fin/);
   });
 
@@ -82,8 +83,8 @@ describe('ScheduleForm', () => {
     expect(form).toContain('value="19:30"');
     expect(form.match(/<input[^>]*type="checkbox"/g)).toHaveLength(7);
     expect(form.match(/<input[^>]*type="checkbox"[^>]*checked/g)).toHaveLength(2);
-    expect(form).toContain('value="2026-03-29"');
-    expect(form).toContain('value="2026-10-25"');
+    expect(form).toContain('value="29/03/26"');
+    expect(form).toContain('value="25/10/26"');
   });
 
   it('muestra campos acotados para dosis única y para a demanda', () => {
@@ -95,8 +96,8 @@ describe('ScheduleForm', () => {
       endDate: null,
       times: ['08:15'],
     });
-    expect(once.match(/<input[^>]*type="date"/g)).toHaveLength(1);
-    expect(once).toMatch(/Fecha de toma<\/span><input/);
+    expect(once.match(/data-testid="civil-date-field"/g)).toHaveLength(1);
+    expect(once).toMatch(/Fecha de toma<\/span><div class="relative" data-testid="civil-date-field"/);
     expect(once).not.toContain('Fecha de finalización');
     expect(once.match(/<input[^>]*type="time"/g)).toHaveLength(1);
 
@@ -139,5 +140,16 @@ describe('ScheduleForm', () => {
     expect(form.match(/Quitar hora/g)?.length).toBe(2);
     expect(form).toContain('Quitar hora 1');
     expect(form).toContain('Quitar hora 2');
+  });
+
+  it('deshabilita Guardar si falta la fecha de inicio en una pauta nueva', () => {
+    const form = renderForm(null);
+    expect(form).toMatch(/<button[^>]*type="submit"[^>]*disabled[^>]*>[\s\S]*Guardar/);
+  });
+
+  it('mantiene Guardar habilitado en edición con fechas válidas', () => {
+    const form = renderForm(weekly);
+    expect(form).toContain('>Guardar<');
+    expect(form).not.toMatch(/<button[^>]*type="submit"[^>]*disabled[^>]*>[\s\S]*Guardar/);
   });
 });
