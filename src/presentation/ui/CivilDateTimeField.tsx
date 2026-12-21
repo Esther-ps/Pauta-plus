@@ -58,6 +58,7 @@ export const CivilDateTimeField = forwardRef<CivilDateTimeFieldHandle, CivilDate
     const calendarId = `${inputId}-calendar`;
     const rootRef = useRef<HTMLDivElement>(null);
     const draftRef = useRef('');
+    const lastCommittedValueRef = useRef(value);
     const [draft, setDraft] = useState(value);
     const [error, setError] = useState<string | null>(null);
     const [showError, setShowError] = useState(false);
@@ -80,6 +81,7 @@ export const CivilDateTimeField = forwardRef<CivilDateTimeFieldHandle, CivilDate
       if (result.valid) {
         setError(null);
         setShowError(false);
+        lastCommittedValueRef.current = result.display;
         onChange(result.display);
         setDraft(result.display);
         reportValidity(true);
@@ -105,16 +107,15 @@ export const CivilDateTimeField = forwardRef<CivilDateTimeFieldHandle, CivilDate
     );
 
     useEffect(() => {
-      if (!focused) {
-        setDraft(value);
-        const result = assessCivilDateTimeDraft(value, assessOptions);
-        reportValidity(result.valid);
-        if (result.valid) {
-          setError(null);
-          setShowError(false);
-        }
-      }
-    }, [value, focused, required, maxNow?.getTime()]);
+      if (focused || showError) return;
+      if (value === lastCommittedValueRef.current) return;
+      lastCommittedValueRef.current = value;
+      setDraft(value);
+      const result = assessCivilDateTimeDraft(value, assessOptions);
+      reportValidity(result.valid);
+      setError(null);
+      setShowError(false);
+    }, [value, focused, showError, required, maxNow?.getTime()]);
 
     useEffect(() => {
       const result = assessCivilDateTimeDraft(draft, assessOptions);
@@ -201,7 +202,9 @@ export const CivilDateTimeField = forwardRef<CivilDateTimeFieldHandle, CivilDate
             value={displayed}
             onFocus={() => {
               setFocused(true);
-              setDraft(value || draft);
+              if (!showError) {
+                setDraft(value);
+              }
             }}
             onBlur={() => {
               setFocused(false);

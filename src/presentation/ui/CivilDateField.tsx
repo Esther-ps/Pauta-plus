@@ -60,6 +60,7 @@ export const CivilDateField = forwardRef<CivilDateFieldHandle, CivilDateFieldPro
   const calendarId = `${inputId}-calendar`;
   const rootRef = useRef<HTMLDivElement>(null);
   const draftRef = useRef('');
+  const lastCommittedValueRef = useRef(value);
   const [draft, setDraft] = useState(() => (value ? formatCivilDate(value) : ''));
   const [error, setError] = useState<string | null>(null);
   const [showError, setShowError] = useState(false);
@@ -80,6 +81,7 @@ export const CivilDateField = forwardRef<CivilDateFieldHandle, CivilDateFieldPro
     if (result.valid) {
       setError(null);
       setShowError(false);
+      lastCommittedValueRef.current = result.isoYmd;
       onChange(result.isoYmd);
       setDraft(result.display);
       reportValidity(true);
@@ -101,16 +103,15 @@ export const CivilDateField = forwardRef<CivilDateFieldHandle, CivilDateFieldPro
   }), [required, min, max, value]);
 
   useEffect(() => {
-    if (!focused) {
-      setDraft(value ? formatCivilDate(value) : '');
-      const result = assessCivilDateDraft(value ? formatCivilDate(value) : '', assessOptions);
-      reportValidity(result.valid);
-      if (result.valid) {
-        setError(null);
-        setShowError(false);
-      }
-    }
-  }, [value, focused, required, min, max]);
+    if (focused || showError) return;
+    if (value === lastCommittedValueRef.current) return;
+    lastCommittedValueRef.current = value;
+    setDraft(value ? formatCivilDate(value) : '');
+    const result = assessCivilDateDraft(value ? formatCivilDate(value) : '', assessOptions);
+    reportValidity(result.valid);
+    setError(null);
+    setShowError(false);
+  }, [value, focused, showError, required, min, max]);
 
   useEffect(() => {
     const result = assessCivilDateDraft(draft, assessOptions);
@@ -151,6 +152,7 @@ export const CivilDateField = forwardRef<CivilDateFieldHandle, CivilDateFieldPro
       reportValidity(false);
       return;
     }
+    lastCommittedValueRef.current = result.isoYmd;
     onChange(result.isoYmd);
     setDraft(result.display);
     setError(null);
@@ -183,7 +185,9 @@ export const CivilDateField = forwardRef<CivilDateFieldHandle, CivilDateFieldPro
           value={displayed}
           onFocus={() => {
             setFocused(true);
-            setDraft(value ? formatCivilDate(value) : draft);
+            if (!showError) {
+              setDraft(value ? formatCivilDate(value) : '');
+            }
           }}
           onBlur={() => {
             setFocused(false);
