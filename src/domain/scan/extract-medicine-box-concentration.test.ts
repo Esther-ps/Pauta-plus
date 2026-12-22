@@ -18,6 +18,8 @@ describe('resolveMedicineBoxConcentration', () => {
   it('accepts simple and compound strengths', () => {
     expect(resolveMedicineBoxConcentration(lines('500 mg'))).toBe('500 mg');
     expect(resolveMedicineBoxConcentration(lines('100 mg/5 ml'))).toBe('100 mg/5 ml');
+    expect(resolveMedicineBoxConcentration(lines('5 mg/ml'))).toBe('5 mg/ml');
+    expect(resolveMedicineBoxConcentration(lines('5 mg/g'))).toBe('5 mg/g');
   });
 
   it('keeps dose separate from pack line on the same label', () => {

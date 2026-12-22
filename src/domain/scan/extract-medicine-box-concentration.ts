@@ -3,8 +3,12 @@
  */
 
 const UNIT_SUFFIX = '(?![\\p{L}])';
+const CONCENTRATION_NUMBER = '\\d+(?:[.,]\\d+)?';
+const NUMERATOR_UNIT = '(?:mg|mcg|µg|ui|iu|g|%)';
+const DENOMINATOR_UNIT = '(?:ml|l|g|dosis)';
+/** p. ej. 5 mg/ml, 5 mg/g, 100 mg/5 ml (denominador con o sin cifra). */
 const COMPOUND_CONCENTRATION_PATTERN = new RegExp(
-  `\\d+(?:[.,]\\d+)?\\s*(?:mg|mcg|µg|ui|iu|g|%)${UNIT_SUFFIX}\\s*/\\s*\\d+(?:[.,]\\d+)?\\s*(?:ml|l|dosis)${UNIT_SUFFIX}`,
+  `${CONCENTRATION_NUMBER}\\s*${NUMERATOR_UNIT}${UNIT_SUFFIX}\\s*/\\s*(?:${CONCENTRATION_NUMBER}\\s*)?${DENOMINATOR_UNIT}${UNIT_SUFFIX}`,
   'giu',
 );
 const SIMPLE_CONCENTRATION_PATTERN = new RegExp(

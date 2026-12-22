@@ -340,6 +340,7 @@ export function MedicineBoxScanSession({
     if (busy) {
       return;
     }
+    invalidatePendingCimaSearches();
     await discardActiveHandle();
     onClose();
   }
@@ -386,6 +387,7 @@ export function MedicineBoxScanSession({
   async function retakeOrCancel(toPhase: MedicineBoxScanPhase): Promise<void> {
     setBusy(true);
     busyRef.current = true;
+    invalidatePendingCimaSearches();
     statsRef.current.captureSource = null;
     try {
       await discardActiveHandle();
@@ -452,6 +454,11 @@ export function MedicineBoxScanSession({
       ...reviewFields,
       lines: label?.lines ?? [],
     });
+  }
+
+  function invalidatePendingCimaSearches(): void {
+    cimaSearchGenerationRef.current += 1;
+    setCimaLoading(false);
   }
 
   function submitManualRegister(): void {
@@ -539,6 +546,7 @@ export function MedicineBoxScanSession({
       onSearchCima={() => void searchCima(1, true)}
       onManualRegister={submitManualRegister}
       onBackToReview={() => {
+        invalidatePendingCimaSearches();
         setErrorCode(null);
         setPhase('review');
       }}
