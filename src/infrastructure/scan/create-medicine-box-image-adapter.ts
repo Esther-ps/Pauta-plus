@@ -15,6 +15,7 @@ import {
   unavailableMedicineBoxImageQualityMeasure,
   type MedicineBoxImageQualityMeasureResult,
 } from '../../domain/scan/medicine-box-image-quality.js';
+import { parseMedicineBoxBarcodes } from '../../domain/scan/parse-medicine-box-barcodes.js';
 import {
   MEDICINE_BOX_CAPTURE_MAX_HEIGHT,
   MEDICINE_BOX_CAPTURE_MAX_WIDTH,
@@ -38,7 +39,14 @@ import {
   isMedicineBoxCameraCaptureError,
   type MedicineBoxCameraCapture,
 } from '../../platform/scan/capacitor-medicine-box-camera.js';
-import { MedicineBoxRecognizer } from '../../platform/scan/medicine-box-recognizer-plugin.js';
+import type { MedicineBoxBarcodeNativeScanDiag } from '../../domain/scan/medicine-box-barcode-scan-diag.js';
+import type { MedicineBoxBarcodeReading } from '../../domain/scan/medicine-box-barcode-reading.js';
+import {
+  MedicineBoxRecognizer,
+  type MedicineBoxRecognizeNativeBarcode,
+  type MedicineBoxRecognizeNativeBarcodeDiag,
+  type MedicineBoxRecognizeNativeResult,
+} from '../../platform/scan/medicine-box-recognizer-plugin.js';
 
 type StoredCapture = Readonly<{
   filePath: string;
@@ -103,6 +111,38 @@ function blankText(rawText: string): boolean {
   return rawText.trim().length === 0;
 }
 
+function mapNativeBarcodeDiag(
+  diag?: MedicineBoxRecognizeNativeBarcodeDiag,
+): MedicineBoxBarcodeNativeScanDiag | null {
+  if (!diag) {
+    return null;
+  }
+  return {
+    fullFrameDataMatrix: Boolean(diag.fullFrameDataMatrix),
+    regionCropAttempted: Boolean(diag.regionCropAttempted),
+    regionCropDataMatrix: Boolean(diag.regionCropDataMatrix),
+    ean13Count: diag.ean13Count ?? 0,
+    dataMatrixCount: diag.dataMatrixCount ?? 0,
+  };
+}
+
+function mapNativeBarcodeReadings(
+  barcodes?: readonly MedicineBoxRecognizeNativeBarcode[],
+): MedicineBoxBarcodeReading[] {
+  if (!barcodes?.length) {
+    return [];
+  }
+  return barcodes
+    .filter(
+      (reading): reading is MedicineBoxBarcodeReading =>
+        reading.format === 'ean_13' || reading.format === 'data_matrix',
+    )
+    .map((reading) => ({
+      format: reading.format,
+      rawValue: reading.rawValue,
+    }));
+}
+
 function mapNativeRecognitionError(error: unknown): MedicineBoxRecognizeResult {
   const message = error instanceof Error ? error.message : String(error);
   const lowered = message.toLowerCase();
@@ -129,8 +169,8 @@ async function abortNativeRecognitionAfterJsTimeout(): Promise<void> {
 }
 
 async function recognizeWithTimeout(
-  nativeRecognition: Promise<{ rawText: string }>,
-): Promise<{ rawText: string }> {
+  nativeRecognition: Promise<MedicineBoxRecognizeNativeResult>,
+): Promise<MedicineBoxRecognizeNativeResult> {
   let timeoutId: ReturnType<typeof setTimeout> | undefined;
   let timedOut = false;
   try {
@@ -156,7 +196,9 @@ async function recognizeWithTimeout(
   }
 }
 
-async function drainNativeRecognition(nativeRecognition: Promise<{ rawText: string }>): Promise<void> {
+async function drainNativeRecognition(
+  nativeRecognition: Promise<MedicineBoxRecognizeNativeResult>,
+): Promise<void> {
   try {
     await nativeRecognition;
   } catch {
@@ -243,7 +285,7 @@ export function createMedicineBoxImageAdapter(
 
       recognitionInFlight = true;
       const attemptId = newMedicineBoxRecognitionAttemptId();
-      let nativeRecognition: Promise<{ rawText: string }> | undefined;
+      let nativeRecognition: Promise<MedicineBoxRecognizeNativeResult> | undefined;
       let recognizeResult: MedicineBoxRecognizeResult = { outcome: 'failed', error: scanUnavailable() };
 
       try {
@@ -262,10 +304,20 @@ export function createMedicineBoxImageAdapter(
             ocrDurationMs,
           });
           const rawText = normalizeMedicineBoxOcrText(result.rawText);
-          if (blankText(rawText)) {
+          const barcodeReadings = mapNativeBarcodeReadings(result.barcodes);
+          const barcodeParse = parseMedicineBoxBarcodes(barcodeReadings);
+          const barcodeSustainsEmptyOcr =
+            barcodeParse.nationalCodeCandidates.length > 0 || barcodeParse.ambiguousNationalCodes;
+          if (blankText(rawText) && !barcodeSustainsEmptyOcr) {
             recognizeResult = { outcome: 'failed', error: scanTextMissing(), metrics };
           } else {
-            recognizeResult = { outcome: 'recognized', rawText, metrics };
+            recognizeResult = {
+              outcome: 'recognized',
+              rawText,
+              barcodeReadings,
+              barcodeNativeDiag: mapNativeBarcodeDiag(result.barcodeDiag),
+              metrics,
+            };
           }
         } catch (error) {
           const ocrDurationMs = elapsedMs(ocrStartedAt, now());

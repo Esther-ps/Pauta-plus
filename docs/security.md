@@ -8,7 +8,8 @@ Fecha: 2026-12-14.
 | Activo | Dónde está | Por qué importa |
 | --- | --- | --- |
 | Base SQLite de medicación y tomas | Dispositivo (Capacitor / Android) | Datos de salud y rutinas personales |
-| Imagen temporal del envase | Memoria del dispositivo durante OCR | Puede contener nombres comerciales y dosificación |
+| Imagen temporal del envase | Memoria del dispositivo durante escaneo | Puede contener nombres comerciales y dosificación |
+| Lecturas de código de barras | Memoria durante el intento de escaneo | Puede incluir GTIN y, en el dispositivo, AIs GS1 descartados antes de persistir (lote, caducidad, serie) |
 | Credenciales de desarrollo (`FORGE_TOKEN`, etc.) | `.env` local (gitignore) | Acceso al forge y servicios de agentes |
 | Código y artefactos de build | Repositorio y CI | Integridad del producto |
 | Consultas CIMA-AEMPS | Red HTTPS | Términos de búsqueda e IP visibles para el operador del servicio |
@@ -42,13 +43,14 @@ Fuente: docs/CONSTITUTION.md; docs/THIRD_PARTY.md
 | T-OCR-01 | Reconocimiento incorrecto del medicamento (nombre comercial o principio activo) | Catálogo / pautas | Heurísticas en `buildMedicineBoxLabel` dejan campos en `null` si hay más de un candidato; pantalla «Revisa los datos leídos» con campos editables (`MedicineBoxScanSession`, `scan-content.ts`); búsqueda CIMA exige elegir fila (`SCAN_CIMA_RESULTS_HINT`). **Hueco:** no hay bloqueo automático si la persona guarda sin corregir. |
 | T-OCR-02 | Error en la dosis o concentración | Pautas | `resolveMedicineBoxConcentration` delimita unidades (`g` ≠ `gotas`/`grageas`), admite `mg/ml` y excluye cantidad del envase; un solo candidato; editable en revisión. **Hueco:** sin validación clínica de rangos. |
 | T-OCR-03 | Imagen de baja calidad (borrosa, reflejos) | OCR | Aviso en UI (`SCAN_INTRO_LIMITATIONS`); `scanTextMissing` si no hay líneas; repetir foto. Métricas técnicas locales (nitidez, luminosidad, contraste, sobreexposición) opcionales en PostHog con consentimiento `scan-telemetry-v2` para correlacionar con fallos; estado `unavailable` si la medición falla; **sin bloqueo** automático por umbral hasta validación. |
-| T-OCR-04 | Identificación errónea del producto (código nacional o presentación) | Alta en catálogo | CN y presentación en `buildMedicineBoxLabel`. CIMA: procedencia `ocr`/`user`/`cima` en `medicine-box-review-state`; revierte CIMA al cambiar CN; descarta respuestas asíncronas obsoletas; un único `cn` rellena huecos. Elección de fila y registro manual humanos. **Hueco:** campos incorrectos no bloquean guardado; ML Kit en **hardware** no contrastado; emulador Pautaplus (galería, medicamentos, #70) sí contrastado en muestra; suplementos [#80](https://github.com/Esther-ps/Pauta-plus/issues/80). |
+| T-OCR-04 | Identificación errónea del producto (código nacional o presentación) | Alta en catálogo | CN y presentación en `buildMedicineBoxLabel`; CN adicional vía `parse-medicine-box-barcodes` y `merge-medicine-box-label-from-sources` (EAN-13 / Data Matrix GS1, checksum y regla NTIN `847000` / AI `712`). Conflicto OCR vs barcode: aviso y bloqueo de CIMA hasta confirmación explícita de CN (`MedicineBoxScanFlow`). CIMA: procedencia `ocr`/`user`/`cima`/`barcode` en revisión; revierte CIMA al cambiar CN. **Contrastado en físico (2026-12-22):** EAN-13 NTIN, OCR NTIN impreso, CIMA por CN/nombre (matriz BC-MAN-*). **Pendiente:** decodificación directa Data Matrix [#84](https://github.com/Esther-ps/Pauta-plus/issues/84); GTIN sin CN [#83](https://github.com/Esther-ps/Pauta-plus/issues/83); suplementos [#80](https://github.com/Esther-ps/Pauta-plus/issues/80). |
+| T-BARCODE-01 | Tratamiento indebido de payload GS1 (lote, serie) o CN erróneo desde barcode | Alta en catálogo / privacidad | Dominio ignora AIs `10`/`17`/`21` para salida; no persiste cadena cruda; telemetría sin valores de código. **Hueco:** mapeo GTIN→CN solo con reglas cerradas; GTIN válido sin regla deja CN vacío. |
 | T-07 | Inclusión de datos de salud o de texto OCR en la telemetría del escaneo | Observaciones hacia PostHog | Consentimiento `scan-telemetry-v2` desactivado por defecto e independiente de `privacy-v2`; validación de dominio y `before_send` con lista cerrada de propiedades; sin texto OCR, nombres ni pautas. Langfuse no recibe el OCR. **Hueco:** las copias ya recibidas en PostHog sobreviven al borrado local; el acuerdo de encargado queda pendiente antes de usuarios reales. |
 | T-08 | Fuga de imagen identificable del envase en evaluación visual | JPEG hacia PostHog | Consentimiento `scan-evaluation-image-v1` separado; exige además `scan-telemetry-v2` y flag de build; **canal público** (`VITE_APP_RELEASE_CHANNEL` por defecto `production`) bloquea el envío en cualquier `vite build` de release; compilación interna explícita (`build:scan-evaluation`, `applicationIdSuffix` `.scaneval`); re-encodado y topes en dominio (`EVALUATION_IMAGE_*`); UI advierte fotos de prueba sin datos personales; retirada vacía cola en memoria. **Hueco:** en builds internos la persona puede activar el envío con una foto real; eventos ya recibidos no se borran al retirar consentimiento; supresión en PostHog depende del operador del proyecto. |
 
-Fuente: docs/CONSTITUTION.md (7.5); docs/THIRD_PARTY.md; `src/domain/scan/build-medicine-box-label.ts`; `src/presentation/scan/scan-content.ts`; `src/presentation/scan/MedicineBoxScanSession.tsx`
+Fuente: docs/CONSTITUTION.md (7.5); docs/THIRD_PARTY.md; `src/domain/scan/build-medicine-box-label.ts`; `src/domain/scan/parse-medicine-box-barcodes.ts`; `src/domain/scan/merge-medicine-box-label-from-sources.ts`; `src/presentation/scan/scan-content.ts`; `src/presentation/scan/MedicineBoxScanSession.tsx`
 
-## Guardrails OCR (ML Kit on-device)
+## Guardrails de escaneo (ML Kit on-device)
 
 Constantes en `src/domain/scan/medicine-box-ocr-guardrails.ts`; aplicación en dominio (`normalizeMedicineBoxOcrText`, `buildMedicineBoxLabel`), adaptador web (`create-medicine-box-image-adapter.ts`), cámara Capacitor y plugin Android `MedicineBoxRecognizerPlugin`.
 
@@ -61,11 +63,12 @@ Constantes en `src/domain/scan/medicine-box-ocr-guardrails.ts`; aplicación en d
 | Captura | Calidad 85, lado largo máx. 1920 px, `correctOrientation: true` vía `@capacitor/camera` | Reducir tamaño y corregir orientación antes de ML Kit |
 | Fichero imagen (Android) | Máx. 12 MiB y 4096 px por lado (`scan.image_too_large`) | Rechazar entradas desproporcionadas antes de ML Kit |
 | Supervisión humana | Pantalla de revisión editable; heurísticas conservadoras en `buildMedicineBoxLabel` | Mitigar errores de OCR (T-OCR-01–04) |
-| Código nacional / CIMA en revisión | CN etiquetado; concentración delimitada en módulo aparte; CIMA `cn` único vía `medicine-box-review-state` sin mezclar medicamentos | T-OCR-02, T-OCR-04 |
+| Código nacional / CIMA en revisión | CN etiquetado; concentración delimitada en módulo aparte; CIMA `cn` único vía `medicine-box-review-state` sin mezclar medicamentos; conflicto OCR/barcode bloquea CIMA hasta edición del CN | T-OCR-02, T-OCR-04, T-BARCODE-01 |
+| Códigos de barras | Formatos acotados (EAN-13, Data Matrix); fallo de barcode no aborta OCR; mutex de reconocimiento compartido con OCR | T-BARCODE-01 |
 
 Los textos con apariencia de «instrucciones» (p. ej. prompt injection) se tratan como texto plano del envase; no hay modelo generativo que las interprete (T-01).
 
-Pruebas automatizadas: `extract-medicine-box-concentration.test.ts`, `build-medicine-box-label.test.ts`, `medicine-box-review-state.test.ts`, `build-cima-search-from-label.test.ts`, `enrich-label-from-cima-page.test.ts`, `medicine-box-ocr-guardrails.test.ts`, calidad de imagen, adaptador y telemetría de escaneo.
+Pruebas automatizadas: `extract-medicine-box-concentration.test.ts`, `build-medicine-box-label.test.ts`, `parse-medicine-box-barcodes.test.ts`, `merge-medicine-box-label-from-sources.test.ts`, `validate-ean-13-check-digit.test.ts`, `medicine-box-review-state.test.ts`, `build-cima-search-from-label.test.ts`, `enrich-label-from-cima-page.test.ts`, `medicine-box-ocr-guardrails.test.ts`, calidad de imagen, adaptador y telemetría de escaneo. Matriz manual: [validation/barcode-scan-matrix.md](validation/barcode-scan-matrix.md).
 
 > **Hueco:** cifrado SQLCipher o bloqueo biométrico de app si un despliegue con usuarios reales lo exige.
 

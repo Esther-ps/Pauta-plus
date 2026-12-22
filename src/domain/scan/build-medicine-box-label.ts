@@ -6,6 +6,7 @@ import {
   lineLooksLikePackQuantity,
   resolveMedicineBoxConcentration,
 } from './extract-medicine-box-concentration.js';
+import { nationalCodeFromOcrPharmaProductIdentifiers } from './extract-national-code-from-ocr-pharma-identifier.js';
 import {
   isLogisticsLine,
   lineContainsPharmaceuticalForm,
@@ -209,6 +210,11 @@ function resolveNationalCode(lines: readonly string[]): string | null {
   }
   if (uniqueLabeled.length === 1) {
     return uniqueLabeled[0] ?? null;
+  }
+
+  const pharmaIdentifierCode = nationalCodeFromOcrPharmaProductIdentifiers(lines);
+  if (pharmaIdentifierCode !== null) {
+    return pharmaIdentifierCode;
   }
 
   const colonCheckCode = nationalCodeFromColonCheckLines(lines);

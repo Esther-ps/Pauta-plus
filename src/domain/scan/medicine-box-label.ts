@@ -6,3 +6,14 @@ export type MedicineBoxLabel = Readonly<{
   presentation: string | null;
   nationalCode: string | null;
 }>;
+
+export function emptyMedicineBoxLabel(): MedicineBoxLabel {
+  return {
+    lines: [],
+    commercialName: null,
+    activeIngredient: null,
+    concentration: null,
+    presentation: null,
+    nationalCode: null,
+  };
+}

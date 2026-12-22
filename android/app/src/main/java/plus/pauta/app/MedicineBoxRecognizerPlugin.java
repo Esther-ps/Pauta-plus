@@ -2,6 +2,7 @@ package plus.pauta.app;
 
 import android.graphics.BitmapFactory;
 import android.net.Uri;
+import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -9,6 +10,10 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.google.mlkit.vision.common.InputImage;
 import com.google.mlkit.vision.text.Text;
+import com.google.mlkit.vision.barcode.BarcodeScanner;
+import com.google.mlkit.vision.barcode.BarcodeScannerOptions;
+import com.google.mlkit.vision.barcode.BarcodeScanning;
+import com.google.mlkit.vision.barcode.common.Barcode;
 import com.google.mlkit.vision.text.TextRecognition;
 import com.google.mlkit.vision.text.TextRecognizer;
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions;
@@ -16,6 +21,8 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.util.Collections;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 @CapacitorPlugin(name = "MedicineBoxRecognizer")
@@ -26,14 +33,23 @@ public class MedicineBoxRecognizerPlugin extends Plugin {
     private final AtomicBoolean recognitionInFlight = new AtomicBoolean(false);
     private final AtomicBoolean recognitionCancelled = new AtomicBoolean(false);
     private TextRecognizer textRecognizer;
+    private BarcodeScanner barcodeScanner;
 
     @Override
     public void load() {
         textRecognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS);
+        BarcodeScannerOptions barcodeOptions = new BarcodeScannerOptions.Builder()
+            .setBarcodeFormats(Barcode.FORMAT_EAN_13, Barcode.FORMAT_DATA_MATRIX)
+            .build();
+        barcodeScanner = BarcodeScanning.getClient(barcodeOptions);
     }
 
     @Override
     protected void handleOnDestroy() {
+        if (barcodeScanner != null) {
+            barcodeScanner.close();
+            barcodeScanner = null;
+        }
         if (textRecognizer != null) {
             textRecognizer.close();
             textRecognizer = null;
@@ -49,7 +65,7 @@ public class MedicineBoxRecognizerPlugin extends Plugin {
             return;
         }
 
-        if (textRecognizer == null) {
+        if (textRecognizer == null || barcodeScanner == null) {
             call.reject("Recognition failed");
             return;
         }
@@ -89,36 +105,148 @@ public class MedicineBoxRecognizerPlugin extends Plugin {
         final File originalFile = sourceFile;
         try {
             InputImage image = InputImage.fromFilePath(getContext(), android.net.Uri.fromFile(workFile));
-            textRecognizer
-                .process(image)
-                .addOnSuccessListener(text -> {
-                    try {
+            MedicineBoxBarcodeRegionScanner regionScanner = new MedicineBoxBarcodeRegionScanner(barcodeScanner);
+            regionScanner
+                .scanWithRegionFallback(getContext(), workFile, recognitionCancelled::get)
+                .addOnSuccessListener(
+                    bundle -> {
                         if (recognitionCancelled.get()) {
+                            finishRecognition(workFileForMlKit, originalFile);
                             call.reject("Recognition cancelled");
                             return;
                         }
-                        JSObject result = new JSObject();
-                        result.put("rawText", joinLines(text));
-                        call.resolve(result);
-                    } finally {
-                        finishRecognition(workFileForMlKit, originalFile);
+                        runTextRecognition(
+                            call,
+                            image,
+                            bundle.barcodes,
+                            bundle.diag,
+                            workFileForMlKit,
+                            originalFile
+                        );
                     }
-                })
-                .addOnFailureListener(error -> {
-                    try {
+                )
+                .addOnFailureListener(
+                    error -> {
                         if (recognitionCancelled.get()) {
+                            finishRecognition(workFileForMlKit, originalFile);
                             call.reject("Recognition cancelled");
-                        } else {
-                            call.reject("Recognition failed");
+                            return;
                         }
-                    } finally {
-                        finishRecognition(workFileForMlKit, originalFile);
+                        runTextRecognition(
+                            call,
+                            image,
+                            Collections.emptyList(),
+                            new MedicineBoxBarcodeRegionScanner.Diag(),
+                            workFileForMlKit,
+                            originalFile
+                        );
                     }
-                });
+                );
         } catch (Exception error) {
             finishRecognition(workFileForMlKit, originalFile);
             call.reject("Could not read the image");
         }
+    }
+
+    private void runTextRecognition(
+        PluginCall call,
+        InputImage image,
+        List<Barcode> barcodes,
+        MedicineBoxBarcodeRegionScanner.Diag barcodeDiag,
+        File workFileForMlKit,
+        File originalFile
+    ) {
+        textRecognizer
+            .process(image)
+            .addOnSuccessListener(text -> {
+                try {
+                    if (recognitionCancelled.get()) {
+                        call.reject("Recognition cancelled");
+                        return;
+                    }
+                    JSObject result = new JSObject();
+                    result.put("rawText", joinLines(text));
+                    result.put("barcodes", barcodesToJson(barcodes));
+                    result.put("barcodeDiag", barcodeDiagToJson(barcodeDiag));
+                    call.resolve(result);
+                } finally {
+                    finishRecognition(workFileForMlKit, originalFile);
+                }
+            })
+            .addOnFailureListener(error -> {
+                try {
+                    if (recognitionCancelled.get()) {
+                        call.reject("Recognition cancelled");
+                        return;
+                    }
+                    if (barcodes != null && !barcodes.isEmpty()) {
+                        JSObject result = new JSObject();
+                        result.put("rawText", "");
+                        result.put("barcodes", barcodesToJson(barcodes));
+                        result.put("barcodeDiag", barcodeDiagToJson(barcodeDiag));
+                        call.resolve(result);
+                        return;
+                    }
+                    call.reject("Recognition failed");
+                } finally {
+                    finishRecognition(workFileForMlKit, originalFile);
+                }
+            });
+    }
+
+    private static JSArray barcodesToJson(List<Barcode> barcodes) {
+        JSArray array = new JSArray();
+        if (barcodes == null) {
+            return array;
+        }
+        for (Barcode barcode : barcodes) {
+            String format = mapBarcodeFormat(barcode.getFormat());
+            if (format == null) {
+                continue;
+            }
+            String rawValue = barcode.getRawValue();
+            if (rawValue == null || rawValue.isEmpty()) {
+                rawValue = barcode.getDisplayValue();
+            }
+            if (rawValue == null || rawValue.isEmpty()) {
+                continue;
+            }
+            JSObject item = new JSObject();
+            item.put("format", format);
+            item.put("rawValue", rawValue);
+            array.put(item);
+        }
+        return array;
+    }
+
+    private static JSObject barcodeDiagToJson(MedicineBoxBarcodeRegionScanner.Diag diag) {
+        JSObject json = new JSObject();
+        if (diag == null) {
+            json.put("fullFrameDataMatrix", false);
+            json.put("regionCropAttempted", false);
+            json.put("regionCropDataMatrix", false);
+            json.put("ean13Count", 0);
+            json.put("dataMatrixCount", 0);
+            json.put("regionScansFailed", 0);
+            return json;
+        }
+        json.put("fullFrameDataMatrix", diag.fullFrameDataMatrix);
+        json.put("regionCropAttempted", diag.regionCropAttempted);
+        json.put("regionCropDataMatrix", diag.regionCropDataMatrix);
+        json.put("ean13Count", diag.ean13Count);
+        json.put("dataMatrixCount", diag.dataMatrixCount);
+        json.put("regionScansFailed", diag.regionScansFailed);
+        return json;
+    }
+
+  private static String mapBarcodeFormat(int format) {
+        if (format == Barcode.FORMAT_EAN_13) {
+            return "ean_13";
+        }
+        if (format == Barcode.FORMAT_DATA_MATRIX) {
+            return "data_matrix";
+        }
+        return null;
     }
 
     @PluginMethod

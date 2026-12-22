@@ -28,7 +28,7 @@ Algunas pantallas secundarias (p. ej. editor de pautas) muestran **volver** haci
 
 | Estado | Ámbito |
 | --- | --- |
-| **Implementado y cubierto por pruebas automatizadas** | Dominio, aplicación, adaptadores web y reglas documentadas en [ARCHITECTURE.md](ARCHITECTURE.md): catálogo, tipos de pauta, **Hoy**, historial, resumen, PDF local, consentimientos, reconciliación offline en SQL.js/emulador, guardrails OCR, PostHog acotado en tests. |
+| **Implementado y cubierto por pruebas automatizadas** | Dominio, aplicación, adaptadores web y reglas documentadas en [ARCHITECTURE.md](ARCHITECTURE.md): catálogo, tipos de pauta, **Hoy**, historial, resumen, PDF local, consentimientos, reconciliación offline en SQL.js/emulador, guardrails OCR, parseo/fusión de códigos de barras (EAN-13 / Data Matrix), PostHog acotado en tests. |
 | **Implementado; contraste manual parcial** | En emulador **Pautaplus** (galería, `staging` @ `dda24f8`): OCR de **medicamentos** contrastado con mejora en CN, concentración y presentación; CIMA por CN y **modo avión** OK en los casos probados. **Pendiente:** cámara y hardware físico; matriz IMG completa y escenarios no ejecutados en #70. **Suplementos:** borrador mejorable — issue [#80](https://github.com/Esther-ps/Pauta-plus/issues/80). Recordatorios en background en físico sin contrastar aquí. |
 | **No iniciado en esta entrega** | Cliente iOS; publicación en Google Play (ver [system-card.md](system-card.md)). |
 | **Fuera de alcance** | Backend, nube, auth; diario de síntomas; escritorio como producto. |
@@ -51,7 +51,7 @@ Tras el consentimiento de privacidad, la app abre **Hoy**. Los registros viven e
 
 La consulta a **CIMA-AEMPS** envía términos de búsqueda públicos; el servicio puede registrar también la **dirección IP** de la conexión (véase [THIRD_PARTY.md](THIRD_PARTY.md)).
 
-El OCR con **ML Kit** procesa la imagen en el dispositivo; pauta+ aplica medidas para limitar telemetría del SDK, pero **no** se garantiza ausencia total de tráfico de red hacia Google sin auditoría de red (véase [ARCHITECTURE.md](ARCHITECTURE.md)).
+El escaneo con **ML Kit** (texto y códigos de barras) procesa la imagen en el dispositivo; pauta+ aplica medidas para limitar telemetría del SDK, pero **no** se garantiza ausencia total de tráfico de red hacia Google sin auditoría de red (véase [ARCHITECTURE.md](ARCHITECTURE.md)).
 
 En **Privacidad** (primera vez) hay dos interruptores **independientes** entre sí y del consentimiento de datos locales: **Enviar métricas técnicas del escaneo** y **Compartir imágenes de evaluación del escaneo**. En **Ajustes** las mismas finalidades aparecen como **Compartir estadísticas del escaneo** (bloque «Estadísticas del escaneo del envase») y **Enviar fotos de prueba del escaneo** (bloque «Fotos para revisar el escaneo»). Por defecto están apagados. Retirar cualquiera de los dos detiene solo ese envío; el catálogo, las pautas, el panel, CIMA, el reconocimiento y los recordatorios siguen igual.
 
@@ -80,9 +80,13 @@ Desde **Pautas**: editar, pausar, reanudar y eliminar. En pautas **crónicas** a
 
 ## Escanear el envase en Android
 
-Desde **Medicación** o **Vademécum**, lectura **local** con **Google ML Kit** 16.0.1 (cámara o galería). Revisas el borrador, puedes buscar en CIMA (con red) y confirmas. La fotografía del intento se procesa en el dispositivo y **no** queda en SQLite; por defecto se descarta al reconocer, repetir, cancelar o salir. La **única** salida opcional de píxeles hacia pauta+ es el envío de evaluación a PostHog descrito abajo (build, consentimientos y proyecto EU). No disponible en navegador. La pauta se crea después en **Pautas**.
+Desde **Medicación** o **Vademécum**, lectura **local** con **Google ML Kit** en el dispositivo: **texto** (16.0.1) y, en la misma captura, **códigos de barras** EAN-13 y Data Matrix (17.3.0), desde **cámara** o **galería**. Revisas el borrador, puedes buscar en CIMA (con red) y confirmas. La fotografía del intento se procesa en el dispositivo y **no** queda en SQLite; los valores del código tampoco se guardan como registro ni se envían a CIMA (solo el CN que confirmes tras revisión entra en la búsqueda). Por defecto la imagen se descarta al reconocer, repetir, cancelar o salir. La **única** salida opcional de píxeles hacia pauta+ es el envío de evaluación a PostHog descrito abajo (build, consentimientos y proyecto EU). No disponible en navegador. La pauta se crea después en **Pautas**.
 
-En **Revisa los datos leídos**, cada campo solo se rellena si el OCR ofrece una evidencia clara. El **código nacional** admite etiquetas habituales (`CN`, `C.N.`, `Código nacional`) en la misma línea o en la siguiente; no se usa el número de **lote** o **caducidad** (aunque vayan en líneas separadas) ni un CN con caracteres ilegibles. Los seis dígitos sueltos en una línea propia pueden rellenar el CN si no hay otra evidencia contradictoria.
+**Código de barras y código nacional:** si el EAN-13 o el Data Matrix GS1 del envase es válido y encaja en las reglas españolas documentadas, el CN del borrador puede completarse desde el código con prioridad sobre un CN dudoso del OCR. En **Data Matrix**, la app usa solo identificadores de producto (GTIN); **no** conserva lote, caducidad ni número de serie del código.
+
+**Conflicto OCR / código de barras:** si el texto y el código proponen **códigos nacionales distintos** (o varios CN barcode), verás candidatos en revisión y **Buscar en CIMA-AEMPS** seguirá bloqueado hasta que elijas explícitamente un CN; editar el campo a mano no desbloquea CIMA. **Data Matrix:** si el símbolo queda fuera del centro de la foto, el plugin reintenta en recortes sin repetir el OCR sobre ellos. La **lectura directa** del Data Matrix en hardware físico sigue pendiente de contrastar ([#84](https://github.com/Esther-ps/Pauta-plus/issues/84)). En builds de diagnóstico (`VITE_SCAN_EVALUATION_DIAG=true`, canal distinto de `production`), la revisión muestra banderas locales (detección, GS1, CN) sin contenido del código; la APK de producción **no** muestra ese panel. Resultados manuales EAN-13, OCR NTIN y CIMA (2026-12-22): [validation/barcode-scan-matrix.md](validation/barcode-scan-matrix.md).
+
+En **Revisa los datos leídos**, cada campo de texto solo se rellena si el OCR ofrece una evidencia clara. El **código nacional** admite etiquetas habituales (`CN`, `C.N.`, `Código nacional`) en la misma línea o en la siguiente; no se usa el número de **lote** o **caducidad** (aunque vayan en líneas separadas) ni un CN con caracteres ilegibles. Los seis dígitos sueltos en una línea propia pueden rellenar el CN si no hay otra evidencia contradictoria (y si un barcode válido no aporta ya un CN mejor).
 
 La **concentración** del borrador no se toma de cantidades del envase (`20 gotas`, `30 grageas`, `30 comprimidos`); admite formas como `500 mg` o `100 mg/5 ml`.
 
@@ -129,4 +133,4 @@ Los permisos de notificación de pauta se solicitan al activar recordatorios des
 
 ## Stack (resumen)
 
-Capacitor, React, TypeScript, Vite, Tailwind + daisyUI (tema `pauta`), Zustand, SQLite nativo / SQL.js, ML Kit OCR local, API CIMA-AEMPS, `posthog-js` opcional para métricas del escaneo, Vitest. Detalle: [ARCHITECTURE.md](ARCHITECTURE.md) y [STYLE.md](STYLE.md).
+Capacitor, React, TypeScript, Vite, Tailwind + daisyUI (tema `pauta`), Zustand, SQLite nativo / SQL.js, ML Kit (OCR + códigos de barras) local, API CIMA-AEMPS, `posthog-js` opcional para métricas del escaneo, Vitest. Detalle: [ARCHITECTURE.md](ARCHITECTURE.md) y [STYLE.md](STYLE.md).
