@@ -107,9 +107,14 @@ public class MedicineBoxRecognizerPlugin extends Plugin {
             InputImage image = InputImage.fromFilePath(getContext(), android.net.Uri.fromFile(workFile));
             MedicineBoxBarcodeRegionScanner regionScanner = new MedicineBoxBarcodeRegionScanner(barcodeScanner);
             regionScanner
-                .scanWithRegionFallback(getContext(), workFile)
+                .scanWithRegionFallback(getContext(), workFile, recognitionCancelled::get)
                 .addOnSuccessListener(
-                    bundle ->
+                    bundle -> {
+                        if (recognitionCancelled.get()) {
+                            finishRecognition(workFileForMlKit, originalFile);
+                            call.reject("Recognition cancelled");
+                            return;
+                        }
                         runTextRecognition(
                             call,
                             image,
@@ -117,10 +122,16 @@ public class MedicineBoxRecognizerPlugin extends Plugin {
                             bundle.diag,
                             workFileForMlKit,
                             originalFile
-                        )
+                        );
+                    }
                 )
                 .addOnFailureListener(
-                    error ->
+                    error -> {
+                        if (recognitionCancelled.get()) {
+                            finishRecognition(workFileForMlKit, originalFile);
+                            call.reject("Recognition cancelled");
+                            return;
+                        }
                         runTextRecognition(
                             call,
                             image,
@@ -128,7 +139,8 @@ public class MedicineBoxRecognizerPlugin extends Plugin {
                             new MedicineBoxBarcodeRegionScanner.Diag(),
                             workFileForMlKit,
                             originalFile
-                        )
+                        );
+                    }
                 );
         } catch (Exception error) {
             finishRecognition(workFileForMlKit, originalFile);
@@ -215,6 +227,7 @@ public class MedicineBoxRecognizerPlugin extends Plugin {
             json.put("regionCropDataMatrix", false);
             json.put("ean13Count", 0);
             json.put("dataMatrixCount", 0);
+            json.put("regionScansFailed", 0);
             return json;
         }
         json.put("fullFrameDataMatrix", diag.fullFrameDataMatrix);
@@ -222,6 +235,7 @@ public class MedicineBoxRecognizerPlugin extends Plugin {
         json.put("regionCropDataMatrix", diag.regionCropDataMatrix);
         json.put("ean13Count", diag.ean13Count);
         json.put("dataMatrixCount", diag.dataMatrixCount);
+        json.put("regionScansFailed", diag.regionScansFailed);
         return json;
     }
 

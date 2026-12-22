@@ -10,6 +10,7 @@ import com.google.mlkit.vision.barcode.BarcodeScanner;
 import com.google.mlkit.vision.barcode.common.Barcode;
 import com.google.mlkit.vision.common.InputImage;
 import java.io.File;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -22,12 +23,18 @@ import java.util.Map;
  */
 final class MedicineBoxBarcodeRegionScanner {
 
+    @FunctionalInterface
+    interface RecognitionCancelledCheck {
+        boolean isRecognitionCancelled();
+    }
+
     static final class Diag {
         boolean fullFrameDataMatrix;
         boolean regionCropAttempted;
         boolean regionCropDataMatrix;
         int ean13Count;
         int dataMatrixCount;
+        int regionScansFailed;
     }
 
     private final BarcodeScanner scanner;
@@ -36,57 +43,141 @@ final class MedicineBoxBarcodeRegionScanner {
         this.scanner = scanner;
     }
 
-    Task<ScanBundle> scanWithRegionFallback(Context context, File imageFile) {
+    Task<ScanBundle> scanWithRegionFallback(
+        Context context,
+        File imageFile,
+        RecognitionCancelledCheck cancelled
+    ) {
+        RecognitionCancelledCheck cancel = cancelled == null ? () -> false : cancelled;
         Bitmap bitmap = BitmapFactory.decodeFile(imageFile.getAbsolutePath());
         if (bitmap == null) {
-            return scanner
-                .process(InputImage.fromFilePath(context, Uri.fromFile(imageFile)))
-                .continueWith(task -> bundleFrom(task.getResult(), new Diag()));
+            return scanFromFilePath(context, imageFile, new Diag(), cancel);
+        }
+        return scanFromDecodedBitmap(bitmap, cancel);
+    }
+
+    private Task<ScanBundle> scanFromFilePath(
+        Context context,
+        File imageFile,
+        Diag diag,
+        RecognitionCancelledCheck cancelled
+    ) {
+        final InputImage image;
+        try {
+            image = InputImage.fromFilePath(context, Uri.fromFile(imageFile));
+        } catch (IOException error) {
+            return Tasks.forResult(bundleFrom(Collections.emptyList(), diag));
+        }
+        return safeScan(image)
+            .continueWith(
+                task -> {
+                    List<Barcode> barcodes = barcodesFromTask(task);
+                    fillCounts(diag, barcodes);
+                    diag.fullFrameDataMatrix = containsDataMatrix(barcodes);
+                    return bundleFrom(barcodes, diag);
+                }
+            );
+    }
+
+    private Task<ScanBundle> scanFromDecodedBitmap(Bitmap bitmap, RecognitionCancelledCheck cancelled) {
+        return safeScan(InputImage.fromBitmap(bitmap, 0))
+            .continueWithTask(
+                fullTask -> {
+                    List<Barcode> fullFrame = barcodesFromTask(fullTask);
+                    Diag diag = new Diag();
+                    diag.fullFrameDataMatrix = containsDataMatrix(fullFrame);
+                    fillCounts(diag, fullFrame);
+
+                    if (cancelled.isRecognitionCancelled() || diag.fullFrameDataMatrix) {
+                        bitmap.recycle();
+                        return Tasks.forResult(bundleFrom(fullFrame, diag));
+                    }
+
+                    diag.regionCropAttempted = true;
+                    List<CropRect> crops = new ArrayList<>();
+                    crops.add(centerCropRect(bitmap.getWidth(), bitmap.getHeight(), 0.7f));
+                    crops.addAll(quadrantCrops(bitmap.getWidth(), bitmap.getHeight(), 0.52f));
+
+                    return scanRegionsSequentially(bitmap, fullFrame, diag, cancelled, crops, 0);
+                }
+            );
+    }
+
+    private Task<ScanBundle> scanRegionsSequentially(
+        Bitmap source,
+        List<Barcode> accumulated,
+        Diag diag,
+        RecognitionCancelledCheck cancelled,
+        List<CropRect> crops,
+        int index
+    ) {
+        if (cancelled.isRecognitionCancelled()) {
+            source.recycle();
+            return Tasks.forResult(finalizeBundle(accumulated, diag));
+        }
+        if (containsDataMatrix(accumulated)) {
+            source.recycle();
+            return Tasks.forResult(finalizeBundle(accumulated, diag));
+        }
+        if (index >= crops.size()) {
+            source.recycle();
+            return Tasks.forResult(finalizeBundle(accumulated, diag));
         }
 
-        return scanner
-            .process(InputImage.fromBitmap(bitmap, 0))
-            .continueWithTask(fullTask -> {
-                List<Barcode> fullFrame = fullTask.isSuccessful() && fullTask.getResult() != null
-                    ? fullTask.getResult()
-                    : Collections.emptyList();
-                Diag diag = new Diag();
-                diag.fullFrameDataMatrix = containsDataMatrix(fullFrame);
-                diag.ean13Count = countFormat(fullFrame, Barcode.FORMAT_EAN_13);
-                diag.dataMatrixCount = countFormat(fullFrame, Barcode.FORMAT_DATA_MATRIX);
+        CropRect crop = crops.get(index);
+        Bitmap region;
+        try {
+            region =
+                Bitmap.createBitmap(source, crop.left, crop.top, crop.width, crop.height);
+        } catch (IllegalArgumentException error) {
+            diag.regionScansFailed += 1;
+            return scanRegionsSequentially(source, accumulated, diag, cancelled, crops, index + 1);
+        }
 
-                if (diag.fullFrameDataMatrix) {
-                    bitmap.recycle();
-                    return Tasks.forResult(bundleFrom(fullFrame, diag));
-                }
-
-                diag.regionCropAttempted = true;
-                List<Task<List<Barcode>>> cropTasks = new ArrayList<>();
-                cropTasks.add(scanner.process(InputImage.fromBitmap(cropCenter(bitmap, 0.7f), 0)));
-
-                int width = bitmap.getWidth();
-                int height = bitmap.getHeight();
-                for (CropRect crop : quadrantCrops(width, height, 0.52f)) {
-                    Bitmap region = Bitmap.createBitmap(bitmap, crop.left, crop.top, crop.width, crop.height);
-                    cropTasks.add(scanner.process(InputImage.fromBitmap(region, 0)));
-                }
-
-                return Tasks.whenAllSuccess(cropTasks).continueWith(cropResult -> {
-                    bitmap.recycle();
-                    List<Barcode> merged = new ArrayList<>(fullFrame);
-                    if (cropResult.isSuccessful() && cropResult.getResult() != null) {
-                        for (Object part : cropResult.getResult()) {
-                            @SuppressWarnings("unchecked")
-                            List<Barcode> list = (List<Barcode>) part;
-                            merged = mergeBarcodes(merged, list);
-                        }
+        return safeScan(InputImage.fromBitmap(region, 0))
+            .continueWithTask(
+                regionTask -> {
+                    region.recycle();
+                    List<Barcode> merged = accumulated;
+                    if (regionTask.isSuccessful() && regionTask.getResult() != null) {
+                        merged = mergeBarcodes(accumulated, regionTask.getResult());
+                    } else {
+                        diag.regionScansFailed += 1;
                     }
-                    diag.regionCropDataMatrix = containsDataMatrix(merged) && !diag.fullFrameDataMatrix;
-                    diag.ean13Count = countFormat(merged, Barcode.FORMAT_EAN_13);
-                    diag.dataMatrixCount = countFormat(merged, Barcode.FORMAT_DATA_MATRIX);
-                    return bundleFrom(merged, diag);
-                });
-            });
+                    return scanRegionsSequentially(source, merged, diag, cancelled, crops, index + 1);
+                }
+            );
+    }
+
+    private ScanBundle finalizeBundle(List<Barcode> barcodes, Diag diag) {
+        diag.regionCropDataMatrix = containsDataMatrix(barcodes) && !diag.fullFrameDataMatrix;
+        fillCounts(diag, barcodes);
+        return bundleFrom(barcodes, diag);
+    }
+
+    private Task<List<Barcode>> safeScan(InputImage image) {
+        return scanner
+            .process(image)
+            .continueWith(
+                task -> {
+                    if (task.isSuccessful() && task.getResult() != null) {
+                        return task.getResult();
+                    }
+                    return Collections.emptyList();
+                }
+            );
+    }
+
+    private static List<Barcode> barcodesFromTask(Task<List<Barcode>> task) {
+        if (task.isSuccessful() && task.getResult() != null) {
+            return task.getResult();
+        }
+        return Collections.emptyList();
+    }
+
+    private static void fillCounts(Diag diag, List<Barcode> barcodes) {
+        diag.ean13Count = countFormat(barcodes, Barcode.FORMAT_EAN_13);
+        diag.dataMatrixCount = countFormat(barcodes, Barcode.FORMAT_DATA_MATRIX);
     }
 
     static final class ScanBundle {
@@ -147,14 +238,12 @@ final class MedicineBoxBarcodeRegionScanner {
         }
     }
 
-    private static Bitmap cropCenter(Bitmap bitmap, float fraction) {
-        int width = bitmap.getWidth();
-        int height = bitmap.getHeight();
+    private static CropRect centerCropRect(int width, int height, float fraction) {
         int cropW = Math.max(1, Math.round(width * fraction));
         int cropH = Math.max(1, Math.round(height * fraction));
         int left = Math.max(0, (width - cropW) / 2);
         int top = Math.max(0, (height - cropH) / 2);
-        return Bitmap.createBitmap(bitmap, left, top, cropW, cropH);
+        return new CropRect(left, top, cropW, cropH);
     }
 
     private static final class CropRect {
