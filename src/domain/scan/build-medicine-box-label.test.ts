@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  OCR_FIXTURE_FERPLEX_LIKE,
   OCR_FIXTURE_REPEATED_STRENGTH,
   OCR_FIXTURE_SPLIT_COMMERCIAL_HEADER,
+  OCR_FIXTURE_SPLIT_PACK,
   OCR_FIXTURE_SUPPLEMENT_INGREDIENTS,
 } from './medicine-box-ocr-fixtures.js';
 import { buildMedicineBoxLabel } from './build-medicine-box-label.js';
@@ -309,7 +311,63 @@ Lote
       throw new Error('expected label');
     }
     expect(result.concentration).toBe('500 mg');
-    expect(result.commercialName).toContain('ANALGESIN');
+    expect(result.commercialName).toBe('ANALGESIN');
+    expect(result.activeIngredient).toBeNull();
+  });
+
+  it('keeps Ferplex-like commercial name without inferring unlabeled active ingredient', () => {
+    const result = buildMedicineBoxLabel(OCR_FIXTURE_FERPLEX_LIKE);
+    if ('code' in result) {
+      throw new Error('expected label');
+    }
+    expect(result.commercialName).toBe('FERPLEX');
+    expect(result.activeIngredient).toBeNull();
+    expect(result.concentration).toBe('80 mg');
+    expect(result.presentation?.toLowerCase()).toContain('comprimido');
+    expect(result.nationalCode).toBe('776773');
+  });
+
+  it('does not ingest conservation text into active ingredient blocks', () => {
+    const result = buildMedicineBoxLabel(`VITAPLUS
+Ingredientes: acido folico
+Conservar en lugar fresco
+30 comprimidos`);
+    if ('code' in result) {
+      throw new Error('expected label');
+    }
+    expect(result.activeIngredient).toBe('acido folico');
+    expect(result.activeIngredient).not.toMatch(/conservar/i);
+  });
+
+  it('joins split pack quantity and form lines', () => {
+    const result = buildMedicineBoxLabel(OCR_FIXTURE_SPLIT_PACK);
+    if ('code' in result) {
+      throw new Error('expected label');
+    }
+    expect(result.presentation?.toLowerCase()).toMatch(/30.*capsula/);
+    expect(result.commercialName).toBe('GELORAL');
+    expect(result.activeIngredient).toBeNull();
+  });
+
+  it('excludes PC and SN metadata from commercial name candidates', () => {
+    const result = buildMedicineBoxLabel(`PRODUCTO Z
+PC 8470001234567
+SN ABC987`);
+    if ('code' in result) {
+      throw new Error('expected label');
+    }
+    expect(result.commercialName).toBe('PRODUCTO Z');
+  });
+
+  it('does not join a third header line into the commercial name', () => {
+    const result = buildMedicineBoxLabel(`MARCA UNO
+Linea comercial breve
+Tercera linea extra
+Principio activo: ibuprofeno`);
+    if ('code' in result) {
+      throw new Error('expected label');
+    }
+    expect(result.commercialName).toBeNull();
   });
 
   it('continues principio activo on the next line when the header is alone', () => {

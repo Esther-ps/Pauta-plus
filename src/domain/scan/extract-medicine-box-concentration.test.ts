@@ -36,4 +36,9 @@ describe('resolveMedicineBoxConcentration', () => {
   it('accepts pack lines that start with envase de', () => {
     expect(resolveMedicineBoxConcentration(lines('Envase de 30 comprimidos'))).toBeNull();
   });
+
+  it('treats spaced and unspaced strengths as the same concentration', () => {
+    expect(resolveMedicineBoxConcentration(lines('500 mg\n500mg'))).toBe('500 mg');
+    expect(resolveMedicineBoxConcentration(lines('10 mg\n20 mg'))).toBeNull();
+  });
 });

@@ -10,10 +10,17 @@ import { nationalCodeFromOcrPharmaProductIdentifiers } from './extract-national-
 import {
   isLogisticsLine,
   lineContainsPharmaceuticalForm,
+  lineInheritsCodeLabel,
   lineInheritsLogisticsLabel,
   lineLooksLikeActiveIngredientHeader,
+  lineLooksLikeActiveIngredientUnlabeled,
+  lineLooksLikeAdministrativeLine,
+  lineLooksLikeInnStrengthLine,
+  lineLooksLikeCommercialSubtitle,
+  lineLooksLikeCodeLabelOnly,
   lineLooksLikeFormOnlyPresentation,
   lineLooksLikeLogisticsTaggedLine,
+  lineLooksLikePackCountOnly,
   logisticsLineIndices,
   normalizeOcrLineForMatch,
 } from './medicine-box-ocr-line-roles.js';
@@ -29,8 +36,8 @@ const NATIONAL_CODE_LABEL_ONLY =
 const ACTIVE_INGREDIENT_LINE =
   /^(?:principio\s+activo|composici[oó]n|ingredientes?|contiene)\s*:?\s*(.*)$/i;
 
-const MAX_COMMERCIAL_HEADER_LINES = 3;
-const MAX_COMMERCIAL_HEADER_CHARS = 96;
+const MAX_COMMERCIAL_HEADER_LINES = 2;
+const MAX_COMMERCIAL_HEADER_CHARS = 80;
 
 function normalizeForMatch(text: string): string {
   return normalizeOcrLineForMatch(text);
@@ -125,6 +132,14 @@ function lineHasLongDigitRun(line: string): boolean {
   return /\d{8,}/.test(line.replace(/\s/g, ''));
 }
 
+function lineInheritsSerialOrLotLabel(previousLine: string | null): boolean {
+  if (previousLine === null) {
+    return false;
+  }
+  const normalized = normalizeForMatch(previousLine);
+  return /^(?:lote|lot|serie|serial|sn)\s*[:.]?\s*$/i.test(normalized);
+}
+
 function lineShouldNotContributeUnlabeledCn(line: string, previousLine: string | null): boolean {
   if (lineLooksLikeNonNationalCodeContext(line)) {
     return true;
@@ -132,10 +147,16 @@ function lineShouldNotContributeUnlabeledCn(line: string, previousLine: string |
   if (lineInheritsLogisticsLabel(previousLine)) {
     return true;
   }
+  if (lineInheritsSerialOrLotLabel(previousLine)) {
+    return true;
+  }
   if (lineLooksLikePackQuantity(line)) {
     return true;
   }
   if (lineHasLongDigitRun(line)) {
+    return true;
+  }
+  if (lineLooksLikeCodeLabelOnly(line)) {
     return true;
   }
   return false;
@@ -234,6 +255,15 @@ function lineLooksLikePresentation(line: string): boolean {
 }
 
 function lineStopsActiveIngredientContinuation(line: string): boolean {
+  if (lineLooksLikeAdministrativeLine(line)) {
+    return true;
+  }
+  if (lineLooksLikeLogisticsTaggedLine(line)) {
+    return true;
+  }
+  if (lineLooksLikeCodeLabelOnly(line)) {
+    return true;
+  }
   if (lineLooksLikeActiveIngredientHeader(line)) {
     return true;
   }
@@ -312,17 +342,35 @@ function resolveActiveIngredientBlocks(lines: readonly string[]): ActiveIngredie
 
 type PresentationResult = { text: string; consumedLines: string[] };
 
+type PresentationCandidate = { text: string; consumedLines: string[] };
+
 function resolvePresentation(lines: readonly string[]): PresentationResult | null {
   const logistics = logisticsLineIndices(lines);
-  const packLines: Array<{ index: number; line: string }> = [];
+  const packLines: PresentationCandidate[] = [];
+  const skipIndices = new Set<number>();
 
   for (let index = 0; index < lines.length; index += 1) {
-    if (logistics.has(index)) {
+    if (skipIndices.has(index) || logistics.has(index)) {
       continue;
     }
     const line = lines[index] ?? '';
+    if (lineLooksLikePackCountOnly(line)) {
+      const next = lines[index + 1];
+      if (
+        next &&
+        !logistics.has(index + 1) &&
+        lineLooksLikeFormOnlyPresentation(next)
+      ) {
+        packLines.push({
+          text: `${line} ${next}`.trim(),
+          consumedLines: [line, next],
+        });
+        skipIndices.add(index + 1);
+        continue;
+      }
+    }
     if (lineLooksLikePackQuantity(line) || lineLooksLikePresentation(line)) {
-      packLines.push({ index, line });
+      packLines.push({ text: line, consumedLines: [line] });
     }
   }
 
@@ -331,19 +379,25 @@ function resolvePresentation(lines: readonly string[]): PresentationResult | nul
     if (!entry) {
       return null;
     }
-    const next = lines[entry.index + 1];
-    if (
-      next &&
-      !logistics.has(entry.index + 1) &&
-      lineLooksLikeFormOnlyPresentation(next) &&
-      !lineLooksLikeFormOnlyPresentation(entry.line)
-    ) {
-      return {
-        text: `${entry.line} ${next}`.trim(),
-        consumedLines: [entry.line, next],
-      };
+    if (entry.consumedLines.length === 1) {
+      const line = entry.consumedLines[0];
+      const lineIndex = lines.indexOf(line);
+      const next = lineIndex >= 0 ? lines[lineIndex + 1] : undefined;
+      if (
+        line !== undefined &&
+        next &&
+        lineIndex >= 0 &&
+        !logistics.has(lineIndex + 1) &&
+        lineLooksLikeFormOnlyPresentation(next) &&
+        !lineLooksLikeFormOnlyPresentation(line)
+      ) {
+        return {
+          text: `${line} ${next}`.trim(),
+          consumedLines: [line, next],
+        };
+      }
     }
-    return { text: entry.line, consumedLines: [entry.line] };
+    return { text: entry.text, consumedLines: entry.consumedLines };
   }
 
   const formOnlyLines = lines
@@ -378,6 +432,16 @@ function isOnlyConcentrationLine(line: string, concentration: string | null): bo
   return line.trim() === concentration.trim();
 }
 
+function commercialNameWithoutEmbeddedDose(line: string): string {
+  const doses = concentrationCandidatesOnLine(line);
+  if (doses.length !== 1) {
+    return line.trim();
+  }
+  const dose = doses[0] ?? '';
+  const stripped = line.replace(dose, '').replace(/\s+/g, ' ').trim();
+  return stripped.length > 0 ? stripped : line.trim();
+}
+
 function isCommercialNameCandidate(
   line: string,
   index: number,
@@ -385,6 +449,8 @@ function isCommercialNameCandidate(
   nationalCode: string | null,
   concentration: string | null,
   logistics: ReadonlySet<number>,
+  previousLine: string | null,
+  headerStartIndex: number | null,
 ): boolean {
   if (logistics.has(index)) {
     return false;
@@ -395,10 +461,19 @@ function isCommercialNameCandidate(
   if (!lineHasLetter(line)) {
     return false;
   }
+  if (lineLooksLikeAdministrativeLine(line)) {
+    return false;
+  }
   if (lineLooksLikeActiveIngredientHeader(line)) {
     return false;
   }
-  if (isLogisticsLine(line, null)) {
+  if (lineLooksLikeCodeLabelOnly(line)) {
+    return false;
+  }
+  if (lineInheritsCodeLabel(previousLine)) {
+    return false;
+  }
+  if (isLogisticsLine(line, previousLine)) {
     return false;
   }
   if (isOnlyNationalCodeLine(line, nationalCode)) {
@@ -411,6 +486,12 @@ function isCommercialNameCandidate(
     return false;
   }
   if (lineLooksLikeFormOnlyPresentation(line)) {
+    return false;
+  }
+  if (lineLooksLikeActiveIngredientUnlabeled(line)) {
+    return false;
+  }
+  if (headerStartIndex !== null && index !== headerStartIndex && lineLooksLikeInnStrengthLine(line)) {
     return false;
   }
   return true;
@@ -428,45 +509,80 @@ function resolveCommercialName(
     startIndex += 1;
   }
 
-  const headerParts: string[] = [];
-  for (
-    let index = startIndex;
-    index < lines.length && headerParts.length < MAX_COMMERCIAL_HEADER_LINES;
-    index += 1
+  const firstLine = lines[startIndex];
+  if (firstLine === undefined) {
+    return null;
+  }
+  const firstPrevious = startIndex > 0 ? lines[startIndex - 1] : null;
+  if (
+    !isCommercialNameCandidate(
+      firstLine,
+      startIndex,
+      excludedLines,
+      nationalCode,
+      concentration,
+      logistics,
+      firstPrevious ?? null,
+      startIndex,
+    )
   ) {
-    const line = lines[index] ?? '';
-    if (
-      !isCommercialNameCandidate(line, index, excludedLines, nationalCode, concentration, logistics)
-    ) {
-      break;
-    }
-    headerParts.push(line.trim());
-    const joinedLength = headerParts.join(' ').length;
-    if (joinedLength > MAX_COMMERCIAL_HEADER_CHARS) {
-      headerParts.pop();
-      break;
-    }
+    return null;
   }
 
+  const headerParts = [firstLine.trim()];
+  const secondIndex = startIndex + 1;
+  const secondLine = lines[secondIndex];
+  if (
+    secondLine !== undefined &&
+    headerParts.length < MAX_COMMERCIAL_HEADER_LINES &&
+    !lineLooksLikeActiveIngredientUnlabeled(secondLine) &&
+    lineLooksLikeCommercialSubtitle(firstLine, secondLine) &&
+    isCommercialNameCandidate(
+      secondLine,
+      secondIndex,
+      excludedLines,
+      nationalCode,
+      concentration,
+      logistics,
+      firstLine,
+      startIndex,
+    )
+  ) {
+    headerParts.push(secondLine.trim());
+  }
+
+  const headerEndIndex = startIndex + headerParts.length;
   const bodyCandidates: string[] = [];
   for (let index = 0; index < lines.length; index += 1) {
-    if (index >= startIndex && index < startIndex + headerParts.length) {
+    if (index >= startIndex && index < headerEndIndex) {
       continue;
     }
     const line = lines[index] ?? '';
+    const previousLine = index > 0 ? lines[index - 1] : null;
     if (
-      isCommercialNameCandidate(line, index, excludedLines, nationalCode, concentration, logistics)
+      isCommercialNameCandidate(
+        line,
+        index,
+        excludedLines,
+        nationalCode,
+        concentration,
+        logistics,
+        previousLine ?? null,
+        startIndex,
+      )
     ) {
       bodyCandidates.push(line);
     }
   }
 
   if (headerParts.length > 0 && bodyCandidates.length === 0) {
-    return headerParts.join(' ');
+    const joined = headerParts.join(' ');
+    return commercialNameWithoutEmbeddedDose(joined);
   }
 
   if (headerParts.length === 0 && bodyCandidates.length === 1) {
-    return bodyCandidates[0] ?? null;
+    const single = bodyCandidates[0];
+    return single !== undefined ? commercialNameWithoutEmbeddedDose(single) : null;
   }
 
   return null;

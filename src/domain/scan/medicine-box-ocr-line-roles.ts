@@ -2,21 +2,41 @@
  * Clasificación de líneas OCR del envase: producto frente a logística (lote, caducidad, serie).
  */
 
-import { lineLooksLikePackQuantity } from './extract-medicine-box-concentration.js';
+import {
+  concentrationCandidatesOnLine,
+  lineLooksLikePackQuantity,
+} from './extract-medicine-box-concentration.js';
 
-const LOGISTICS_LABEL_ONLY =
-  /^(?:lote|lot|cad(?:ucidad)?|caduc|exp(?:ir)?|fab(?:ricaci[oó]n)?|serie|serial|n[\s/]?s\.?|nsx|mfg)\s*[:.]?\s*$/i;
+const CODE_LABEL_ONLY =
+  /^(?:c[oó]d(?:igo)?\.?\s*n(?:acional)?|c\.?\s*n\.?|\bcn\b|\bpc\b|\bsn\b|\bntin\b|\bgtin\b|cad(?:ucidad)?|caduc|lote|lot|serie|serial|exp(?:ir)?|fab(?:ricaci[oó]n)?|nsx|mfg)\s*[:.]?\s*$/i;
 
 const LOGISTICS_INLINE =
-  /\b(?:lote|lot|cad(?:ucidad)?|caduc|exp(?:ir)?|fab(?:ricaci[oó]n)?|nsx|mfg|barcode|c[oó]d(?:igo)?\s*(?:de\s*)?barras|ean|gtin|n[\s/]?s\.?|serie|serial)\b/i;
+  /\b(?:lote|lot|cad(?:ucidad)?|caduc|exp(?:ir)?|fab(?:ricaci[oó]n)?|nsx|mfg|barcode|c[oó]d(?:igo)?\s*(?:de\s*)?barras|ean|gtin|\bntin\b|\bpc\b|\bsn\b|serie|serial|c[oó]d(?:igo)?\.?\s*n(?:acional)?|c\.?\s*n\.?|\bcn\b)\b/i;
 
 const ACTIVE_INGREDIENT_HEADER =
   /^(?:principio\s+activo|composici[oó]n|ingredientes?|contiene)\s*:?\s*/i;
 
+const ADMINISTRATIVE_LINE =
+  /\b(?:conservar|conservacio|temperatura|fabricado|fabricante|laboratorio|laboratorios|advertencia|prospecto|mantener|refriger|refrigerador|via\s+de\s+administracion|posologia|excipiente|no\s+superar|mantenerse|proteger|manipulacion|leer\s+el|indicaciones|precauciones|interacciones)\b/i;
+
+const COMMERCIAL_SUBTITLE_HINT =
+  /\b(?:complejo|multivitamin|suplemento\s+alimenticio|food\s+supplement|fortificado)\b/i;
+
+const UNLABELED_ACTIVE_HINT =
+  /\b(?:acido|acético|sulfato|clorhidrato|heptahidrato|monohidrato|trihidrat|dihidrat|folico|ferro|cianocobalamina|colecalciferol)\b/i;
+
+/** Formas ordenadas de mayor a menor para coincidencia por palabra completa. */
 export const PHARMACEUTICAL_FORM_WORDS = [
+  'comprimido masticable',
+  'capsula blanda',
+  'cápsula blanda',
   'comprimido',
+  'capsulas blandas',
   'capsula',
   'cápsula',
+  'capsulas',
+  'cápsulas',
+  'comprimidos',
   'tableta',
   'sobre',
   'jarabe',
@@ -35,17 +55,34 @@ export const PHARMACEUTICAL_FORM_WORDS = [
   'unidad',
   'perla',
   'gominola',
-  'comprimido masticable',
-  'capsula blanda',
-  'cápsula blanda',
 ] as const;
+
+function escapeRegexLiteral(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function pharmaceuticalFormBoundaryPattern(form: string): RegExp {
+  const escaped = escapeRegexLiteral(normalizeOcrLineForMatch(form));
+  return new RegExp(`(?:^|[^\\p{L}])${escaped}(?:[^\\p{L}]|$)`, 'iu');
+}
 
 export function normalizeOcrLineForMatch(text: string): string {
   return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 }
 
+export function lineLooksLikeCodeLabelOnly(line: string): boolean {
+  return CODE_LABEL_ONLY.test(normalizeOcrLineForMatch(line));
+}
+
 export function lineLooksLikeLogisticsLabelOnly(line: string): boolean {
-  return LOGISTICS_LABEL_ONLY.test(normalizeOcrLineForMatch(line));
+  return lineLooksLikeCodeLabelOnly(line);
+}
+
+export function lineInheritsCodeLabel(previousLine: string | null): boolean {
+  if (previousLine === null) {
+    return false;
+  }
+  return lineLooksLikeCodeLabelOnly(previousLine);
 }
 
 export function lineLooksLikeLogisticsTaggedLine(line: string): boolean {
@@ -60,18 +97,23 @@ export function lineLooksLikeLogisticsTaggedLine(line: string): boolean {
 }
 
 export function lineInheritsLogisticsLabel(previousLine: string | null): boolean {
-  if (previousLine === null) {
-    return false;
-  }
-  return lineLooksLikeLogisticsLabelOnly(previousLine);
+  return lineInheritsCodeLabel(previousLine);
 }
 
-/** Línea de lote/caducidad/serie o valor en la línea siguiente a una etiqueta logística. */
+export function lineLooksLikeAdministrativeLine(line: string): boolean {
+  return ADMINISTRATIVE_LINE.test(normalizeOcrLineForMatch(line));
+}
+
+export function lineLooksLikePackCountOnly(line: string): boolean {
+  return /^\d+(?:[.,]\d+)?$/.test(line.trim());
+}
+
+/** Línea de lote/caducidad/serie o valor en la línea siguiente a una etiqueta. */
 export function isLogisticsLine(line: string, previousLine: string | null): boolean {
   if (lineLooksLikeLogisticsTaggedLine(line)) {
     return true;
   }
-  if (lineInheritsLogisticsLabel(previousLine)) {
+  if (lineInheritsCodeLabel(previousLine)) {
     return true;
   }
   return false;
@@ -81,14 +123,82 @@ export function lineLooksLikeActiveIngredientHeader(line: string): boolean {
   return ACTIVE_INGREDIENT_HEADER.test(normalizeOcrLineForMatch(line));
 }
 
+export function lineLooksLikeActiveIngredientUnlabeled(line: string): boolean {
+  const normalized = normalizeOcrLineForMatch(line);
+  if (COMMERCIAL_SUBTITLE_HINT.test(normalized)) {
+    return false;
+  }
+  if (UNLABELED_ACTIVE_HINT.test(normalized)) {
+    return true;
+  }
+  if (/\b(?:heptahidrato|monohidrato|trihidrat|clorhidrato)\b/.test(normalized)) {
+    return true;
+  }
+  return false;
+}
+
+export function lineLooksLikeInnStrengthLine(line: string): boolean {
+  const doses = concentrationCandidatesOnLine(line);
+  if (doses.length === 0) {
+    return false;
+  }
+  const dose = doses[0] ?? '';
+  const rest = line.replace(dose, '').trim();
+  if (rest.length === 0) {
+    return false;
+  }
+  return /^[\p{L}][\p{L}\s\-+]{1,48}$/u.test(rest);
+}
+
+export function lineLooksLikeCommercialSubtitle(firstLine: string, secondLine: string): boolean {
+  if (lineLooksLikeAdministrativeLine(secondLine)) {
+    return false;
+  }
+  if (lineLooksLikeActiveIngredientUnlabeled(secondLine)) {
+    return false;
+  }
+  if (concentrationCandidatesOnLine(secondLine).length > 0) {
+    return false;
+  }
+  if (lineLooksLikeInnStrengthLine(secondLine)) {
+    return false;
+  }
+  if (lineLooksLikePackQuantity(secondLine) || lineLooksLikeFormOnlyPresentation(secondLine)) {
+    return false;
+  }
+  if (lineLooksLikeActiveIngredientHeader(secondLine)) {
+    return false;
+  }
+  const second = normalizeOcrLineForMatch(secondLine);
+  if (COMMERCIAL_SUBTITLE_HINT.test(second)) {
+    return true;
+  }
+  if (secondLine.length > 52) {
+    return false;
+  }
+  const first = normalizeOcrLineForMatch(firstLine);
+  if (/^[a-z0-9\s\-+]+$/i.test(firstLine) && first !== second && !UNLABELED_ACTIVE_HINT.test(second)) {
+    return true;
+  }
+  return false;
+}
+
 export function lineContainsPharmaceuticalForm(line: string): boolean {
   const normalized = normalizeOcrLineForMatch(line);
-  return PHARMACEUTICAL_FORM_WORDS.some((form) => normalized.includes(form));
+  for (const form of PHARMACEUTICAL_FORM_WORDS) {
+    if (pharmaceuticalFormBoundaryPattern(form).test(normalized)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 /** Forma sin cantidad de envase al inicio (p. ej. «Cápsulas blandas»). */
 export function lineLooksLikeFormOnlyPresentation(line: string): boolean {
   if (lineLooksLikePackQuantity(line)) {
+    return false;
+  }
+  if (lineLooksLikePackCountOnly(line)) {
     return false;
   }
   if (!lineContainsPharmaceuticalForm(line)) {
@@ -107,6 +217,9 @@ export function logisticsLineIndices(lines: readonly string[]): ReadonlySet<numb
     const line = lines[index] ?? '';
     const previousLine = index > 0 ? lines[index - 1] : null;
     if (isLogisticsLine(line, previousLine ?? null)) {
+      indices.add(index);
+    }
+    if (lineLooksLikeAdministrativeLine(line)) {
       indices.add(index);
     }
   }

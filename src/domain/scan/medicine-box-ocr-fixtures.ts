@@ -25,3 +25,23 @@ Codigo barras 8412345678901`;
 export const OCR_FIXTURE_REPEATED_STRENGTH = `ANALGESIN 500 mg
 Paracetamol 500 mg
 30 comprimidos`;
+
+/** Inspirado en validación Ferplex: nombre comercial + principio sin etiqueta → activo vacío. */
+export const OCR_FIXTURE_FERPLEX_LIKE = `FERPLEX
+Ferroglicina heptahidrato
+80 mg
+30
+comprimidos
+CN 776773
+SN
+ABC123456789
+Conservar por debajo de 25 C`;
+
+/** Presentación en dos líneas y metadatos excluidos del nombre. */
+export const OCR_FIXTURE_SPLIT_PACK = `GELORAL
+Acido hialuronico
+30
+capsulas
+PC 8470001234567
+Lote
+554433`;
