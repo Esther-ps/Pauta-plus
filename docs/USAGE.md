@@ -29,7 +29,7 @@ Algunas pantallas secundarias (p. ej. editor de pautas) muestran **volver** haci
 | Estado | Ámbito |
 | --- | --- |
 | **Implementado y cubierto por pruebas automatizadas** | Dominio, aplicación, adaptadores web y reglas documentadas en [ARCHITECTURE.md](ARCHITECTURE.md): catálogo, tipos de pauta, **Hoy**, historial, resumen, PDF local, consentimientos, reconciliación offline en SQL.js/emulador, guardrails OCR, PostHog acotado en tests. |
-| **Implementado; contraste manual pendiente** | Recordatorios en background, OCR con cámara real, modo avión prolongado y flujos CIMA con red inestable en **hardware Android**. La matriz de validación nativa OCR/CIMA del forge permanece abierta. |
+| **Implementado; contraste manual parcial** | En emulador **Pautaplus** (galería, `staging` @ `dda24f8`): OCR de **medicamentos** contrastado con mejora en CN, concentración y presentación; CIMA por CN y **modo avión** OK en los casos probados. **Pendiente:** cámara y hardware físico; matriz IMG completa y escenarios no ejecutados en #70. **Suplementos:** borrador mejorable — issue [#80](https://github.com/Esther-ps/Pauta-plus/issues/80). Recordatorios en background en físico sin contrastar aquí. |
 | **No iniciado en esta entrega** | Cliente iOS; publicación en Google Play (ver [system-card.md](system-card.md)). |
 | **Fuera de alcance** | Backend, nube, auth; diario de síntomas; escritorio como producto. |
 
@@ -82,7 +82,13 @@ Desde **Pautas**: editar, pausar, reanudar y eliminar. En pautas **crónicas** a
 
 Desde **Medicación** o **Vademécum**, lectura **local** con **Google ML Kit** 16.0.1 (cámara o galería). Revisas el borrador, puedes buscar en CIMA (con red) y confirmas. La fotografía del intento se procesa en el dispositivo y **no** queda en SQLite; por defecto se descarta al reconocer, repetir, cancelar o salir. La **única** salida opcional de píxeles hacia pauta+ es el envío de evaluación a PostHog descrito abajo (build, consentimientos y proyecto EU). No disponible en navegador. La pauta se crea después en **Pautas**.
 
-Las **métricas técnicas** de ese flujo (sin fotografías) solo salen con `scan-telemetry-v2` activo y clave y host de PostHog; si no, el escaneo es el mismo.
+En **Revisa los datos leídos**, cada campo solo se rellena si el OCR ofrece una evidencia clara. El **código nacional** admite etiquetas habituales (`CN`, `C.N.`, `Código nacional`) en la misma línea o en la siguiente; no se usa el número de **lote** o **caducidad** (aunque vayan en líneas separadas) ni un CN con caracteres ilegibles. Los seis dígitos sueltos en una línea propia pueden rellenar el CN si no hay otra evidencia contradictoria.
+
+La **concentración** del borrador no se toma de cantidades del envase (`20 gotas`, `30 grageas`, `30 comprimidos`); admite formas como `500 mg` o `100 mg/5 ml`.
+
+Tras **Buscar en CIMA**, si la consulta fue por CN y AEMPS devuelve **un solo** resultado, la app puede completar **solo huecos** (datos marcados como CIMA, sin pisar lo que editaste ni el OCR). Si cambias el **código nacional**, se descartan los campos que venían de la búsqueda CIMA anterior antes de una nueva consulta. Si hay varias filas o no hay ficha (suplementos), revisa o **Registrar manualmente**. Siempre confirma fila o alta manual. Evidencia manual (#70): galería **Pautaplus** con medicamentos de prueba (CN incl. formato `NNNNNN:d`, concentración/presentación y CIMA coherentes); **cámara física** y matriz IMG-01…20 completa siguen pendientes; suplementos fuera de cierre #70 ([#80](https://github.com/Esther-ps/Pauta-plus/issues/80)).
+
+Las **métricas técnicas** de ese flujo (sin fotografías ni texto leído) solo salen con `scan-telemetry-v2` activo y clave y host de PostHog; si no, el escaneo es el mismo.
 
 Para **contrastar calidad de imagen y resultado del OCR**, repite el mismo conjunto de fotos de prueba (ficticias o de caja de medicamento de laboratorio) en el emulador o dispositivo con telemetría activada y revisa en PostHog los eventos `attempt_succeeded` y `attempt_failed` agrupados por `attemptId` y por las puntuaciones de imagen. La app no rechaza fotos por umbral de calidad.
 

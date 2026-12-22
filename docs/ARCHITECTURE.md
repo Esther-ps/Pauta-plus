@@ -9,7 +9,7 @@ Estas rutas son la referencia válida para ubicar archivos. El stack del cliente
 | Estado | Ámbito |
 | --- | --- |
 | **Implementado** | Desarrollo **funcional** del MVP acordado y **acabado visual** (tema `pauta`, barra inferior Hoy / Medicación / Vademécum / Historial / Ajustes); capas bajo `src/`; SQLite/SQL.js; CIMA REST; ML Kit en Android; recordatorios con aplazamiento; consentimiento `privacy-v2`; OCR con revisión humana; **informe PDF** local; observabilidad opcional del escaneo en PostHog (métricas `scan-telemetry-v2`; imágenes de evaluación `scan-evaluation-image-v1` si el build lo habilita). |
-| **Pendiente** | Validación sistemática en **dispositivo Android físico** (recordatorios en background, OCR, modo avión, etc.). |
+| **Pendiente** | Validación en **dispositivo Android físico** (OCR con cámara, recordatorios en background prolongados). Emulador **Pautaplus** (galería, issue #70): medicamentos y CIMA contrastados en muestra; suplementos mejorables ([#80](https://github.com/Esther-ps/Pauta-plus/issues/80)). |
 | **Fuera de alcance** | Cliente **iOS** en esta entrega; backend/sincronización; diario de síntomas. |
 
 Carta funcional para usuarios y tabla resumida: [USAGE.md](USAGE.md#estado-del-mvp-v100).
@@ -126,12 +126,22 @@ Consulta documental de medicamentos autorizados en España. **CIMA-AEMPS** es un
 
 En Android, el catálogo y el vademécum leen el texto de la caja en el dispositivo. La persona revisa el borrador, elige una coincidencia de CIMA y confirma el alta, o completa el registro manual si no hay red, si no hay ficha o si no elige una ficha de CIMA. Esa alta deja el medicamento en el catálogo. La pauta se configura aparte.
 
-- **Dominio** (`src/domain/scan/`): borrador del envase, prioridad de búsqueda CIMA y puerto `MedicineBoxImagePort`. Los códigos `scan.*` viven en `src/domain/errors/catalog.ts`.
-- **Aplicación** (`src/application/scan/`): captura, reconocimiento, descarte del fichero y búsqueda a partir del borrador revisado.
+- **Dominio** (`src/domain/scan/`): borrador del envase (`build-medicine-box-label.ts`), prioridad de búsqueda CIMA (`build-cima-search-from-label.ts`) y puerto `MedicineBoxImagePort`. Los códigos `scan.*` viven en `src/domain/errors/catalog.ts`.
+- **Aplicación** (`src/application/scan/`): captura, reconocimiento, descarte del fichero, búsqueda a partir del borrador revisado y `enrichLabelFromCimaPage` (solo rellena campos vacíos cuando CIMA devuelve **un** resultado por búsqueda `cn`).
 - **Infraestructura** (`src/infrastructure/scan/create-medicine-box-image-adapter.ts`): implementa el puerto. `recognitionAvailable()` es verdadero solo en Android. En el navegador y en iOS el adaptador no abre la cámara ni el plugin.
 - **Platform** (`src/platform/scan/`): `@capacitor/camera` obtiene la foto; el puente llama al plugin Android.
 - **Presentación** (`src/presentation/scan/`): `MedicineBoxScanSession.tsx` orquesta el flujo desde `ProductsScreen` y `VademecumScreen`; revisión y UI. Recibe callbacks desde `src/app-bootstrap.ts` y no importa dominio, infraestructura ni platform.
 - **Nativo:** `MedicineBoxRecognizerPlugin` en `android/app/src/main/java/plus/pauta/app/`, registrado en `MainActivity`. La dependencia es `com.google.mlkit:text-recognition` 16.0.1, modelo latino empaquetado en el APK, sin descarga de Play Services.
+
+### Borrador del envase y enlace con CIMA
+
+Tras `normalizeMedicineBoxOcrText`, `buildMedicineBoxLabel` obtiene hasta cinco campos (nombre comercial, principio activo, concentración, presentación, código nacional) y conserva las líneas leídas. Cada campo solo se rellena si hay **una** evidencia no ambigua en el texto (misma regla para concentración, presentación y nombre).
+
+**Código nacional:** se buscan todas las apariciones etiquetadas por línea y también etiqueta y valor en **líneas consecutivas** (`CN` / `Código nacional` en una línea y dígitos en la siguiente). Fragmentos con letras mezcladas a dígitos cuentan como CN ilegible (no se corrigen). Separadores y un posible séptimo dígito de control se normalizan a seis dígitos para `cn`. Códigos distintos o CN etiquetado incompleto → campo vacío, sin usar lote/caducidad (incluso si la etiqueta `Lote` y el número van en líneas separadas). Sin etiqueta CN, el formato impreso `728979:1` (seis dígitos, dos puntos, dígito de control, con ruido OCR opcional) tiene prioridad sobre otros bloques de seis dígitos en líneas distintas. Además se recorre el texto línea a línea (también con otras palabras en la misma línea si solo hay un candidato de seis dígitos), admite `712 729`, `712729-4` en líneas solo numéricas y excluye lote/caducidad, cantidad del envase, códigos de barras largos y líneas tras etiqueta `Lote`; varios candidatos distintos sin formato `NNNNNN:d` → vacío.
+
+**Otros campos:** concentración vía `resolveMedicineBoxConcentration` (unidades delimitadas, p. ej. `g` no confunde `gotas`/`grageas`; compuestos completos `5 mg/ml`, `5 mg/g`, `100 mg/5 ml`; líneas de cantidad del envase excluidas). Presentación: cantidad + forma (p. ej. `30 comprimidos`, `20 gotas`), no nombres con palabras de forma sueltas (`SOLUCION ORAL`). Principio activo y nombre comercial: evidencia única.
+
+`buildCimaSearchFromLabel` usa el borrador **tras revisión en pantalla**. Con **una** fila CIMA en respuesta a `cn`, `enrichLabelFromCimaPage` aporta datos CIMA; `medicine-box-review-state` guarda procedencia (`ocr` / `user` / `cima`), no pisa campos editados, revierte lo derivado de CIMA si cambia el CN y `MedicineBoxScanSession` invalida búsquedas pendientes al volver a revisión o cancelar el escaneo, descartando respuestas obsoletas por generación. La persona sigue eligiendo fila o registrando manualmente. Regresión automatizada: tests citados. Contrastre manual (#70, galería Pautaplus, `dda24f8`): medicamentos probados OK en CN/concentración/presentación/CIMA y modo avión; cámara física y conjunto IMG-01…20 completos pendientes; suplementos en issue [#80](https://github.com/Esther-ps/Pauta-plus/issues/80).
 
 La imagen del intento sirve al reconocimiento local (ML Kit y, si aplica, medición de calidad en canvas muestreado) y se descarta del flujo de producto al reconocer, repetir, cancelar o salir. No persiste en SQLite ni se envía a CIMA como imagen. **Excepción (solo canal interno):** si el manifiesto empaquetado declara `releaseChannel` `internal_evaluation` (vía `build:scan-evaluation`, alineado con Gradle `PAUTA_INTERNAL_SCAN_EVAL=true`), el proyecto PostHog EU está configurado y los consentimientos `scan-telemetry-v2` y `scan-evaluation-image-v1` están activos, una JPEG re-encodada del intento puede encolarse hacia PostHog (`scan_evaluation_image`). En el **canal público** (`production`, `plus.pauta.app`) el cliente bloquea ese envío aunque `VITE_SCAN_EVALUATION_IMAGES` figure en el manifiesto. Sin todas las condiciones del canal interno, no hay salida de fotografía hacia pauta+. Las fronteras entre capas se comprueban con `pnpm run check:boundaries`.
 
@@ -139,7 +149,7 @@ La imagen del intento sirve al reconocimiento local (ML Kit y, si aplica, medici
 
 - **Dominio** (`medicine-box-ocr-guardrails.ts`): constantes de tamaño, tiempo e intentos; `normalizeMedicineBoxOcrText` antes de `buildMedicineBoxLabel`.
 - **Infraestructura** (`create-medicine-box-image-adapter.ts`): un reconocimiento en vuelo, tiempo máximo de espera al plugin, normalización del `rawText`.
-- **Platform** (`capacitor-medicine-box-camera.ts`): tope de resolución y calidad de captura.
+- **Platform** (`capacitor-medicine-box-camera.ts`): tope de resolución y calidad de captura; `correctOrientation: true` en `@capacitor/camera` antes de ML Kit.
 - **Nativo** (`MedicineBoxRecognizerPlugin.java`): rechazo por tamaño o resolución de fichero y mutex de reconocimiento.
 - **Presentación** (`MedicineBoxScanSession.tsx`): tope de intentos por sesión; fase `busy` evita acciones paralelas en UI.
 

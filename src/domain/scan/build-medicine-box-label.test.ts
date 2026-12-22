@@ -72,4 +72,220 @@ Nombre dos`);
     expect(result.presentation?.toLowerCase()).toContain('comprimido');
     expect(result.lines).toHaveLength(5);
   });
+
+  it('prefers a labeled national code when other six digit numbers appear on the box', () => {
+    const result = buildMedicineBoxLabel(`PARACETAMOL 500 mg
+30 comprimidos
+Codigo Nacional: 712729
+Lote 123456
+Cad. 12/2028`);
+
+    if ('code' in result) {
+      throw new Error('expected label');
+    }
+
+    expect(result.nationalCode).toBe('712729');
+  });
+
+  it('accepts common national code print formats with separators or check digit', () => {
+    const dotted = buildMedicineBoxLabel('C.N. 712.729');
+    if ('code' in dotted) {
+      throw new Error('expected label');
+    }
+    expect(dotted.nationalCode).toBe('712729');
+
+    const withCheck = buildMedicineBoxLabel('CN: 712729-4');
+    if ('code' in withCheck) {
+      throw new Error('expected label');
+    }
+    expect(withCheck.nationalCode).toBe('712729');
+  });
+
+  it('leaves national code empty when two labeled values disagree', () => {
+    const result = buildMedicineBoxLabel(`CN 712729
+C.N. 654321`);
+
+    if ('code' in result) {
+      throw new Error('expected label');
+    }
+
+    expect(result.nationalCode).toBeNull();
+  });
+
+  it('detects every labeled national code on the same line and rejects ambiguity', () => {
+    const duplicate = buildMedicineBoxLabel('CN: 712729 | C.N. 712729');
+    if ('code' in duplicate) {
+      throw new Error('expected label');
+    }
+    expect(duplicate.nationalCode).toBe('712729');
+
+    const ambiguous = buildMedicineBoxLabel('CN 712729 / CN 654321 en la misma línea');
+    if ('code' in ambiguous) {
+      throw new Error('expected label');
+    }
+    expect(ambiguous.nationalCode).toBeNull();
+  });
+
+  it('does not treat lot or expiry numbers as national code without a complete labeled CN', () => {
+    const lotOnly = buildMedicineBoxLabel(`PARACETAMOL 500 mg
+Lote 123456
+Cad. 12/2028`);
+
+    if ('code' in lotOnly) {
+      throw new Error('expected label');
+    }
+    expect(lotOnly.nationalCode).toBeNull();
+
+    const incompleteWithLot = buildMedicineBoxLabel(`CN 71272
+Lote 123456`);
+
+    if ('code' in incompleteWithLot) {
+      throw new Error('expected label');
+    }
+    expect(incompleteWithLot.nationalCode).toBeNull();
+  });
+
+  it('reuses the same labeled national code when it appears on multiple lines', () => {
+    const result = buildMedicineBoxLabel(`CN 712729
+30 comprimidos
+Codigo Nacional: 712729`);
+
+    if ('code' in result) {
+      throw new Error('expected label');
+    }
+
+    expect(result.nationalCode).toBe('712729');
+  });
+
+  it('reads national code when the label and value are on separate lines', () => {
+    const result = buildMedicineBoxLabel(`PARACETAMOL 500 mg
+Codigo Nacional
+712729
+Lote
+123456`);
+
+    if ('code' in result) {
+      throw new Error('expected label');
+    }
+
+    expect(result.nationalCode).toBe('712729');
+  });
+
+  it('treats alphabetic noise in a labeled national code as incomplete', () => {
+    const result = buildMedicineBoxLabel(`CN 71272O
+Lote 123456`);
+
+    if ('code' in result) {
+      throw new Error('expected label');
+    }
+
+    expect(result.nationalCode).toBeNull();
+  });
+
+  it('recovers national code on mixed lines when it is the only candidate', () => {
+    const onSameLine = buildMedicineBoxLabel(`PARACETAMOL 500 mg
+30 comprimidos
+AEMPS 712729`);
+
+    if ('code' in onSameLine) {
+      throw new Error('expected label');
+    }
+
+    expect(onSameLine.nationalCode).toBe('712729');
+
+    const spaced = buildMedicineBoxLabel(`IBUPROFENO 400 mg
+712 729`);
+
+    if ('code' in spaced) {
+      throw new Error('expected label');
+    }
+
+    expect(spaced.nationalCode).toBe('712729');
+
+    const incompleteLabelWithClearDigits = buildMedicineBoxLabel(`CN 71272
+712729-4`);
+
+    if ('code' in incompleteLabelWithClearDigits) {
+      throw new Error('expected label');
+    }
+
+    expect(incompleteLabelWithClearDigits.nationalCode).toBe('712729');
+  });
+
+  it('reads national code in Spanish colon check-digit format (DEMILOS EMU)', () => {
+    const minimal = buildMedicineBoxLabel('728979:1 O');
+    if ('code' in minimal) {
+      throw new Error('expected label');
+    }
+    expect(minimal.nationalCode).toBe('728979');
+
+    const withSecondaryDigits = buildMedicineBoxLabel(`DEMILOS
+728979:1 O
+123456`);
+    if ('code' in withSecondaryDigits) {
+      throw new Error('expected label');
+    }
+    expect(withSecondaryDigits.nationalCode).toBe('728979');
+
+    const labeled = buildMedicineBoxLabel('CN 728979:1 O');
+    if ('code' in labeled) {
+      throw new Error('expected label');
+    }
+    expect(labeled.nationalCode).toBe('728979');
+  });
+
+  it('ignores ambiguous embedded digits and isolated lot lines', () => {
+    const ambiguousEmbedded = buildMedicineBoxLabel(`PARACETAMOL CHINOIN 712729 mg
+123456 ref`);
+    if ('code' in ambiguousEmbedded) {
+      throw new Error('expected label');
+    }
+    expect(ambiguousEmbedded.nationalCode).toBeNull();
+
+    const splitLot = buildMedicineBoxLabel(`700 mg
+30 comprimidos
+Lote
+998877`);
+    if ('code' in splitLot) {
+      throw new Error('expected label');
+    }
+    expect(splitLot.nationalCode).toBeNull();
+  });
+
+  it('separates concentration from pack quantities and supports compound strengths', () => {
+    const jarabe = buildMedicineBoxLabel(`SOLUCION ORAL
+100 mg/5 ml
+20 gotas`);
+
+    if ('code' in jarabe) {
+      throw new Error('expected label');
+    }
+
+    expect(jarabe.concentration).toBe('100 mg/5 ml');
+    expect(jarabe.presentation?.toLowerCase()).toContain('gotas');
+    expect(jarabe.concentration).not.toBe('20 g');
+
+    const grageas = buildMedicineBoxLabel(`ANTIACIDO
+30 grageas`);
+
+    if ('code' in grageas) {
+      throw new Error('expected label');
+    }
+
+    expect(grageas.concentration).toBeNull();
+    expect(grageas.presentation?.toLowerCase()).toContain('gragea');
+  });
+
+  it('continues principio activo on the next line when the header is alone', () => {
+    const result = buildMedicineBoxLabel(`OMEPRAZOL 20 mg
+Principio activo:
+OMEPRAZOL
+20 capsulas`);
+
+    if ('code' in result) {
+      throw new Error('expected label');
+    }
+
+    expect(result.activeIngredient).toBe('OMEPRAZOL');
+  });
 });
