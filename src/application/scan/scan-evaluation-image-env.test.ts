@@ -2,29 +2,40 @@ import { describe, expect, it } from 'vitest';
 import { isScanEvaluationImagesBuildEnabled } from './scan-evaluation-image-env.js';
 
 describe('isScanEvaluationImagesBuildEnabled', () => {
-  it('rejects evaluation images on public production bundles even when the flag is true', () => {
+  it('rejects evaluation images when the release channel is production, even with the flag on', () => {
     expect(
       isScanEvaluationImagesBuildEnabled('true', {
-        production: true,
         releaseChannel: 'production',
       }),
     ).toBe(false);
   });
 
-  it('allows evaluation images on internal_evaluation production bundles when the flag is set', () => {
+  it('allows evaluation images only for internal_evaluation when the flag is on', () => {
     expect(
       isScanEvaluationImagesBuildEnabled('true', {
-        production: true,
         releaseChannel: 'internal_evaluation',
       }),
     ).toBe(true);
   });
 
-  it('allows the flag in local dev (non-production) with default production channel', () => {
+  it('does not treat import.meta.env.PROD as a bypass: production channel stays off regardless of prod flag', () => {
+    // Regression: previously non-PROD dev builds could enable the flag on channel production.
     expect(
       isScanEvaluationImagesBuildEnabled('true', {
-        production: false,
         releaseChannel: 'production',
+      }),
+    ).toBe(false);
+    expect(
+      isScanEvaluationImagesBuildEnabled('1', {
+        releaseChannel: 'production',
+      }),
+    ).toBe(false);
+  });
+
+  it('enables internal_evaluation with the flag regardless of production bundle semantics', () => {
+    expect(
+      isScanEvaluationImagesBuildEnabled('true', {
+        releaseChannel: 'internal_evaluation',
       }),
     ).toBe(true);
   });
@@ -32,7 +43,6 @@ describe('isScanEvaluationImagesBuildEnabled', () => {
   it('rejects when the flag is off', () => {
     expect(
       isScanEvaluationImagesBuildEnabled(undefined, {
-        production: false,
         releaseChannel: 'internal_evaluation',
       }),
     ).toBe(false);

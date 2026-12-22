@@ -4,11 +4,6 @@ import {
   type AppReleaseChannel,
 } from '../release/app-release-channel.js';
 
-function isViteProductionBuild(): boolean {
-  const env = (import.meta as ImportMeta & { env?: { PROD?: boolean } }).env;
-  return env?.PROD === true;
-}
-
 function isEvaluationImagesFlagEnabled(raw: string | undefined): boolean {
   if (raw === undefined) {
     return false;
@@ -18,13 +13,12 @@ function isEvaluationImagesFlagEnabled(raw: string | undefined): boolean {
 }
 
 /**
- * Build flag for evaluation JPEGs. Disabled for public production (`VITE_APP_RELEASE_CHANNEL` unset o `production`).
- * Internal Android evaluation builds use `--mode scan-evaluation` (véase `.env.scan-evaluation` y `docs/COMMANDS.md`).
+ * Imágenes de evaluación solo con canal `internal_evaluation` y flag activo (independiente de `import.meta.env.PROD`).
+ * Véase `build:scan-evaluation` y validación Gradle en `docs/COMMANDS.md`.
  */
 export function isScanEvaluationImagesBuildEnabled(
   rawFlag: string | undefined,
   options?: {
-    production?: boolean;
     releaseChannel?: AppReleaseChannel;
   },
 ): boolean {
@@ -32,14 +26,7 @@ export function isScanEvaluationImagesBuildEnabled(
     return false;
   }
   const channel = options?.releaseChannel ?? readAppReleaseChannelFromVite();
-  const production = options?.production ?? isViteProductionBuild();
-  if (channel === 'internal_evaluation') {
-    return true;
-  }
-  if (channel === 'production' && production) {
-    return false;
-  }
-  return true;
+  return channel === 'internal_evaluation';
 }
 
 export function scanEvaluationImagesEnabledFromVite(): boolean {
