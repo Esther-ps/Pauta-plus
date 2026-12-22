@@ -2,6 +2,8 @@
 
 Casos mínimos para contrastar parseo de dominio y flujo Android. Los IDs enlazan con tests en `src/domain/scan/*.test.ts`, `src/application/scan/*.test.ts`, `src/infrastructure/scan/*.test.ts` y `src/presentation/scan/*.test.tsx`.
 
+## Automatizado (dominio / cliente)
+
 | ID | Entrada | CN / resultado esperado | Automatizado |
 | --- | --- | --- | --- |
 | BC-EAN-01 | EAN-13 NTIN `847000` + CN válido + checksum EAN | CN `728979` | `parse-medicine-box-barcodes.test.ts` |
@@ -16,5 +18,20 @@ Casos mínimos para contrastar parseo de dominio y flujo Android. Los IDs enlaza
 | BC-ADP-01 | Adaptador: OCR vacío + EAN NTIN | `recognized` con barras | `create-medicine-box-image-adapter.test.ts` |
 | BC-OCR-01 | OCR válido sin barcode | Campos OCR como antes | `recognize-medicine-box.test.ts`, sesión |
 | BC-OCR-02 | OCR con PC/GTIN `0847000…` impreso | CN derivado NTIN en formulario | `extract-national-code-from-ocr-pharma-identifier.test.ts` |
-| BC-DM-04 | Data Matrix en esquina (recorte nativo) | CN tras reescaneo por región | Manual pendiente + diag `regionCropDataMatrix` |
-| BC-MAN-01 | Cámara / galería emulador Pautaplus | CN coherente con NTIN de laboratorio | Manual pendiente |
+
+## Manual en Android (2026-12-22)
+
+Registro de contrastes en dispositivo o emulador. **No** marcar como superado lo que no se haya completado.
+
+| ID | Escenario | Resultado | Notas |
+| --- | --- | --- | --- |
+| BC-MAN-EAN-01 | EAN-13 farmacéutico (NTIN), cámara o galería | **Superado** | CN coherente con el envase. |
+| BC-MAN-NTIN-01 | Extracción de CN desde NTIN en código de barras | **Superado** | Reglas dominio + lectura nativa. |
+| BC-MAN-OCR-NTIN-01 | CN desde NTIN/GTIN **impreso** (OCR), fotos de envases reales | **Superado** | Sin sustituir validación de barcode directo. |
+| BC-MAN-CIMA-01 | Búsqueda CIMA por CN y por nombre comercial | **Superado** | Tras revisión humana habitual. |
+| BC-MAN-FERPLEX-01 | Ferplex: nombre mal interpretado por OCR | **Superado** | CIMA devuelve resultados tras **corregir manualmente** el nombre en revisión. |
+| BC-MAN-01 | Cámara / galería emulador Pautaplus, medicamentos de laboratorio | **Pendiente** | Contraste sistemático en AVD; no bloquea cierre de #81. |
+| BC-DM-04 | Decodificación **directa** Data Matrix (imagen completa y recorte `regionCropDataMatrix`) | **Pendiente** | Seguimiento: [#84](https://github.com/Esther-ps/Pauta-plus/issues/84). |
+| BC-MAN-GTIN-01 | GTIN sin CN embebido (regla NTIN/712 no aplica) | **Trasladado** | Integración Nomenclátor: [#83](https://github.com/Esther-ps/Pauta-plus/issues/83). |
+
+Suplementos y borrador OCR de envases no medicamento: issue abierta [#80](https://github.com/Esther-ps/Pauta-plus/issues/80).

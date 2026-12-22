@@ -140,6 +140,10 @@ En Android, el catálogo y el vademécum leen el texto y, cuando la foto lo perm
 
 `mergeMedicineBoxLabelFromSources` combina OCR y barcode: un CN barcode fiable **sustituye** un CN OCR vacío; si OCR y barcode discrepan o hay varios CN barcode, `nationalCodeResolutionRequired` bloquea CIMA hasta **confirmación explícita** de un candidato (editar el campo no resuelve el conflicto). Si el OCR falla por texto vacío pero hay CN barcode fiable, el reconocimiento sigue siendo válido con borrador OCR vacío.
 
+**Contraste manual (2026-12-22):** en dispositivo físico se validaron EAN-13 NTIN, derivación de CN desde NTIN impreso (OCR), búsqueda CIMA por CN y nombre (incl. corrección manual del nombre OCR en Ferplex). La **decodificación directa** del Data Matrix (BC-DM-04) sigue **pendiente** ([#84](https://github.com/Esther-ps/Pauta-plus/issues/84)). Los GTIN sin regla NTIN/712 cerrada quedan para el Nomenclátor offline ([#83](https://github.com/Esther-ps/Pauta-plus/issues/83)). Detalle por caso: [validation/barcode-scan-matrix.md](validation/barcode-scan-matrix.md).
+
+**Diagnóstico en revisión:** el panel `BarcodeScanDiagPanel` solo aparece si `VITE_SCAN_EVALUATION_DIAG=true` y el manifiesto **no** es canal `production` (`isScanLocalDiagEnabled`); la APK de tienda no muestra banderas de escaneo.
+
 ### Borrador del envase y enlace con CIMA
 
 Tras `normalizeMedicineBoxOcrText`, `buildMedicineBoxLabel` obtiene hasta cinco campos (nombre comercial, principio activo, concentración, presentación, código nacional) y conserva las líneas leídas. Cada campo solo se rellena si hay **una** evidencia no ambigua en el texto (misma regla para concentración, presentación y nombre).
