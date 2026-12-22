@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
-    <external-path name="my_images" path="." />
-    <cache-path name="my_cache_images" path="." />
+    <!-- @capacitor/camera@9: captura en getExternalFilesDir(Pictures) (CameraUtils.createImageFile). -->
+    <external-files-path name="capacitor_camera_pictures" path="Pictures/" />
+    <!-- @capacitor/camera@9: copias temporales en cacheDir (IonCameraUtils / LegacyCameraFlow). -->
+    <cache-path name="capacitor_camera_cache" path="." />
+    <!-- @capacitor/share@9 + Filesystem Cache: informes PDF en pauta-plus/share-temp. -->
+    <cache-path name="pauta_share_cache" path="pauta-plus/" />
 </paths>

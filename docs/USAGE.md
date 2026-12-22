@@ -42,7 +42,7 @@ Comprobaciones automatizadas y build local: [COMMANDS.md](COMMANDS.md) y [README
 | --- | --- | --- |
 | `privacy-v2` | Guardar medicación, pautas e historial en el dispositivo; recordatorios de pauta | Catálogo, panel, historial, PDF, CIMA tras el alta, OCR (salvo pantalla de privacidad) |
 | `scan-telemetry-v2` | Métricas técnicas del escaneo hacia PostHog (UE) | Ninguna función de producto; solo envío opcional de observaciones acotadas en Android |
-| `scan-evaluation-image-v1` | JPEG re-encodada del intento hacia PostHog (`scan_evaluation_image`) | Build con `VITE_SCAN_EVALUATION_IMAGES`, métricas activas y fotografías de prueba sin datos personales |
+| `scan-evaluation-image-v1` | JPEG re-encodada del intento hacia PostHog (`scan_evaluation_image`) | Compilación interna Android (`build:scan-evaluation` + `PAUTA_INTERNAL_SCAN_EVAL`, APK `.scaneval`); métricas activas; solo fotografías de prueba |
 
 Retirar `privacy-v2` bloquea el uso de datos locales hasta volver a consentir o borrar. Retirar telemetría o evaluación visual detiene el envío correspondiente sin afectar al OCR ni al catálogo. Detalle normativo y de payload: [CONSTITUTION.md](CONSTITUTION.md) (§8), [THIRD_PARTY.md](THIRD_PARTY.md).
 
@@ -56,7 +56,7 @@ En **Privacidad** (primera vez) hay dos interruptores **independientes** entre s
 
 **Métricas técnicas (`scan-telemetry-v2`):** solo en Android, con proyecto PostHog EU configurado y el interruptor activo, la app puede enviar a PostHog el curso **técnico** del escaneo vía `posthog-js`: cierre de sesión, campos del borrador con texto sobre cinco, duraciones, códigos de fallo y, por intento sobre foto, `attemptId` y **medidas numéricas** locales de calidad de imagen. **No se envían fotografías** ni el texto leído, los nombres ni las pautas. GeoIP desactivado en el evento (`$geoip_disable`). Borrar datos locales no borra copias ya recibidas en PostHog.
 
-**Imágenes de evaluación (`scan-evaluation-image-v1`):** canal **distinto** de las métricas. Solo si el build lleva `VITE_SCAN_EVALUATION_IMAGES`, PostHog EU está configurado y están activos **ambos** interruptores (métricas e imágenes), Android puede enviar el evento `scan_evaluation_image` con una JPEG re-encodada del intento (véase [Escanear el envase](#escanear-el-envase-en-android)). Activar solo métricas **no** sube fotos. Detalle de payload y límites: [THIRD_PARTY.md](THIRD_PARTY.md).
+**Imágenes de evaluación (`scan-evaluation-image-v1`):** canal **distinto** de las métricas. En la APK pública (`plus.pauta.app`) el envío está **bloqueado en el cliente**. Solo en la compilación interna documentada en [COMMANDS.md](COMMANDS.md) (`internal_evaluation` + Gradle `.scaneval`), con PostHog EU y **ambos** interruptores (métricas e imágenes), Android puede enviar `scan_evaluation_image` con una JPEG re-encodada del intento (véase [Escanear el envase](#escanear-el-envase-en-android)). Activar solo métricas **no** sube fotos. Detalle: [THIRD_PARTY.md](THIRD_PARTY.md).
 
 > **Aviso:** pauta+ organiza información personal; no diagnostica ni recomienda tratamientos. Ver [CONSTITUTION.md](CONSTITUTION.md).
 
@@ -85,7 +85,7 @@ Las **métricas técnicas** de ese flujo (sin fotografías) solo salen con `scan
 
 Para **contrastar calidad de imagen y resultado del OCR**, repite el mismo conjunto de fotos de prueba (ficticias o de caja de medicamento de laboratorio) en el emulador o dispositivo con telemetría activada y revisa en PostHog los eventos `attempt_succeeded` y `attempt_failed` agrupados por `attemptId` y por las puntuaciones de imagen. La app no rechaza fotos por umbral de calidad.
 
-**Evaluación visual del intento (opcional):** con `VITE_SCAN_EVALUATION_IMAGES` en el build, PostHog EU configurado, **Compartir estadísticas del escaneo** activo y **Enviar fotos de prueba del escaneo** activo en Ajustes, Android puede enviar el evento `scan_evaluation_image` (JPEG re-encodada en `evaluationImageDataUrl`, sin EXIF ni texto leído). En PostHog, filtra por `scan_evaluation_image` y `attemptId` y revisa la imagen en el evento; correlación con métricas del mismo `attemptId`. Para decodificar `evaluationImageDataUrl` fuera de PostHog (sin red), usa el visor estático en [tools/ocr-viewer/README.md](../tools/ocr-viewer/README.md), que no forma parte de la APK. Usa solo fotografías de prueba. Comportamiento y límites: [THIRD_PARTY.md](THIRD_PARTY.md) y [ARCHITECTURE.md](ARCHITECTURE.md).
+**Evaluación visual del intento (opcional, solo build interno):** no disponible en la APK de tienda. Con `pnpm run android:assemble:scan-evaluation`, PostHog EU, **Compartir estadísticas del escaneo** y **Enviar fotos de prueba del escaneo** activos en Ajustes, la APK interna puede enviar `scan_evaluation_image` (JPEG en `evaluationImageDataUrl`, sin EXIF ni texto leído). En PostHog, filtra por `scan_evaluation_image` y `attemptId`. Visor local: [tools/ocr-viewer/README.md](../tools/ocr-viewer/README.md). Solo fotografías de prueba. Límites: [THIRD_PARTY.md](THIRD_PARTY.md) y [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Consultar CIMA-AEMPS
 

@@ -23,6 +23,29 @@ Ejecuta estos comandos en la **raíz del repositorio** (carpeta con `package.jso
 | `pnpm audit` | Auditoría de vulnerabilidades conocidas |
 | `pnpm run cap:sync` | Copia `dist/` a `android/` y actualiza plugins Capacitor |
 | `pnpm run android:prepare` | `build` + `cap:sync` (antes de Run en Android Studio) |
+| `pnpm run android:assemble:debug` | `android:prepare` + Gradle `assembleDebug` (APK pública `plus.pauta.app`) |
+| `pnpm run build:scan-evaluation` | Bundle Vite modo `scan-evaluation` (`.env.scan-evaluation`; escribe `dist/release-build-manifest.json`) |
+| `pnpm run android:assemble:scan-evaluation` | `build:scan-evaluation` + `cap:sync` + Gradle con `PAUTA_INTERNAL_SCAN_EVAL=true` (APK `plus.pauta.app.scaneval`) |
+
+### Alineación web ↔ Android (evaluación OCR)
+
+Cada `vite build` genera `release-build-manifest.json` en `dist/` (canal y flag de imágenes). Tras `cap:sync` queda en `android/app/src/main/assets/public/`. La tarea Gradle **`validatePautaReleaseChannel`** (antes de `preBuild`) **falla** si:
+
+- el manifiesto es `internal_evaluation` y Gradle no lleva `PAUTA_INTERNAL_SCAN_EVAL=true` (evita evaluación bajo `plus.pauta.app`);
+- el manifiesto es `production` y Gradle lleva `PAUTA_INTERNAL_SCAN_EVAL=true`;
+- el canal interno no declara `scanEvaluationImagesRequested: true`.
+
+Comprobación automatizada en TypeScript: `release-build-alignment.test.ts`.
+
+### Compilación interna de evaluación OCR (Android)
+
+Solo mantenimiento o pruebas con **fotografías ficticias**, conservando los consentimientos `scan-telemetry-v2` y `scan-evaluation-image-v1`. No sustituye la validación funcional de la issue #70.
+
+1. PostHog EU en `.env` (como en builds normales).
+2. **`pnpm run android:assemble:scan-evaluation`** (o los pasos sueltos: `build:scan-evaluation`, `cap:sync`, `PAUTA_INTERNAL_SCAN_EVAL=true` + `assembleDebug`). El script interno fija el sufijo Gradle; la APK **no** es publicable como `plus.pauta.app`.
+3. Release pública: **`pnpm run android:assemble:debug`** (canal `production` en el manifiesto).
+
+El `FileProvider` (`android/app/src/main/res/xml/file_paths.xml`) expone solo rutas usadas por `@capacitor/camera@9` (`Pictures/` en almacenamiento de la app y `cacheDir`) y por `@capacitor/share@9` / informes PDF (`cache/pauta-plus/`).
 
 ### TypeScript
 

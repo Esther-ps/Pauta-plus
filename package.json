@@ -11,10 +11,13 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:scan-evaluation": "tsc -b && vite build --mode scan-evaluation",
     "test": "vitest run",
     "check:boundaries": "depcruise --config .dependency-cruiser.cjs src",
     "cap:sync": "cap sync android",
-    "android:prepare": "pnpm run build && pnpm run cap:sync"
+    "android:prepare": "pnpm run build && pnpm run cap:sync",
+    "android:assemble:debug": "pnpm run android:prepare && node scripts/android-assemble-debug.mjs",
+    "android:assemble:scan-evaluation": "pnpm run build:scan-evaluation && pnpm run cap:sync && node scripts/android-assemble-scan-evaluation.mjs"
   },
   "dependencies": {
     "@capacitor-community/sqlite": "8.1.1",

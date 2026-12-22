@@ -15,8 +15,8 @@ function BootstrapGate() {
       try {
         const persistence = await openAppPersistence();
         if (active) setProps(createAppRootProps(persistence));
-      } catch (error: unknown) {
-        console.error('Failed to open local database', error);
+      } catch {
+        console.error('Failed to open local database (code: local_db.open_failed)');
         if (active) setFailed(true);
       }
     })();
