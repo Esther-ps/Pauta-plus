@@ -19,6 +19,7 @@ import {
   lineLooksLikeAlphanumericIdentifierValue,
   lineLooksLikeCommercialPhraseNotActive,
   lineLooksLikeConfidentUnlabeledActive,
+  lineLooksLikeSerialNumberTaggedLine,
   lineLooksLikeInnStrengthLine,
   lineLooksLikeCommercialSubtitle,
   lineLooksLikeCodeLabelOnly,
@@ -145,6 +146,9 @@ function lineInheritsSerialOrLotLabel(previousLine: string | null): boolean {
 }
 
 function lineShouldNotContributeUnlabeledCn(line: string, previousLine: string | null): boolean {
+  if (lineLooksLikeSerialNumberTaggedLine(line)) {
+    return true;
+  }
   if (lineLooksLikeNonNationalCodeContext(line)) {
     return true;
   }

@@ -424,6 +424,17 @@ ABC123456789`);
     expect(result.commercialName).not.toMatch(/847000|ABC123/i);
   });
 
+  it('treats compact SN serial lines as logistics, not commercial name', () => {
+    const result = buildMedicineBoxLabel(`PRODUCTO Z
+SN:123ABC789
+SN.9988776655`);
+    if ('code' in result) {
+      throw new Error('expected label');
+    }
+    expect(result.commercialName).toBe('PRODUCTO Z');
+    expect(result.nationalCode).toBeNull();
+  });
+
   it('does not join a third header line into the commercial name', () => {
     const result = buildMedicineBoxLabel(`MARCA UNO
 Linea comercial breve

@@ -1,4 +1,9 @@
 import {
+  lineIsConsecutivePcSnBeforeIndex,
+  lineLooksLikeSerialNumberLabelOnly,
+  lineLooksLikeSerialNumberTaggedLine,
+} from './medicine-box-ocr-line-roles.js';
+import {
   nationalCodeFromPharmaNtinEan13,
   nationalCodeFromPharmaNtinGtin14,
   SPANISH_PHARMA_NTIN_EAN13_PREFIX,
@@ -19,28 +24,15 @@ function normalizeForMatch(text: string): string {
   return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 }
 
-function lineLooksLikePcLabelOnly(line: string): boolean {
-  return /^(?:pc)\s*[:.]?\s*$/i.test(normalizeForMatch(line));
-}
-
-function lineLooksLikeSnLabelOnly(line: string): boolean {
-  return /^(?:sn)\s*[:.]?\s*$/i.test(normalizeForMatch(line));
-}
-
 function lineIsNtinAfterConsecutivePcSnLabels(
   lines: readonly string[],
   index: number,
 ): boolean {
-  if (index < 2) {
-    return false;
-  }
   const line = lines[index] ?? '';
   if (!lineLooksLikePharmaIdentifierValue(line)) {
     return false;
   }
-  const snLine = lines[index - 1] ?? '';
-  const pcLine = lines[index - 2] ?? '';
-  return lineLooksLikeSnLabelOnly(snLine) && lineLooksLikePcLabelOnly(pcLine);
+  return lineIsConsecutivePcSnBeforeIndex(lines, index);
 }
 
 function lineLooksLikeLotSerialOrExpiry(
@@ -56,9 +48,13 @@ function lineLooksLikeLotSerialOrExpiry(
   if (DATE_LIKE.test(line)) {
     return true;
   }
+  if (lineLooksLikeSerialNumberTaggedLine(line)) {
+    return true;
+  }
   if (
     previousLine !== null &&
-    /^(?:lote|lot|serie|serial|sn)\s*[:.]?\s*$/i.test(normalizeForMatch(previousLine))
+    (lineLooksLikeSerialNumberLabelOnly(previousLine) ||
+      /^(?:lote|lot|serie|serial)\s*[:.]?\s*$/i.test(normalizeForMatch(previousLine)))
   ) {
     if (lineIsNtinAfterConsecutivePcSnLabels(lines, index)) {
       return false;
@@ -66,14 +62,6 @@ function lineLooksLikeLotSerialOrExpiry(
     return true;
   }
   return false;
-}
-
-function lineIsExplicitSerialNumber(line: string): boolean {
-  const normalized = normalizeForMatch(line);
-  if (/^\s*sn\s*[:.]?\s+\S/i.test(normalized) && !/\b(?:pc|gtin|ntin)\b/i.test(normalized)) {
-    return true;
-  }
-  return /^\s*sn\s+/i.test(normalized) && !/\b(?:pc|gtin|ntin)\b/i.test(normalized);
 }
 
 function pharmaNationalCodesFromDigitRuns(text: string): string[] {
@@ -141,7 +129,7 @@ export function nationalCodeFromOcrPharmaProductIdentifiers(lines: readonly stri
     if (lineLooksLikeLotSerialOrExpiry(line, previousLine ?? null, lines, index)) {
       continue;
     }
-    if (lineIsExplicitSerialNumber(line)) {
+    if (lineLooksLikeSerialNumberTaggedLine(line)) {
       continue;
     }
 

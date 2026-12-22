@@ -48,6 +48,25 @@ describe('nationalCodeFromOcrPharmaProductIdentifiers', () => {
     expect(nationalCodeFromOcrPharmaProductIdentifiers(lines)).toBe('682617');
   });
 
+  it('does not treat NTIN as CN when PC and SN labels are not consecutive before it', () => {
+    const gtin14 = gtin14ForCn('682617');
+    const lines = ['MARCA', 'PC', 'Cad. 12/2028', 'SN', gtin14];
+    expect(nationalCodeFromOcrPharmaProductIdentifiers(lines)).toBeNull();
+  });
+
+  it('ignores compact SN prefix lines with serial or NTIN digit runs', () => {
+    const gtin14 = gtin14ForCn('682617');
+    expect(nationalCodeFromOcrPharmaProductIdentifiers([`SN:${gtin14}`])).toBeNull();
+    expect(nationalCodeFromOcrPharmaProductIdentifiers(['SN:123ABC789'])).toBeNull();
+    expect(nationalCodeFromOcrPharmaProductIdentifiers([`SN.${gtin14}`])).toBeNull();
+  });
+
+  it('accepts PC and SN label variants before the printed NTIN', () => {
+    const gtin14 = gtin14ForCn('682617');
+    const lines = ['MARCA', 'PC:', 'SN.', gtin14];
+    expect(nationalCodeFromOcrPharmaProductIdentifiers(lines)).toBe('682617');
+  });
+
   it('returns null when two distinct pharma GTINs disagree', () => {
     const a = gtin14ForCn('111111');
     const b = gtin14ForCn('222222');

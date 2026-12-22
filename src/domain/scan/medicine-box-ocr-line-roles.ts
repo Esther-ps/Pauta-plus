@@ -115,6 +115,9 @@ export function isLogisticsLine(line: string, previousLine: string | null): bool
   if (lineLooksLikeLogisticsTaggedLine(line)) {
     return true;
   }
+  if (lineLooksLikeSerialNumberTaggedLine(line)) {
+    return true;
+  }
   if (lineInheritsCodeLabel(previousLine)) {
     return true;
   }
@@ -139,8 +142,43 @@ export function lineLooksLikeActiveIngredientUnlabeled(line: string): boolean {
   return false;
 }
 
+export function lineLooksLikeProductCodeLabelOnly(line: string): boolean {
+  return /^(?:pc)\s*[:.]?\s*$/i.test(normalizeOcrLineForMatch(line));
+}
+
 export function lineLooksLikeSerialNumberLabelOnly(line: string): boolean {
   return /^(?:sn|serie|serial)\s*[:.]?\s*$/i.test(normalizeOcrLineForMatch(line));
+}
+
+/**
+ * Serie en la misma línea: SN, SN:, SN. o SN[:.]valor sin espacio (p. ej. SN:123ABC).
+ */
+export function lineLooksLikeSerialNumberTaggedLine(line: string): boolean {
+  const normalized = normalizeOcrLineForMatch(line.trim());
+  if (/\b(?:pc|gtin|ntin)\b/.test(normalized)) {
+    return false;
+  }
+  if (lineLooksLikeSerialNumberLabelOnly(line)) {
+    return true;
+  }
+  if (/^sn[:.]\S/.test(normalized)) {
+    return true;
+  }
+  if (/^sn(?:\s+|\s*[:.])(?!\s*$).+/.test(normalized)) {
+    return true;
+  }
+  return /^serie\s*[:.]?\s+\S|^serial\s*[:.]?\s+\S/.test(normalized);
+}
+
+/** Etiquetas PC y SN en las dos líneas inmediatamente anteriores a `index`. */
+export function lineIsConsecutivePcSnBeforeIndex(lines: readonly string[], index: number): boolean {
+  if (index < 2) {
+    return false;
+  }
+  return (
+    lineLooksLikeProductCodeLabelOnly(lines[index - 2] ?? '') &&
+    lineLooksLikeSerialNumberLabelOnly(lines[index - 1] ?? '')
+  );
 }
 
 export function lineInheritsSerialNumberLabel(previousLine: string | null): boolean {
@@ -175,10 +213,10 @@ export function lineLooksLikeAlphanumericIdentifierValue(
   if (lineLooksLikeSupplementCommercialLine(trimmed)) {
     return false;
   }
-  if (/^(?:pc|sn|gtin|ntin|cn)\s+\S/i.test(trimmed)) {
+  if (/^(?:pc|gtin|ntin|cn)\s+\S/i.test(trimmed)) {
     return true;
   }
-  if (/^(?:sn)\s*[:.]?\s+\S/i.test(trimmed)) {
+  if (lineLooksLikeSerialNumberTaggedLine(trimmed)) {
     return true;
   }
   const doses = concentrationCandidatesOnLine(trimmed);

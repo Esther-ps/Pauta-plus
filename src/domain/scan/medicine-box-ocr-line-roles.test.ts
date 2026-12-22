@@ -7,7 +7,9 @@ import {
   lineLooksLikeFormOnlyPresentation,
   lineLooksLikeCommercialPhraseNotActive,
   lineLooksLikeSerialNumberLabelOnly,
+  lineLooksLikeSerialNumberTaggedLine,
   lineLooksLikeSupplementCommercialLine,
+  lineIsConsecutivePcSnBeforeIndex,
   logisticsLineIndices,
 } from './medicine-box-ocr-line-roles.js';
 
@@ -31,6 +33,16 @@ describe('medicine-box-ocr-line-roles', () => {
     expect(lineLooksLikeSerialNumberLabelOnly('SN')).toBe(true);
     expect(lineLooksLikeSerialNumberLabelOnly('SN:')).toBe(true);
     expect(lineLooksLikeSerialNumberLabelOnly('SN.')).toBe(true);
+    expect(lineLooksLikeSerialNumberTaggedLine('SN:123ABC789')).toBe(true);
+    expect(lineLooksLikeSerialNumberTaggedLine('SN.123ABC789')).toBe(true);
+    expect(lineLooksLikeSerialNumberTaggedLine('SN 123ABC')).toBe(true);
+    expect(isLogisticsLine('SN:123ABC789', null)).toBe(true);
+    expect(
+      lineIsConsecutivePcSnBeforeIndex(['PC', 'SN', '0847000123456789'], 2),
+    ).toBe(true);
+    expect(
+      lineIsConsecutivePcSnBeforeIndex(['PC', 'OTRO', 'SN', '0847000123456789'], 3),
+    ).toBe(false);
   });
 
   it('matches pharmaceutical forms on word boundaries only', () => {
