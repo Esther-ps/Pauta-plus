@@ -23,7 +23,7 @@ export function BarcodeScanDiagPanel({ diag }: BarcodeScanDiagPanelProps) {
   }
 
   return (
-    <aside className="rounded-box border border-dashed border-base-300 bg-base-200/40 p-3 text-xs text-base-content/80">
+    <aside className="rounded-box border border-base-300 bg-base-100 p-3 text-xs text-base-content shadow-sm">
       <p className="font-semibold text-base-content">{SCAN_BARCODE_DIAG_TITLE}</p>
       <ul className="mt-2 space-y-1">
         <li>

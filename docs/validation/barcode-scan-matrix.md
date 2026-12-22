@@ -15,5 +15,6 @@ Casos mínimos para contrastar parseo de dominio y flujo Android. Los IDs enlaza
 | BC-MRG-03 | Varios CN distintos entre barcodes | Ambigüedad; elección explícita | `merge-medicine-box-label-from-sources.test.ts` |
 | BC-ADP-01 | Adaptador: OCR vacío + EAN NTIN | `recognized` con barras | `create-medicine-box-image-adapter.test.ts` |
 | BC-OCR-01 | OCR válido sin barcode | Campos OCR como antes | `recognize-medicine-box.test.ts`, sesión |
+| BC-OCR-02 | OCR con PC/GTIN `0847000…` impreso | CN derivado NTIN en formulario | `extract-national-code-from-ocr-pharma-identifier.test.ts` |
 | BC-DM-04 | Data Matrix en esquina (recorte nativo) | CN tras reescaneo por región | Manual pendiente + diag `regionCropDataMatrix` |
 | BC-MAN-01 | Cámara / galería emulador Pautaplus | CN coherente con NTIN de laboratorio | Manual pendiente |

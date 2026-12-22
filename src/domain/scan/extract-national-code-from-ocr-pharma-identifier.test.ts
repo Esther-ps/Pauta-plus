@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest';
+import { nationalCodeFromOcrPharmaProductIdentifiers } from './extract-national-code-from-ocr-pharma-identifier.js';
+import { spanishNationalCodeCheckDigit } from './spanish-pharma-national-code.js';
+import { buildMedicineBoxLabel } from './build-medicine-box-label.js';
+
+function gtin14ForCn(six: string): string {
+  const seven = `${six}${spanishNationalCodeCheckDigit(six)}`;
+  return `0847000${seven}`;
+}
+
+describe('nationalCodeFromOcrPharmaProductIdentifiers', () => {
+  it('extracts CN from GTIN on the line after PC label', () => {
+    const gtin14 = gtin14ForCn('682617');
+    const lines = ['NOMBRE MEDICAMENTO', 'PC', gtin14, 'Lote ABC123'];
+    expect(nationalCodeFromOcrPharmaProductIdentifiers(lines)).toBe('682617');
+  });
+
+  it('extracts CN from GTIN on the same line as GTIN label', () => {
+    const gtin14 = gtin14ForCn('682617');
+    expect(nationalCodeFromOcrPharmaProductIdentifiers([`GTIN ${gtin14}`])).toBe('682617');
+  });
+
+  it('extracts CN from standalone pharma NTIN digit line', () => {
+    const gtin14 = gtin14ForCn('728979');
+    expect(nationalCodeFromOcrPharmaProductIdentifiers([gtin14])).toBe('728979');
+  });
+
+  it('ignores lot numbers even when six digits appear', () => {
+    const gtin14 = gtin14ForCn('682617');
+    const lines = [`GTIN ${gtin14}`, 'Lote', '123456'];
+    expect(nationalCodeFromOcrPharmaProductIdentifiers(lines)).toBe('682617');
+  });
+
+  it('returns null when two distinct pharma GTINs disagree', () => {
+    const a = gtin14ForCn('111111');
+    const b = gtin14ForCn('222222');
+    expect(nationalCodeFromOcrPharmaProductIdentifiers([`GTIN ${a}`, `NTIN ${b}`])).toBeNull();
+  });
+});
+
+describe('buildMedicineBoxLabel pharma GTIN OCR', () => {
+  it('fills national code from printed PC/GTIN 0847000… via buildMedicineBoxLabel', () => {
+    const gtin14 = gtin14ForCn('682617');
+    const raw = `OMEPRAZOL 20 mg\n30 capsulas\nPC\n${gtin14}`;
+    const label = buildMedicineBoxLabel(raw);
+    if ('code' in label) {
+      throw new Error('expected label');
+    }
+    expect(label.nationalCode).toBe('682617');
+  });
+});

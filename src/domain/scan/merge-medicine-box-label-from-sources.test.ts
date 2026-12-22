@@ -68,4 +68,14 @@ describe('mergeMedicineBoxLabelFromSources', () => {
     expect(merged.label.nationalCode).toBe('728979');
     expect(merged.nationalCodeProvenance).toBe('barcode');
   });
+
+  it('aligns OCR GTIN-derived CN with matching barcode without conflict', () => {
+    const merged = mergeMedicineBoxLabelFromSources(
+      { ...emptyOcrLabel, nationalCode: '682617' },
+      { ...noBarcode, nationalCodeCandidates: ['682617'] },
+    );
+    expect(merged.nationalCodeConflict).toBe(false);
+    expect(merged.nationalCodeResolutionRequired).toBe(false);
+    expect(merged.label.nationalCode).toBe('682617');
+  });
 });
