@@ -111,4 +111,49 @@ C.N. 654321`);
 
     expect(result.nationalCode).toBeNull();
   });
+
+  it('detects every labeled national code on the same line and rejects ambiguity', () => {
+    const duplicate = buildMedicineBoxLabel('CN: 712729 | C.N. 712729');
+    if ('code' in duplicate) {
+      throw new Error('expected label');
+    }
+    expect(duplicate.nationalCode).toBe('712729');
+
+    const ambiguous = buildMedicineBoxLabel('CN 712729 / CN 654321 en la misma línea');
+    if ('code' in ambiguous) {
+      throw new Error('expected label');
+    }
+    expect(ambiguous.nationalCode).toBeNull();
+  });
+
+  it('does not treat lot or expiry numbers as national code without a complete labeled CN', () => {
+    const lotOnly = buildMedicineBoxLabel(`PARACETAMOL 500 mg
+Lote 123456
+Cad. 12/2028`);
+
+    if ('code' in lotOnly) {
+      throw new Error('expected label');
+    }
+    expect(lotOnly.nationalCode).toBeNull();
+
+    const incompleteWithLot = buildMedicineBoxLabel(`CN 71272
+Lote 123456`);
+
+    if ('code' in incompleteWithLot) {
+      throw new Error('expected label');
+    }
+    expect(incompleteWithLot.nationalCode).toBeNull();
+  });
+
+  it('reuses the same labeled national code when it appears on multiple lines', () => {
+    const result = buildMedicineBoxLabel(`CN 712729
+30 comprimidos
+Codigo Nacional: 712729`);
+
+    if ('code' in result) {
+      throw new Error('expected label');
+    }
+
+    expect(result.nationalCode).toBe('712729');
+  });
 });

@@ -4,9 +4,12 @@ import type { MedicineBoxLabel } from './medicine-box-label.js';
 import { normalizeMedicineBoxOcrText } from './medicine-box-ocr-guardrails.js';
 
 const NATIONAL_CODE_PATTERN = /(?<!\d)\d{6}(?!\d)/g;
-/** CN, C.N., Código nacional y variantes seguidas del valor impreso en el envase. */
-const NATIONAL_CODE_LABELED_VALUE =
-  /(?:c[oó]d(?:igo)?\.?\s*n(?:acional)?|c\.?\s*n\.?|\bcn\b)\s*[:.]?\s*([\d][\d\s.\-/]{3,14}\d)/i;
+/** CN, C.N., Código nacional y variantes seguidas del valor impreso en el envase (global por línea). */
+const NATIONAL_CODE_LABELED_VALUE_G =
+  /(?:c[oó]d(?:igo)?\.?\s*n(?:acional)?|c\.?\s*n\.?|\bcn\b)\s*[:.]?\s*([\d\s.\-/]{1,16})/gi;
+/** Líneas de lote, caducidad u otros identificadores: no usar sus dígitos como CN sin etiqueta. */
+const NON_NATIONAL_CODE_CONTEXT =
+  /\b(?:lote|lot|cad(?:ucidad)?|caduc|exp(?:ir)?|fab(?:ricaci[oó]n)?|nsx|mfg|barcode|c[oó]d(?:igo)?\s*(?:de\s*)?barras|ean|gtin)\b/i;
 const CONCENTRATION_PATTERN = /\d+(?:[.,]\d+)?\s*(?:mg|mcg|µg|ui|ml|g)\b/gi;
 const ACTIVE_INGREDIENT_LINE = /^(principio\s+activo|composici[oó]n)\s*:?\s*(.*)$/i;
 
@@ -47,38 +50,80 @@ function nationalCodeDigitsFromPrintedValue(raw: string): string | null {
   return null;
 }
 
-function nationalCodesFromLabeledLines(lines: readonly string[]): string[] {
-  const found: string[] = [];
+type LabeledNationalCodeScan = {
+  completeCodes: string[];
+  hadIncompleteLabeledValue: boolean;
+};
+
+function scanLabeledNationalCodes(lines: readonly string[]): LabeledNationalCodeScan {
+  const completeCodes: string[] = [];
+  let hadIncompleteLabeledValue = false;
+
   for (const line of lines) {
-    const match = line.match(NATIONAL_CODE_LABELED_VALUE);
-    if (!match) {
+    const pattern = new RegExp(NATIONAL_CODE_LABELED_VALUE_G.source, NATIONAL_CODE_LABELED_VALUE_G.flags);
+    for (const match of line.matchAll(pattern)) {
+      const fragment = (match[1] ?? '').trim();
+      if (fragment.length === 0 || !/\d/.test(fragment)) {
+        hadIncompleteLabeledValue = true;
+        continue;
+      }
+      const normalized = nationalCodeDigitsFromPrintedValue(fragment);
+      if (normalized !== null) {
+        completeCodes.push(normalized);
+      } else {
+        hadIncompleteLabeledValue = true;
+      }
+    }
+  }
+
+  return { completeCodes, hadIncompleteLabeledValue };
+}
+
+function lineLooksLikeNonNationalCodeContext(line: string): boolean {
+  const normalized = normalizeForMatch(line);
+  if (NON_NATIONAL_CODE_CONTEXT.test(normalized)) {
+    return true;
+  }
+  if (/\d{1,2}\s*[/.-]\s*\d{1,2}\s*[/.-]\s*\d{2,4}/.test(line)) {
+    return true;
+  }
+  return false;
+}
+
+function sixDigitCodesOnLine(line: string): string[] {
+  return [...line.matchAll(NATIONAL_CODE_PATTERN)].map((match) => match[0]);
+}
+
+function unlabeledNationalCode(lines: readonly string[]): string | null {
+  const candidates: string[] = [];
+  for (const line of lines) {
+    if (lineLooksLikeNonNationalCodeContext(line)) {
       continue;
     }
-    const normalized = nationalCodeDigitsFromPrintedValue(match[1] ?? '');
-    if (normalized !== null) {
-      found.push(normalized);
+    for (const code of sixDigitCodesOnLine(line)) {
+      candidates.push(code);
     }
   }
-  return found;
+  const unique = [...new Set(candidates)];
+  if (unique.length === 1) {
+    return unique[0] ?? null;
+  }
+  return null;
 }
 
-function uniqueNationalCode(text: string): string | null {
-  const matches = [...text.matchAll(NATIONAL_CODE_PATTERN)].map((match) => match[0]);
-  if (matches.length !== 1) {
+function resolveNationalCode(lines: readonly string[]): string | null {
+  const { completeCodes, hadIncompleteLabeledValue } = scanLabeledNationalCodes(lines);
+  const uniqueLabeled = [...new Set(completeCodes)];
+  if (uniqueLabeled.length > 1) {
     return null;
   }
-  return matches[0] ?? null;
-}
-
-function resolveNationalCode(text: string, lines: readonly string[]): string | null {
-  const labeled = [...new Set(nationalCodesFromLabeledLines(lines))];
-  if (labeled.length === 1) {
-    return labeled[0] ?? null;
+  if (uniqueLabeled.length === 1) {
+    return uniqueLabeled[0] ?? null;
   }
-  if (labeled.length > 1) {
+  if (hadIncompleteLabeledValue) {
     return null;
   }
-  return uniqueNationalCode(text);
+  return unlabeledNationalCode(lines);
 }
 
 function uniqueConcentration(text: string): string | null {
@@ -164,7 +209,7 @@ export function buildMedicineBoxLabel(rawText: string): MedicineBoxLabel | Domai
   }
 
   const joined = lines.join('\n');
-  const nationalCode = resolveNationalCode(joined, lines);
+  const nationalCode = resolveNationalCode(lines);
   const concentration = uniqueConcentration(joined);
 
   const presentationLines = linesWithPresentationForm(lines);
