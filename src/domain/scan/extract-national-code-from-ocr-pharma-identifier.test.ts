@@ -31,6 +31,17 @@ describe('nationalCodeFromOcrPharmaProductIdentifiers', () => {
     expect(nationalCodeFromOcrPharmaProductIdentifiers(lines)).toBe('682617');
   });
 
+  it('ignores pharma digit runs on the line after an SN label', () => {
+    const gtin14 = gtin14ForCn('728979');
+    const lines = ['FERPLEX', 'SN', gtin14];
+    expect(nationalCodeFromOcrPharmaProductIdentifiers(lines)).toBeNull();
+  });
+
+  it('ignores inline SN prefix lines with digit runs', () => {
+    const gtin14 = gtin14ForCn('728979');
+    expect(nationalCodeFromOcrPharmaProductIdentifiers([`SN ${gtin14}`])).toBeNull();
+  });
+
   it('returns null when two distinct pharma GTINs disagree', () => {
     const a = gtin14ForCn('111111');
     const b = gtin14ForCn('222222');

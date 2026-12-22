@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  OCR_FIXTURE_FERPLEX_HEADER,
   OCR_FIXTURE_FERPLEX_LIKE,
   OCR_FIXTURE_REPEATED_STRENGTH,
   OCR_FIXTURE_SPLIT_COMMERCIAL_HEADER,
@@ -321,10 +322,47 @@ Lote
       throw new Error('expected label');
     }
     expect(result.commercialName).toBe('FERPLEX');
+    expect(result.commercialName).not.toMatch(/847000|ABC123/i);
     expect(result.activeIngredient).toBeNull();
     expect(result.concentration).toBe('80 mg');
     expect(result.presentation?.toLowerCase()).toContain('comprimido');
     expect(result.nationalCode).toBe('776773');
+  });
+
+  it('parses Ferplex manual header with commercial name and uppercase INN', () => {
+    const result = buildMedicineBoxLabel(OCR_FIXTURE_FERPLEX_HEADER);
+    if ('code' in result) {
+      throw new Error('expected label');
+    }
+    expect(result.commercialName).toBe('FERPLEX');
+    expect(result.concentration).toBe('40 mg');
+    expect(result.presentation?.toLowerCase()).toContain('solucion oral');
+    expect(result.activeIngredient).toBe('HIERRO PROTEINSUCCINILATO');
+  });
+
+  it('does not treat a standalone concentration line as commercial name', () => {
+    const result = buildMedicineBoxLabel(`VITAPLUS
+500mg
+Principio activo: acido folico
+30 comprimidos`);
+    if ('code' in result) {
+      throw new Error('expected label');
+    }
+    expect(result.concentration).toBe('500 mg');
+    expect(result.commercialName).toBe('VITAPLUS');
+    expect(result.commercialName).not.toMatch(/500/);
+  });
+
+  it('does not derive national code from SN-labelled serial lines', () => {
+    const gtin14 = `08470007289794`;
+    const result = buildMedicineBoxLabel(`FERPLEX
+SN
+${gtin14}`);
+    if ('code' in result) {
+      throw new Error('expected label');
+    }
+    expect(result.nationalCode).toBeNull();
+    expect(result.commercialName).toBe('FERPLEX');
   });
 
   it('does not ingest conservation text into active ingredient blocks', () => {
@@ -357,6 +395,20 @@ SN ABC987`);
       throw new Error('expected label');
     }
     expect(result.commercialName).toBe('PRODUCTO Z');
+    expect(result.commercialName).not.toMatch(/847000|ABC987/i);
+  });
+
+  it('excludes PC and SN values on following lines from commercial name', () => {
+    const result = buildMedicineBoxLabel(`PRODUCTO Z
+PC
+8470001234567
+SN
+ABC123456789`);
+    if ('code' in result) {
+      throw new Error('expected label');
+    }
+    expect(result.commercialName).toBe('PRODUCTO Z');
+    expect(result.commercialName).not.toMatch(/847000|ABC123/i);
   });
 
   it('does not join a third header line into the commercial name', () => {

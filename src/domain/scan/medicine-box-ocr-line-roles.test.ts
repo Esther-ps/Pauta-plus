@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   isLogisticsLine,
   lineContainsPharmaceuticalForm,
+  lineLooksLikeAlphanumericIdentifierValue,
+  lineLooksLikeConfidentUnlabeledActive,
   lineLooksLikeFormOnlyPresentation,
   logisticsLineIndices,
 } from './medicine-box-ocr-line-roles.js';
@@ -31,5 +33,14 @@ describe('medicine-box-ocr-line-roles', () => {
     expect(lineLooksLikeFormOnlyPresentation('ANGELA FORTE')).toBe(false);
     expect(lineLooksLikeFormOnlyPresentation('30 capsulas')).toBe(false);
     expect(lineLooksLikeFormOnlyPresentation('Capsulas blandas')).toBe(true);
+    expect(lineLooksLikeFormOnlyPresentation('Solucion oral')).toBe(true);
+  });
+
+  it('recognises uppercase INN lines and PC/SN identifier values', () => {
+    expect(lineLooksLikeConfidentUnlabeledActive('HIERRO PROTEINSUCCINILATO')).toBe(true);
+    expect(lineLooksLikeConfidentUnlabeledActive('Ferroglicina heptahidrato')).toBe(false);
+    expect(lineLooksLikeAlphanumericIdentifierValue('8470001234567', 'PC')).toBe(true);
+    expect(lineLooksLikeAlphanumericIdentifierValue('ABC123456789', 'SN')).toBe(true);
+    expect(lineLooksLikeAlphanumericIdentifierValue('FERPLEX', null)).toBe(false);
   });
 });

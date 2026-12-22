@@ -26,6 +26,11 @@ export const OCR_FIXTURE_REPEATED_STRENGTH = `ANALGESIN 500 mg
 Paracetamol 500 mg
 30 comprimidos`;
 
+/** OCR real Ferplex (cabecera): marca + presentación + INN en mayúsculas. */
+export const OCR_FIXTURE_FERPLEX_HEADER = `FERPLEX 40 mg
+Solucion oral
+HIERRO PROTEINSUCCINILATO`;
+
 /** Inspirado en validación Ferplex: nombre comercial + principio sin etiqueta → activo vacío. */
 export const OCR_FIXTURE_FERPLEX_LIKE = `FERPLEX
 Ferroglicina heptahidrato

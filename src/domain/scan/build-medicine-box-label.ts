@@ -2,6 +2,7 @@ import type { DomainError } from '../errors/domain-error.js';
 import { scanTextMissing } from '../errors/catalog.js';
 import type { MedicineBoxLabel } from './medicine-box-label.js';
 import {
+  canonicalConcentrationToken,
   concentrationCandidatesOnLine,
   lineLooksLikePackQuantity,
   resolveMedicineBoxConcentration,
@@ -15,6 +16,8 @@ import {
   lineLooksLikeActiveIngredientHeader,
   lineLooksLikeActiveIngredientUnlabeled,
   lineLooksLikeAdministrativeLine,
+  lineLooksLikeAlphanumericIdentifierValue,
+  lineLooksLikeConfidentUnlabeledActive,
   lineLooksLikeInnStrengthLine,
   lineLooksLikeCommercialSubtitle,
   lineLooksLikeCodeLabelOnly,
@@ -425,11 +428,32 @@ function isOnlyNationalCodeLine(line: string, nationalCode: string | null): bool
   return line.trim() === nationalCode;
 }
 
-function isOnlyConcentrationLine(line: string, concentration: string | null): boolean {
+function lineIsOnlyConcentration(line: string, concentration: string | null): boolean {
   if (concentration === null) {
     return false;
   }
-  return line.trim() === concentration.trim();
+  const onLine = concentrationCandidatesOnLine(line);
+  if (onLine.length !== 1) {
+    return false;
+  }
+  const dose = onLine[0] ?? '';
+  if (line.replace(dose, '').trim().length > 0) {
+    return false;
+  }
+  return canonicalConcentrationToken(dose) === canonicalConcentrationToken(concentration);
+}
+
+function enforceCommercialHeaderLimit(text: string): string {
+  const trimmed = text.trim();
+  if (trimmed.length <= MAX_COMMERCIAL_HEADER_CHARS) {
+    return trimmed;
+  }
+  const clipped = trimmed.slice(0, MAX_COMMERCIAL_HEADER_CHARS);
+  const lastSpace = clipped.lastIndexOf(' ');
+  if (lastSpace > 0) {
+    return clipped.slice(0, lastSpace).trim();
+  }
+  return clipped.trim();
 }
 
 function commercialNameWithoutEmbeddedDose(line: string): string {
@@ -479,7 +503,13 @@ function isCommercialNameCandidate(
   if (isOnlyNationalCodeLine(line, nationalCode)) {
     return false;
   }
-  if (isOnlyConcentrationLine(line, concentration)) {
+  if (lineIsOnlyConcentration(line, concentration)) {
+    return false;
+  }
+  if (lineLooksLikeAlphanumericIdentifierValue(line, previousLine)) {
+    return false;
+  }
+  if (lineLooksLikeConfidentUnlabeledActive(line)) {
     return false;
   }
   if (lineLooksLikePresentation(line)) {
@@ -577,14 +607,44 @@ function resolveCommercialName(
 
   if (headerParts.length > 0 && bodyCandidates.length === 0) {
     const joined = headerParts.join(' ');
-    return commercialNameWithoutEmbeddedDose(joined);
+    return commercialNameWithoutEmbeddedDose(enforceCommercialHeaderLimit(joined));
   }
 
   if (headerParts.length === 0 && bodyCandidates.length === 1) {
     const single = bodyCandidates[0];
-    return single !== undefined ? commercialNameWithoutEmbeddedDose(single) : null;
+    return single !== undefined
+      ? commercialNameWithoutEmbeddedDose(enforceCommercialHeaderLimit(single))
+      : null;
   }
 
+  return null;
+}
+
+function resolveUnlabeledActiveIngredient(
+  lines: readonly string[],
+  excluded: ReadonlySet<string>,
+  logistics: ReadonlySet<number>,
+): string | null {
+  const matches: string[] = [];
+  for (let index = 0; index < lines.length; index += 1) {
+    if (logistics.has(index)) {
+      continue;
+    }
+    const line = lines[index] ?? '';
+    const previousLine = index > 0 ? lines[index - 1] : null;
+    if (excluded.has(line)) {
+      continue;
+    }
+    if (lineLooksLikeAlphanumericIdentifierValue(line, previousLine ?? null)) {
+      continue;
+    }
+    if (lineLooksLikeConfidentUnlabeledActive(line)) {
+      matches.push(line.trim());
+    }
+  }
+  if (matches.length === 1) {
+    return matches[0] ?? null;
+  }
   return null;
 }
 
@@ -601,8 +661,7 @@ export function buildMedicineBoxLabel(rawText: string): MedicineBoxLabel | Domai
   const presentation = presentationResult?.text ?? null;
 
   const activeBlocks = resolveActiveIngredientBlocks(lines);
-  const activeIngredient =
-    activeBlocks.length === 1 ? (activeBlocks[0]?.value ?? null) : null;
+  const logistics = logisticsLineIndices(lines);
 
   const excluded = new Set<string>();
   if (presentationResult !== null) {
@@ -613,6 +672,20 @@ export function buildMedicineBoxLabel(rawText: string): MedicineBoxLabel | Domai
   for (const block of activeBlocks) {
     for (const consumed of block.consumedLines) {
       excluded.add(consumed);
+    }
+  }
+
+  let activeIngredient: string | null = null;
+  if (activeBlocks.length === 1) {
+    activeIngredient = activeBlocks[0]?.value ?? null;
+  } else if (activeBlocks.length === 0) {
+    activeIngredient = resolveUnlabeledActiveIngredient(lines, excluded, logistics);
+    if (activeIngredient !== null) {
+      for (const line of lines) {
+        if (line.trim() === activeIngredient) {
+          excluded.add(line);
+        }
+      }
     }
   }
 

@@ -40,6 +40,8 @@ export const PHARMACEUTICAL_FORM_WORDS = [
   'tableta',
   'sobre',
   'jarabe',
+  'solucion oral',
+  'solución oral',
   'solucion',
   'solución',
   'crema',
@@ -135,6 +137,95 @@ export function lineLooksLikeActiveIngredientUnlabeled(line: string): boolean {
     return true;
   }
   return false;
+}
+
+export function lineInheritsSerialNumberLabel(previousLine: string | null): boolean {
+  if (previousLine === null) {
+    return false;
+  }
+  const normalized = normalizeOcrLineForMatch(previousLine);
+  return /^(?:sn|serie|serial)\s*[:.]?\s*$/i.test(normalized);
+}
+
+/** Valor alfanumérico tras PC/SN/GTIN o en la misma línea: no es nombre comercial. */
+export function lineLooksLikeAlphanumericIdentifierValue(
+  line: string,
+  previousLine: string | null,
+): boolean {
+  if (lineInheritsSerialNumberLabel(previousLine) || lineInheritsCodeLabel(previousLine)) {
+    return true;
+  }
+  const trimmed = line.trim();
+  if (/^(?:pc|sn|gtin|ntin|cn)\s+\S/i.test(trimmed)) {
+    return true;
+  }
+  const doses = concentrationCandidatesOnLine(trimmed);
+  if (doses.length === 1) {
+    const withoutDose = trimmed.replace(doses[0] ?? '', '').trim();
+    if (withoutDose.length >= 3 && /\p{L}/u.test(withoutDose)) {
+      return false;
+    }
+  }
+  const compact = trimmed.replace(/\s/g, '');
+  if (compact.length < 6) {
+    return false;
+  }
+  if (!/^[A-Z0-9][A-Z0-9\-]*$/i.test(compact)) {
+    return false;
+  }
+  if (!/\d/.test(compact)) {
+    return false;
+  }
+  if (/^\d{6,}$/.test(compact)) {
+    return true;
+  }
+  return /[A-Za-z]/.test(compact) && /\d/.test(compact);
+}
+
+const COMMERCIAL_MARKETING_INN_NOISE =
+  /\b(?:stock|plus|complex|forte|max|rapid|direct|duo|k\s+plus|vitamin)\b/i;
+
+/** INN impreso en mayúsculas (p. ej. «HIERRO PROTEINSUCCINILATO») sin etiqueta de composición. */
+export function lineLooksLikeConfidentUnlabeledActive(line: string): boolean {
+  const trimmed = line.trim();
+  if (trimmed.length < 12) {
+    return false;
+  }
+  if (lineLooksLikeFormOnlyPresentation(line)) {
+    return false;
+  }
+  if (lineLooksLikeAdministrativeLine(line)) {
+    return false;
+  }
+  if (lineLooksLikeActiveIngredientHeader(line)) {
+    return false;
+  }
+  const normalized = normalizeOcrLineForMatch(trimmed);
+  if (COMMERCIAL_MARKETING_INN_NOISE.test(normalized)) {
+    return false;
+  }
+  const doses = concentrationCandidatesOnLine(line);
+  if (doses.length === 1 && line.replace(doses[0] ?? '', '').trim() === '') {
+    return false;
+  }
+  if (!/^[\p{L}\s\-]+$/u.test(trimmed)) {
+    return false;
+  }
+  const words = trimmed.split(/\s+/).filter((word) => word.replace(/[^\p{L}]/gu, '').length > 1);
+  if (words.length < 2) {
+    return false;
+  }
+  const allUpperWords = words.every((word) => {
+    const letters = [...word.replace(/[^\p{L}]/gu, '')];
+    return letters.length > 0 && letters.every((char) => char === char.toUpperCase());
+  });
+  if (!allUpperWords) {
+    return false;
+  }
+  const letterLengths = words.map((word) => word.replace(/[^\p{L}]/gu, '').length);
+  const totalLetters = letterLengths.reduce((sum, len) => sum + len, 0);
+  const longestWord = Math.max(...letterLengths);
+  return totalLetters >= 18 && longestWord >= 10;
 }
 
 export function lineLooksLikeInnStrengthLine(line: string): boolean {
