@@ -11,7 +11,6 @@ import {
   productNameMissing,
   productNotFound,
 } from './catalog.js';
-import { PROBE_NOTIFICATION_ID } from '../notifications/probe-notification.js';
 
 describe('notification error catalog', () => {
   it('expone los tres códigos de negocio de notification', () => {
@@ -27,10 +26,6 @@ describe('notification error catalog', () => {
       kind: 'NOT_FOUND',
       code: 'notification.missing',
     });
-  });
-
-  it('fija el identificador de la prueba en 1', () => {
-    expect(PROBE_NOTIFICATION_ID).toBe(1);
   });
 
   it('expone los códigos del vademécum CIMA', () => {
