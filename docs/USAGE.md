@@ -29,7 +29,7 @@ Algunas pantallas secundarias (p. ej. editor de pautas) muestran **volver** haci
 | Estado | Ámbito |
 | --- | --- |
 | **Implementado y cubierto por pruebas automatizadas** | Dominio, aplicación, adaptadores web y reglas documentadas en [ARCHITECTURE.md](ARCHITECTURE.md): catálogo, tipos de pauta, **Hoy**, historial, resumen, PDF local, consentimientos, reconciliación offline en SQL.js/emulador, guardrails OCR, PostHog acotado en tests. |
-| **Implementado; contraste manual pendiente** | Recordatorios en background, OCR con cámara real, modo avión prolongado y flujos CIMA con red inestable en **hardware Android**. La matriz de validación nativa OCR/CIMA del forge permanece abierta. |
+| **Implementado; contraste manual parcial** | En emulador **Pautaplus** (galería, `staging` @ `dda24f8`): OCR de **medicamentos** contrastado con mejora en CN, concentración y presentación; CIMA por CN y **modo avión** OK en los casos probados. **Pendiente:** cámara y hardware físico; matriz IMG completa y escenarios no ejecutados en #70. **Suplementos:** borrador mejorable — issue [#80](https://github.com/Esther-ps/Pauta-plus/issues/80). Recordatorios en background en físico sin contrastar aquí. |
 | **No iniciado en esta entrega** | Cliente iOS; publicación en Google Play (ver [system-card.md](system-card.md)). |
 | **Fuera de alcance** | Backend, nube, auth; diario de síntomas; escritorio como producto. |
 
@@ -86,7 +86,7 @@ En **Revisa los datos leídos**, cada campo solo se rellena si el OCR ofrece una
 
 La **concentración** del borrador no se toma de cantidades del envase (`20 gotas`, `30 grageas`, `30 comprimidos`); admite formas como `500 mg` o `100 mg/5 ml`.
 
-Tras **Buscar en CIMA**, si la consulta fue por CN y AEMPS devuelve **un solo** resultado, la app puede completar **solo huecos** (datos marcados como CIMA, sin pisar lo que editaste ni el OCR). Si cambias el **código nacional**, se descartan los campos que venían de la búsqueda CIMA anterior antes de una nueva consulta. Si hay varias filas o no hay ficha (suplementos), revisa o **Registrar manualmente**. Siempre confirma fila o alta manual. Matriz issue #70: texto envase, ML Kit, extracción Pauta+, campos CIMA, corrección humana; **galería Pautaplus** siguiente fase; **cámara física pendiente**.
+Tras **Buscar en CIMA**, si la consulta fue por CN y AEMPS devuelve **un solo** resultado, la app puede completar **solo huecos** (datos marcados como CIMA, sin pisar lo que editaste ni el OCR). Si cambias el **código nacional**, se descartan los campos que venían de la búsqueda CIMA anterior antes de una nueva consulta. Si hay varias filas o no hay ficha (suplementos), revisa o **Registrar manualmente**. Siempre confirma fila o alta manual. Evidencia manual (#70): galería **Pautaplus** con medicamentos de prueba (CN incl. formato `NNNNNN:d`, concentración/presentación y CIMA coherentes); **cámara física** y matriz IMG-01…20 completa siguen pendientes; suplementos fuera de cierre #70 ([#80](https://github.com/Esther-ps/Pauta-plus/issues/80)).
 
 Las **métricas técnicas** de ese flujo (sin fotografías ni texto leído) solo salen con `scan-telemetry-v2` activo y clave y host de PostHog; si no, el escaneo es el mismo.
 
