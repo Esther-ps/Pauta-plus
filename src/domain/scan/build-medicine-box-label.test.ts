@@ -72,4 +72,43 @@ Nombre dos`);
     expect(result.presentation?.toLowerCase()).toContain('comprimido');
     expect(result.lines).toHaveLength(5);
   });
+
+  it('prefers a labeled national code when other six digit numbers appear on the box', () => {
+    const result = buildMedicineBoxLabel(`PARACETAMOL 500 mg
+30 comprimidos
+Codigo Nacional: 712729
+Lote 123456
+Cad. 12/2028`);
+
+    if ('code' in result) {
+      throw new Error('expected label');
+    }
+
+    expect(result.nationalCode).toBe('712729');
+  });
+
+  it('accepts common national code print formats with separators or check digit', () => {
+    const dotted = buildMedicineBoxLabel('C.N. 712.729');
+    if ('code' in dotted) {
+      throw new Error('expected label');
+    }
+    expect(dotted.nationalCode).toBe('712729');
+
+    const withCheck = buildMedicineBoxLabel('CN: 712729-4');
+    if ('code' in withCheck) {
+      throw new Error('expected label');
+    }
+    expect(withCheck.nationalCode).toBe('712729');
+  });
+
+  it('leaves national code empty when two labeled values disagree', () => {
+    const result = buildMedicineBoxLabel(`CN 712729
+C.N. 654321`);
+
+    if ('code' in result) {
+      throw new Error('expected label');
+    }
+
+    expect(result.nationalCode).toBeNull();
+  });
 });

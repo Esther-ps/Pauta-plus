@@ -4,6 +4,9 @@ import type { MedicineBoxLabel } from './medicine-box-label.js';
 import { normalizeMedicineBoxOcrText } from './medicine-box-ocr-guardrails.js';
 
 const NATIONAL_CODE_PATTERN = /(?<!\d)\d{6}(?!\d)/g;
+/** CN, C.N., Código nacional y variantes seguidas del valor impreso en el envase. */
+const NATIONAL_CODE_LABELED_VALUE =
+  /(?:c[oó]d(?:igo)?\.?\s*n(?:acional)?|c\.?\s*n\.?|\bcn\b)\s*[:.]?\s*([\d][\d\s.\-/]{3,14}\d)/i;
 const CONCENTRATION_PATTERN = /\d+(?:[.,]\d+)?\s*(?:mg|mcg|µg|ui|ml|g)\b/gi;
 const ACTIVE_INGREDIENT_LINE = /^(principio\s+activo|composici[oó]n)\s*:?\s*(.*)$/i;
 
@@ -33,12 +36,49 @@ function splitLines(rawText: string): string[] {
     .filter((line) => line.length > 0);
 }
 
+function nationalCodeDigitsFromPrintedValue(raw: string): string | null {
+  const digits = raw.replace(/\D/g, '');
+  if (digits.length === 6) {
+    return digits;
+  }
+  if (digits.length === 7) {
+    return digits.slice(0, 6);
+  }
+  return null;
+}
+
+function nationalCodesFromLabeledLines(lines: readonly string[]): string[] {
+  const found: string[] = [];
+  for (const line of lines) {
+    const match = line.match(NATIONAL_CODE_LABELED_VALUE);
+    if (!match) {
+      continue;
+    }
+    const normalized = nationalCodeDigitsFromPrintedValue(match[1] ?? '');
+    if (normalized !== null) {
+      found.push(normalized);
+    }
+  }
+  return found;
+}
+
 function uniqueNationalCode(text: string): string | null {
   const matches = [...text.matchAll(NATIONAL_CODE_PATTERN)].map((match) => match[0]);
   if (matches.length !== 1) {
     return null;
   }
   return matches[0] ?? null;
+}
+
+function resolveNationalCode(text: string, lines: readonly string[]): string | null {
+  const labeled = [...new Set(nationalCodesFromLabeledLines(lines))];
+  if (labeled.length === 1) {
+    return labeled[0] ?? null;
+  }
+  if (labeled.length > 1) {
+    return null;
+  }
+  return uniqueNationalCode(text);
 }
 
 function uniqueConcentration(text: string): string | null {
@@ -124,7 +164,7 @@ export function buildMedicineBoxLabel(rawText: string): MedicineBoxLabel | Domai
   }
 
   const joined = lines.join('\n');
-  const nationalCode = uniqueNationalCode(joined);
+  const nationalCode = resolveNationalCode(joined, lines);
   const concentration = uniqueConcentration(joined);
 
   const presentationLines = linesWithPresentationForm(lines);
