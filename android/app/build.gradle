@@ -10,11 +10,16 @@ def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 android {
     namespace = "plus.pauta.app"
     compileSdk = rootProject.ext.compileSdkVersion
+    def pautaInternalScanEval = System.getenv('PAUTA_INTERNAL_SCAN_EVAL') == 'true'
     defaultConfig {
         applicationId "plus.pauta.app"
         minSdkVersion rootProject.ext.minSdkVersion
         versionCode 1
         versionName "1.0.0"
+        if (pautaInternalScanEval) {
+            versionNameSuffix "-scan-eval"
+            applicationIdSuffix ".scaneval"
+        }
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

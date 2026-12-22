@@ -11,6 +11,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:scan-evaluation": "tsc -b && vite build --mode scan-evaluation",
     "test": "vitest run",
     "check:boundaries": "depcruise --config .dependency-cruiser.cjs src",
     "cap:sync": "cap sync android",

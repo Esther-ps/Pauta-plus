@@ -1,3 +1,5 @@
+import { readAppReleaseChannelFromVite } from '../release/app-release-channel.js';
+
 /**
  * Logs temporales de diagnóstico para el modo evaluación visual (sin imágenes ni datos personales).
  * Activa con VITE_SCAN_EVALUATION_DIAG=true en el build.
@@ -34,7 +36,7 @@ export type ScanEvaluationDiagReason =
 
 function diagEnabled(): boolean {
   const viteEnv = (import.meta as ImportMeta & { env?: { PROD?: boolean } & Record<string, unknown> }).env;
-  if (viteEnv?.PROD === true) {
+  if (viteEnv?.PROD === true && readAppReleaseChannelFromVite() === 'production') {
     return false;
   }
   const env = viteEnv;

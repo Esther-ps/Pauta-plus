@@ -23,6 +23,18 @@ Ejecuta estos comandos en la **raíz del repositorio** (carpeta con `package.jso
 | `pnpm audit` | Auditoría de vulnerabilidades conocidas |
 | `pnpm run cap:sync` | Copia `dist/` a `android/` y actualiza plugins Capacitor |
 | `pnpm run android:prepare` | `build` + `cap:sync` (antes de Run en Android Studio) |
+| `pnpm run build:scan-evaluation` | Bundle Vite modo `scan-evaluation` (`.env.scan-evaluation`: canal `internal_evaluation` + flag de imágenes de evaluación) |
+
+### Compilación interna de evaluación OCR (Android)
+
+Solo mantenimiento o pruebas con **fotografías ficticias**, conservando los consentimientos `scan-telemetry-v2` y `scan-evaluation-image-v1`. No sustituye la validación funcional de la issue #70.
+
+1. Configura PostHog EU en `.env` (como en builds normales).
+2. `pnpm run build:scan-evaluation` (canal `internal_evaluation`; el build de producción público sigue usando `pnpm run build` sin activar imágenes de evaluación).
+3. Antes de `pnpm run cap:sync`, en el mismo shell: `PAUTA_INTERNAL_SCAN_EVAL=true` (PowerShell: `$env:PAUTA_INTERNAL_SCAN_EVAL='true'`). Gradle añade `applicationIdSuffix` `.scaneval` y `versionNameSuffix` `-scan-eval` para que la APK no coincida con la de tienda.
+4. `pnpm run cap:sync` y Run en Android Studio.
+
+El `FileProvider` (`android/app/src/main/res/xml/file_paths.xml`) expone solo rutas usadas por `@capacitor/camera@9` (`Pictures/` en almacenamiento de la app y `cacheDir`) y por `@capacitor/share@9` / informes PDF (`cache/pauta-plus/`).
 
 ### TypeScript
 
