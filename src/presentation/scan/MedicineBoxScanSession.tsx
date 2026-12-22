@@ -22,6 +22,7 @@ import { logScanEvaluationDiag, scanEvaluationDiagReason } from '../../applicati
 import type { RecognizeMedicineBoxResult } from '../../application/scan/recognize-medicine-box.js';
 import type { PreparedMedicineBoxEvaluationImage } from '../../domain/scan/medicine-box-scan-evaluation-image.js';
 import type { MedicineBoxScanEvaluationOutcome } from '../../domain/scan/medicine-box-scan-evaluation-image.js';
+import type { MedicineBoxBarcodeScanDiag } from '../../domain/scan/medicine-box-barcode-scan-diag.js';
 import type { MedicineBoxRecognitionAttemptMetrics } from '../../domain/scan/medicine-box-image-quality.js';
 import {
   MEDICINE_BOX_DRAFT_FIELD_COUNT,
@@ -135,6 +136,7 @@ export function MedicineBoxScanSession({
   const [barcodeNationalCodeCandidates, setBarcodeNationalCodeCandidates] = useState<
     readonly string[]
   >([]);
+  const [barcodeScanDiag, setBarcodeScanDiag] = useState<MedicineBoxBarcodeScanDiag | null>(null);
   const [reviewFields, setReviewFields] = useState<MedicineBoxReviewFields>(reviewFieldsFromLabel(null));
   const reviewStateRef = useRef(initReviewStateFromLabel(null));
   const cimaSearchGenerationRef = useRef(0);
@@ -454,6 +456,7 @@ export function MedicineBoxScanSession({
       setOcrNationalCodeHint(result.value.ocrNationalCode);
       setBarcodeNationalCodeHint(result.value.barcodeNationalCode);
       setBarcodeNationalCodeCandidates(result.value.barcodeNationalCodeCandidates);
+      setBarcodeScanDiag(result.value.barcodeScanDiag);
       const reviewState = initReviewStateFromLabel(result.value.label);
       reviewStateRef.current = reviewState;
       setReviewFields(reviewState.fields);
@@ -564,6 +567,7 @@ export function MedicineBoxScanSession({
       ocrNationalCode={ocrNationalCodeHint}
       barcodeNationalCode={barcodeNationalCodeHint}
       barcodeNationalCodeCandidates={barcodeNationalCodeCandidates}
+      barcodeScanDiag={barcodeScanDiag}
       onReviewFieldChange={(field, value) => {
         const nextState = setReviewField(reviewStateRef.current, field, value);
         reviewStateRef.current = nextState;

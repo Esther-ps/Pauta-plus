@@ -73,13 +73,37 @@ function parseConcatenatedGs1(raw: string): Gs1Parsed {
   return { byAi };
 }
 
+function padGtin01Value(gtin: string): string {
+  const digits = gtin.replace(/\D/g, '');
+  if (digits.length === 14) {
+    return digits;
+  }
+  if (digits.length === 13) {
+    return `0${digits}`;
+  }
+  return digits;
+}
+
+function enrichGtin01Ai(byAi: Record<string, string>): void {
+  const gtin01 = byAi['01'];
+  if (!gtin01) {
+    return;
+  }
+  const padded = padGtin01Value(gtin01);
+  if (padded.length === 14) {
+    byAi['01'] = padded;
+  }
+}
+
 /** Parsea Data Matrix GS1 con paréntesis o separadores FNC1 (ASCII 29). */
 export function parseGs1ElementString(raw: string): Gs1Parsed {
   const trimmed = raw.trim();
-  if (trimmed.includes('(')) {
-    return parseParenthesizedGs1(trimmed);
-  }
-  return parseConcatenatedGs1(trimmed);
+  const parsed = trimmed.includes('(')
+    ? parseParenthesizedGs1(trimmed)
+    : parseConcatenatedGs1(trimmed);
+  const byAi = { ...parsed.byAi };
+  enrichGtin01Ai(byAi);
+  return { byAi };
 }
 
 export function gs1PayloadHasRestrictedProductMetadata(byAi: Readonly<Record<string, string>>): boolean {

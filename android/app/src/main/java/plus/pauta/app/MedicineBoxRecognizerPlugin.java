@@ -105,10 +105,31 @@ public class MedicineBoxRecognizerPlugin extends Plugin {
         final File originalFile = sourceFile;
         try {
             InputImage image = InputImage.fromFilePath(getContext(), android.net.Uri.fromFile(workFile));
-            barcodeScanner
-                .process(image)
-                .addOnSuccessListener(barcodes -> runTextRecognition(call, image, barcodes, workFileForMlKit, originalFile))
-                .addOnFailureListener(error -> runTextRecognition(call, image, Collections.emptyList(), workFileForMlKit, originalFile));
+            MedicineBoxBarcodeRegionScanner regionScanner = new MedicineBoxBarcodeRegionScanner(barcodeScanner);
+            regionScanner
+                .scanWithRegionFallback(getContext(), workFile)
+                .addOnSuccessListener(
+                    bundle ->
+                        runTextRecognition(
+                            call,
+                            image,
+                            bundle.barcodes,
+                            bundle.diag,
+                            workFileForMlKit,
+                            originalFile
+                        )
+                )
+                .addOnFailureListener(
+                    error ->
+                        runTextRecognition(
+                            call,
+                            image,
+                            Collections.emptyList(),
+                            new MedicineBoxBarcodeRegionScanner.Diag(),
+                            workFileForMlKit,
+                            originalFile
+                        )
+                );
         } catch (Exception error) {
             finishRecognition(workFileForMlKit, originalFile);
             call.reject("Could not read the image");
@@ -119,6 +140,7 @@ public class MedicineBoxRecognizerPlugin extends Plugin {
         PluginCall call,
         InputImage image,
         List<Barcode> barcodes,
+        MedicineBoxBarcodeRegionScanner.Diag barcodeDiag,
         File workFileForMlKit,
         File originalFile
     ) {
@@ -133,6 +155,7 @@ public class MedicineBoxRecognizerPlugin extends Plugin {
                     JSObject result = new JSObject();
                     result.put("rawText", joinLines(text));
                     result.put("barcodes", barcodesToJson(barcodes));
+                    result.put("barcodeDiag", barcodeDiagToJson(barcodeDiag));
                     call.resolve(result);
                 } finally {
                     finishRecognition(workFileForMlKit, originalFile);
@@ -148,6 +171,7 @@ public class MedicineBoxRecognizerPlugin extends Plugin {
                         JSObject result = new JSObject();
                         result.put("rawText", "");
                         result.put("barcodes", barcodesToJson(barcodes));
+                        result.put("barcodeDiag", barcodeDiagToJson(barcodeDiag));
                         call.resolve(result);
                         return;
                     }
@@ -170,6 +194,9 @@ public class MedicineBoxRecognizerPlugin extends Plugin {
             }
             String rawValue = barcode.getRawValue();
             if (rawValue == null || rawValue.isEmpty()) {
+                rawValue = barcode.getDisplayValue();
+            }
+            if (rawValue == null || rawValue.isEmpty()) {
                 continue;
             }
             JSObject item = new JSObject();
@@ -178,6 +205,24 @@ public class MedicineBoxRecognizerPlugin extends Plugin {
             array.put(item);
         }
         return array;
+    }
+
+    private static JSObject barcodeDiagToJson(MedicineBoxBarcodeRegionScanner.Diag diag) {
+        JSObject json = new JSObject();
+        if (diag == null) {
+            json.put("fullFrameDataMatrix", false);
+            json.put("regionCropAttempted", false);
+            json.put("regionCropDataMatrix", false);
+            json.put("ean13Count", 0);
+            json.put("dataMatrixCount", 0);
+            return json;
+        }
+        json.put("fullFrameDataMatrix", diag.fullFrameDataMatrix);
+        json.put("regionCropAttempted", diag.regionCropAttempted);
+        json.put("regionCropDataMatrix", diag.regionCropDataMatrix);
+        json.put("ean13Count", diag.ean13Count);
+        json.put("dataMatrixCount", diag.dataMatrixCount);
+        return json;
     }
 
   private static String mapBarcodeFormat(int format) {

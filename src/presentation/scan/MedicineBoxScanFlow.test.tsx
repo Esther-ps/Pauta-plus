@@ -34,6 +34,7 @@ function baseProps(overrides: Partial<MedicineBoxScanFlowProps> = {}): MedicineB
     ocrNationalCode: null,
     barcodeNationalCode: null,
     barcodeNationalCodeCandidates: [],
+    barcodeScanDiag: null,
     onClose: vi.fn(),
     onOpenPrivacyInfo: vi.fn(),
     onCaptureCamera: vi.fn(),

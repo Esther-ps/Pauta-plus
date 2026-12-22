@@ -35,6 +35,8 @@ import {
   SCAN_SEARCH_CIMA_LABEL,
   SCAN_UNAVAILABLE_NOTICE,
 } from './scan-content.js';
+import type { MedicineBoxBarcodeScanDiag } from '../../domain/scan/medicine-box-barcode-scan-diag.js';
+import { BarcodeScanDiagPanel } from './BarcodeScanDiagPanel.js';
 import { scanMessageForCode } from './scan-messages.js';
 
 export type MedicineBoxScanPhase =
@@ -70,6 +72,7 @@ export type MedicineBoxScanFlowProps = Readonly<{
   ocrNationalCode: string | null;
   barcodeNationalCode: string | null;
   barcodeNationalCodeCandidates: readonly string[];
+  barcodeScanDiag: MedicineBoxBarcodeScanDiag | null;
   onClose: () => void;
   onOpenPrivacyInfo: () => void;
   onCaptureCamera: () => void;
@@ -102,6 +105,7 @@ export function MedicineBoxScanFlow({
   ocrNationalCode,
   barcodeNationalCode,
   barcodeNationalCodeCandidates,
+  barcodeScanDiag,
   onClose,
   onOpenPrivacyInfo,
   onCaptureCamera,
@@ -241,6 +245,8 @@ export function MedicineBoxScanFlow({
             <h3 id="scan-review-heading" className="sr-only">
               {SCAN_REVIEW_TITLE}
             </h3>
+
+            <BarcodeScanDiagPanel diag={barcodeScanDiag} />
 
             {nationalCodeResolutionRequired ? (
               <div role="alert" className="alert alert-warning text-sm">

@@ -1,4 +1,5 @@
 import type { MedicineBoxBarcodeReading } from './medicine-box-barcode-reading.js';
+import { normalizeGs1BarcodeRawValue } from './normalize-gs1-barcode-raw-value.js';
 import {
   gs1PayloadHasRestrictedProductMetadata,
   parseGs1ElementString,
@@ -32,7 +33,7 @@ function nationalCodeFromEan13Reading(rawValue: string): string | null {
 }
 
 function nationalCodeFromDataMatrixReading(rawValue: string): string | null {
-  const parsed = parseGs1ElementString(rawValue);
+  const parsed = parseGs1ElementString(normalizeGs1BarcodeRawValue(rawValue));
   const ai712 = parsed.byAi['712'];
   if (ai712) {
     const from712 = nationalCodeFromSpainGs1Ai712(ai712);
@@ -97,7 +98,7 @@ export function parseMedicineBoxBarcodes(
     }
 
     if (reading.format === 'data_matrix') {
-      const gs1 = parseGs1ElementString(reading.rawValue);
+      const gs1 = parseGs1ElementString(normalizeGs1BarcodeRawValue(reading.rawValue));
       if (gs1PayloadHasRestrictedProductMetadata(gs1.byAi)) {
         ignoredRestrictedGs1Elements = true;
       }

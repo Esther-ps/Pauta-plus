@@ -39,10 +39,12 @@ import {
   isMedicineBoxCameraCaptureError,
   type MedicineBoxCameraCapture,
 } from '../../platform/scan/capacitor-medicine-box-camera.js';
+import type { MedicineBoxBarcodeNativeScanDiag } from '../../domain/scan/medicine-box-barcode-scan-diag.js';
 import type { MedicineBoxBarcodeReading } from '../../domain/scan/medicine-box-barcode-reading.js';
 import {
   MedicineBoxRecognizer,
   type MedicineBoxRecognizeNativeBarcode,
+  type MedicineBoxRecognizeNativeBarcodeDiag,
   type MedicineBoxRecognizeNativeResult,
 } from '../../platform/scan/medicine-box-recognizer-plugin.js';
 
@@ -107,6 +109,21 @@ function forgetHandle(handle: MedicineBoxImageHandle): void {
 
 function blankText(rawText: string): boolean {
   return rawText.trim().length === 0;
+}
+
+function mapNativeBarcodeDiag(
+  diag?: MedicineBoxRecognizeNativeBarcodeDiag,
+): MedicineBoxBarcodeNativeScanDiag | null {
+  if (!diag) {
+    return null;
+  }
+  return {
+    fullFrameDataMatrix: Boolean(diag.fullFrameDataMatrix),
+    regionCropAttempted: Boolean(diag.regionCropAttempted),
+    regionCropDataMatrix: Boolean(diag.regionCropDataMatrix),
+    ean13Count: diag.ean13Count ?? 0,
+    dataMatrixCount: diag.dataMatrixCount ?? 0,
+  };
 }
 
 function mapNativeBarcodeReadings(
@@ -298,6 +315,7 @@ export function createMedicineBoxImageAdapter(
               outcome: 'recognized',
               rawText,
               barcodeReadings,
+              barcodeNativeDiag: mapNativeBarcodeDiag(result.barcodeDiag),
               metrics,
             };
           }

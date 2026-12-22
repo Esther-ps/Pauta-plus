@@ -2,7 +2,12 @@ import type { DomainError } from '../../domain/errors/domain-error.js';
 import { buildMedicineBoxLabel } from '../../domain/scan/build-medicine-box-label.js';
 import { emptyMedicineBoxLabel } from '../../domain/scan/medicine-box-label.js';
 import { mergeMedicineBoxLabelFromSources } from '../../domain/scan/merge-medicine-box-label-from-sources.js';
+import {
+  buildMedicineBoxBarcodeScanDiag,
+  type MedicineBoxBarcodeScanDiag,
+} from '../../domain/scan/medicine-box-barcode-scan-diag.js';
 import { parseMedicineBoxBarcodes } from '../../domain/scan/parse-medicine-box-barcodes.js';
+import { logScanEvaluationDiag } from './scan-evaluation-image-diag.js';
 import type { MedicineBoxRecognitionAttemptMetrics } from '../../domain/scan/medicine-box-image-quality.js';
 import type { MedicineBoxImageHandle } from '../../domain/scan/medicine-box-image-port.js';
 import type { MedicineBoxLabel } from '../../domain/scan/medicine-box-label.js';
@@ -26,6 +31,7 @@ export type RecognizeMedicineBoxSuccess = Readonly<{
   ocrNationalCode: string | null;
   barcodeNationalCode: string | null;
   barcodeNationalCodeCandidates: readonly string[];
+  barcodeScanDiag: MedicineBoxBarcodeScanDiag | null;
   ocrDurationMs: number;
   recognitionMetrics: MedicineBoxRecognitionAttemptMetrics;
   evaluationImagePrepared?: PreparedMedicineBoxEvaluationImage | null;
@@ -80,6 +86,22 @@ export async function recognizeMedicineBox(
         }
       }
       const merged = mergeMedicineBoxLabelFromSources(ocrLabel, barcodeParse);
+      const barcodeScanDiag = buildMedicineBoxBarcodeScanDiag(
+        result.barcodeReadings,
+        barcodeParse,
+        result.barcodeNativeDiag,
+      );
+      logScanEvaluationDiag('barcode_scan', {
+        dataMatrixDetected: barcodeScanDiag.dataMatrixDetected,
+        dataMatrixDecoded: barcodeScanDiag.dataMatrixDecoded,
+        gs1Parsed: barcodeScanDiag.gs1Parsed,
+        nationalCodeExtracted: barcodeScanDiag.nationalCodeExtracted,
+        regionCropAttempted: barcodeScanDiag.regionCropAttempted,
+        regionCropDataMatrix: barcodeScanDiag.regionCropDataMatrix,
+        ean13ReadingCount: barcodeScanDiag.ean13ReadingCount,
+        dataMatrixReadingCount: barcodeScanDiag.dataMatrixReadingCount,
+        ambiguousNationalCodes: barcodeScanDiag.ambiguousNationalCodes,
+      });
       return {
         ok: true,
         value: {
@@ -89,6 +111,7 @@ export async function recognizeMedicineBox(
           ocrNationalCode: merged.ocrNationalCode,
           barcodeNationalCode: merged.barcodeNationalCode,
           barcodeNationalCodeCandidates: merged.barcodeNationalCodeCandidates,
+          barcodeScanDiag,
           ocrDurationMs: result.metrics.ocrDurationMs,
           recognitionMetrics: result.metrics,
           evaluationImagePrepared: result.evaluationImagePrepared ?? null,

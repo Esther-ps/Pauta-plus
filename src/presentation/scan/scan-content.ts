@@ -42,6 +42,19 @@ export const SCAN_USE_OCR_NATIONAL_CODE_LABEL = 'Usar del texto leído';
 
 export const SCAN_USE_BARCODE_NATIONAL_CODE_LABEL = 'Usar del código de barras';
 
+/** Diagnóstico local (VITE_SCAN_EVALUATION_DIAG=true); no muestra contenido del código. */
+export const SCAN_BARCODE_DIAG_TITLE = 'Diagnóstico de códigos (solo desarrollo)';
+
+export const SCAN_BARCODE_DIAG_DETECTED = 'Data Matrix detectado';
+
+export const SCAN_BARCODE_DIAG_DECODED = 'Data Matrix decodificado';
+
+export const SCAN_BARCODE_DIAG_GS1 = 'GS1 interpretado';
+
+export const SCAN_BARCODE_DIAG_NATIONAL_CODE = 'CN válido extraído';
+
+export const SCAN_BARCODE_DIAG_REGION_CROP = 'Reescaneo por recortes';
+
 export const SCAN_REVIEW_TITLE = 'Revisa los datos leídos';
 
 export const SCAN_REVIEW_LINES_LABEL = 'Líneas detectadas';

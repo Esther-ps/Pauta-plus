@@ -69,6 +69,17 @@ describe('parseMedicineBoxBarcodes', () => {
     expect(parsed.nationalCodeCandidates).toEqual(['612345']);
   });
 
+  it('extracts CN from symbology-prefixed ML Kit Data Matrix payload', () => {
+    const six = '728979';
+    const seven = `${six}${spanishNationalCodeCheckDigit(six)}`;
+    const gtin14 = `0847000${seven}`;
+    const raw = `]d201${gtin14}`;
+    const parsed = parseMedicineBoxBarcodes([
+      { format: 'data_matrix', rawValue: raw },
+    ]);
+    expect(parsed.nationalCodeCandidates).toEqual(['728979']);
+  });
+
   it('parses GS1 with FNC1 separators from scanner payloads', () => {
     const six = '728979';
     const seven = `${six}${spanishNationalCodeCheckDigit(six)}`;
