@@ -134,21 +134,32 @@ function sixDigitCodesOnLine(line: string): string[] {
   return [...line.matchAll(NATIONAL_CODE_PATTERN)].map((match) => match[0]);
 }
 
-function lineIsIsolatedNationalCodeCandidate(line: string, previousLine: string | null): boolean {
-  if (lineLooksLikeNonNationalCodeContext(line) || lineInheritsLotContext(previousLine)) {
-    return false;
+function lineHasLongDigitRun(line: string): boolean {
+  return /\d{8,}/.test(line.replace(/\s/g, ''));
+}
+
+function lineShouldNotContributeUnlabeledCn(line: string, previousLine: string | null): boolean {
+  if (lineLooksLikeNonNationalCodeContext(line)) {
+    return true;
   }
+  if (lineInheritsLotContext(previousLine)) {
+    return true;
+  }
+  if (lineLooksLikePackQuantity(line)) {
+    return true;
+  }
+  if (lineHasLongDigitRun(line)) {
+    return true;
+  }
+  return false;
+}
+
+function nationalCodeFromDigitOnlyLine(line: string): string | null {
   const trimmed = line.trim();
-  if (/\p{L}/u.test(trimmed)) {
-    return false;
-  }
   if (!/^[\d\s.\-/]+$/.test(trimmed)) {
-    return false;
+    return null;
   }
-  if (nationalCodeDigitsFromPrintedValue(trimmed) === null) {
-    return false;
-  }
-  return sixDigitCodesOnLine(trimmed).length === 1;
+  return nationalCodeDigitsFromPrintedValue(trimmed);
 }
 
 function unlabeledNationalCode(lines: readonly string[]): string | null {
@@ -156,9 +167,16 @@ function unlabeledNationalCode(lines: readonly string[]): string | null {
   for (let index = 0; index < lines.length; index += 1) {
     const line = lines[index] ?? '';
     const previousLine = index > 0 ? lines[index - 1] : null;
-    if (!lineIsIsolatedNationalCodeCandidate(line, previousLine ?? null)) {
+    if (lineShouldNotContributeUnlabeledCn(line, previousLine ?? null)) {
       continue;
     }
+
+    const digitOnly = nationalCodeFromDigitOnlyLine(line);
+    if (digitOnly !== null) {
+      candidates.push(digitOnly);
+      continue;
+    }
+
     for (const code of sixDigitCodesOnLine(line)) {
       candidates.push(code);
     }
@@ -171,7 +189,7 @@ function unlabeledNationalCode(lines: readonly string[]): string | null {
 }
 
 function resolveNationalCode(lines: readonly string[]): string | null {
-  const { completeCodes, hadIncompleteLabeledValue } = scanLabeledNationalCodes(lines);
+  const { completeCodes } = scanLabeledNationalCodes(lines);
   const uniqueLabeled = [...new Set(completeCodes)];
   if (uniqueLabeled.length > 1) {
     return null;
@@ -179,9 +197,7 @@ function resolveNationalCode(lines: readonly string[]): string | null {
   if (uniqueLabeled.length === 1) {
     return uniqueLabeled[0] ?? null;
   }
-  if (hadIncompleteLabeledValue) {
-    return null;
-  }
+
   return unlabeledNationalCode(lines);
 }
 

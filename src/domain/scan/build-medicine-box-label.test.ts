@@ -182,12 +182,43 @@ Lote 123456`);
     expect(result.nationalCode).toBeNull();
   });
 
-  it('ignores embedded six digit numbers and isolated lot lines', () => {
-    const embedded = buildMedicineBoxLabel('PARACETAMOL CHINOIN 712729 mg');
-    if ('code' in embedded) {
+  it('recovers national code on mixed lines when it is the only candidate', () => {
+    const onSameLine = buildMedicineBoxLabel(`PARACETAMOL 500 mg
+30 comprimidos
+AEMPS 712729`);
+
+    if ('code' in onSameLine) {
       throw new Error('expected label');
     }
-    expect(embedded.nationalCode).toBeNull();
+
+    expect(onSameLine.nationalCode).toBe('712729');
+
+    const spaced = buildMedicineBoxLabel(`IBUPROFENO 400 mg
+712 729`);
+
+    if ('code' in spaced) {
+      throw new Error('expected label');
+    }
+
+    expect(spaced.nationalCode).toBe('712729');
+
+    const incompleteLabelWithClearDigits = buildMedicineBoxLabel(`CN 71272
+712729-4`);
+
+    if ('code' in incompleteLabelWithClearDigits) {
+      throw new Error('expected label');
+    }
+
+    expect(incompleteLabelWithClearDigits.nationalCode).toBe('712729');
+  });
+
+  it('ignores ambiguous embedded digits and isolated lot lines', () => {
+    const ambiguousEmbedded = buildMedicineBoxLabel(`PARACETAMOL CHINOIN 712729 mg
+123456 ref`);
+    if ('code' in ambiguousEmbedded) {
+      throw new Error('expected label');
+    }
+    expect(ambiguousEmbedded.nationalCode).toBeNull();
 
     const splitLot = buildMedicineBoxLabel(`700 mg
 30 comprimidos
