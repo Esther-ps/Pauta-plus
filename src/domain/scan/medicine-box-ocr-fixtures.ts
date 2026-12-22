@@ -1,0 +1,27 @@
+/**
+ * Textos OCR anonimizados (marcas y códigos ficticios) para regresión del borrador.
+ */
+
+/** Medicamento con cabecera en dos líneas y lote intercalado (no debe ser nombre comercial). */
+export const OCR_FIXTURE_SPLIT_COMMERCIAL_HEADER = `VITAMARIN COMPLEX
+Complejo multivitaminico
+Principio activo: acido ascorbico
+500 mg
+Envase de 30 capsulas
+712729
+Lote
+998877
+Cad. 12/2028`;
+
+/** Suplemento con bloque Ingredientes multilínea. */
+export const OCR_FIXTURE_SUPPLEMENT_INGREDIENTS = `CALCIUM-K PLUS
+Suplemento alimenticio
+Ingredientes: carbonato de calcio, vitamina D3
+1200 mg
+60 perlas
+Codigo barras 8412345678901`;
+
+/** Misma concentración repetida en cabecera y composición. */
+export const OCR_FIXTURE_REPEATED_STRENGTH = `ANALGESIN 500 mg
+Paracetamol 500 mg
+30 comprimidos`;

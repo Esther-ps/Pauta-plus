@@ -32,4 +32,8 @@ describe('resolveMedicineBoxConcentration', () => {
   it('returns null when multiple strengths appear', () => {
     expect(resolveMedicineBoxConcentration(lines('10 mg\n20 mg'))).toBeNull();
   });
+
+  it('accepts pack lines that start with envase de', () => {
+    expect(resolveMedicineBoxConcentration(lines('Envase de 30 comprimidos'))).toBeNull();
+  });
 });

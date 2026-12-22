@@ -1,4 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import {
+  OCR_FIXTURE_REPEATED_STRENGTH,
+  OCR_FIXTURE_SPLIT_COMMERCIAL_HEADER,
+  OCR_FIXTURE_SUPPLEMENT_INGREDIENTS,
+} from './medicine-box-ocr-fixtures.js';
 import { buildMedicineBoxLabel } from './build-medicine-box-label.js';
 
 const clearLabel = `ASPIRINA C
@@ -274,6 +279,37 @@ Lote
 
     expect(grageas.concentration).toBeNull();
     expect(grageas.presentation?.toLowerCase()).toContain('gragea');
+  });
+
+  it('joins consecutive header lines for commercial name when the body has no other name candidates', () => {
+    const result = buildMedicineBoxLabel(OCR_FIXTURE_SPLIT_COMMERCIAL_HEADER);
+    if ('code' in result) {
+      throw new Error('expected label');
+    }
+    expect(result.commercialName).toBe('VITAMARIN COMPLEX Complejo multivitaminico');
+    expect(result.activeIngredient).toContain('acido ascorbico');
+    expect(result.nationalCode).toBe('712729');
+    expect(result.presentation?.toLowerCase()).toContain('capsula');
+  });
+
+  it('parses supplement ingredient blocks across multiple lines', () => {
+    const result = buildMedicineBoxLabel(OCR_FIXTURE_SUPPLEMENT_INGREDIENTS);
+    if ('code' in result) {
+      throw new Error('expected label');
+    }
+    expect(result.commercialName).toBe('CALCIUM-K PLUS Suplemento alimenticio');
+    expect(result.activeIngredient).toContain('carbonato de calcio');
+    expect(result.presentation?.toLowerCase()).toContain('perla');
+    expect(result.nationalCode).toBeNull();
+  });
+
+  it('accepts the same strength repeated on multiple lines', () => {
+    const result = buildMedicineBoxLabel(OCR_FIXTURE_REPEATED_STRENGTH);
+    if ('code' in result) {
+      throw new Error('expected label');
+    }
+    expect(result.concentration).toBe('500 mg');
+    expect(result.commercialName).toContain('ANALGESIN');
   });
 
   it('continues principio activo on the next line when the header is alone', () => {

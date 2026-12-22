@@ -17,7 +17,7 @@ const SIMPLE_CONCENTRATION_PATTERN = new RegExp(
 );
 
 const PACK_QUANTITY_LINE =
-  /^\d+(?:[.,]\d+)?\s+(?:comprimidos?|capsulas?|cápsulas?|gotas|grageas|sobres|unidades?|tabletas?|ampollas?|viales?|inhalaciones?|parches?|supositorios?)\b/iu;
+  /^(?:envase\s+de\s+)?\d+(?:[.,]\d+)?\s+(?:comprimidos?|capsulas?|cápsulas?|gotas|grageas|sobres|unidades?|tabletas?|ampollas?|viales?|inhalaciones?|parches?|supositorios?|perlas?|gominolas?)\b/iu;
 
 function normalizeForMatch(text: string): string {
   return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
@@ -32,7 +32,7 @@ function matchesOnLine(line: string, pattern: RegExp): string[] {
   return [...line.matchAll(cloned)].map((match) => match[0].trim());
 }
 
-function concentrationCandidatesOnLine(line: string): string[] {
+export function concentrationCandidatesOnLine(line: string): string[] {
   if (lineLooksLikePackQuantity(line)) {
     return [];
   }

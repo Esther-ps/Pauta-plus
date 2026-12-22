@@ -2,9 +2,20 @@ import type { DomainError } from '../errors/domain-error.js';
 import { scanTextMissing } from '../errors/catalog.js';
 import type { MedicineBoxLabel } from './medicine-box-label.js';
 import {
+  concentrationCandidatesOnLine,
   lineLooksLikePackQuantity,
   resolveMedicineBoxConcentration,
 } from './extract-medicine-box-concentration.js';
+import {
+  isLogisticsLine,
+  lineContainsPharmaceuticalForm,
+  lineInheritsLogisticsLabel,
+  lineLooksLikeActiveIngredientHeader,
+  lineLooksLikeFormOnlyPresentation,
+  lineLooksLikeLogisticsTaggedLine,
+  logisticsLineIndices,
+  normalizeOcrLineForMatch,
+} from './medicine-box-ocr-line-roles.js';
 import { normalizeMedicineBoxOcrText } from './medicine-box-ocr-guardrails.js';
 
 const NATIONAL_CODE_PATTERN = /(?<!\d)\d{6}(?!\d)/g;
@@ -13,34 +24,15 @@ const NATIONAL_CODE_LABELED_VALUE_G =
   /(?:c[oó]d(?:igo)?\.?\s*n(?:acional)?|c\.?\s*n\.?|\bcn\b)\s*[:.]?\s*([\d\s.\-/A-Za-z]{1,16})/gi;
 const NATIONAL_CODE_LABEL_ONLY =
   /^(?:c[oó]d(?:igo)?\.?\s*n(?:acional)?|c\.?\s*n\.?|\bcn\b)\s*[:.]?\s*$/i;
-const LOT_LABEL_ONLY = /^(?:lote|lot)\s*[:.]?\s*$/i;
 /** Líneas de lote, caducidad u otros identificadores: no usar sus dígitos como CN sin etiqueta. */
-const NON_NATIONAL_CODE_CONTEXT =
-  /\b(?:lote|lot|cad(?:ucidad)?|caduc|exp(?:ir)?|fab(?:ricaci[oó]n)?|nsx|mfg|barcode|c[oó]d(?:igo)?\s*(?:de\s*)?barras|ean|gtin)\b/i;
-const ACTIVE_INGREDIENT_LINE = /^(principio\s+activo|composici[oó]n)\s*:?\s*(.*)$/i;
+const ACTIVE_INGREDIENT_LINE =
+  /^(?:principio\s+activo|composici[oó]n|ingredientes?|contiene)\s*:?\s*(.*)$/i;
 
-const PRESENTATION_FORMS = [
-  'comprimido',
-  'capsula',
-  'tableta',
-  'sobre',
-  'jarabe',
-  'solucion',
-  'crema',
-  'gel',
-  'gotas',
-  'gragea',
-  'inhalador',
-  'parche',
-  'supositorio',
-  'pomada',
-  'ampolla',
-  'vial',
-  'unidad',
-] as const;
+const MAX_COMMERCIAL_HEADER_LINES = 3;
+const MAX_COMMERCIAL_HEADER_CHARS = 96;
 
 function normalizeForMatch(text: string): string {
-  return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+  return normalizeOcrLineForMatch(text);
 }
 
 function splitLines(rawText: string): string[] {
@@ -121,21 +113,7 @@ function scanLabeledNationalCodes(lines: readonly string[]): LabeledNationalCode
 }
 
 function lineLooksLikeNonNationalCodeContext(line: string): boolean {
-  const normalized = normalizeForMatch(line);
-  if (NON_NATIONAL_CODE_CONTEXT.test(normalized)) {
-    return true;
-  }
-  if (/\d{1,2}\s*[/.-]\s*\d{1,2}\s*[/.-]\s*\d{2,4}/.test(line)) {
-    return true;
-  }
-  return false;
-}
-
-function lineInheritsLotContext(previousLine: string | null): boolean {
-  if (previousLine === null) {
-    return false;
-  }
-  return LOT_LABEL_ONLY.test(normalizeForMatch(previousLine));
+  return lineLooksLikeLogisticsTaggedLine(line);
 }
 
 function sixDigitCodesOnLine(line: string): string[] {
@@ -150,7 +128,7 @@ function lineShouldNotContributeUnlabeledCn(line: string, previousLine: string |
   if (lineLooksLikeNonNationalCodeContext(line)) {
     return true;
   }
-  if (lineInheritsLotContext(previousLine)) {
+  if (lineInheritsLogisticsLabel(previousLine)) {
     return true;
   }
   if (lineLooksLikePackQuantity(line)) {
@@ -246,42 +224,134 @@ function lineLooksLikePresentation(line: string): boolean {
     return true;
   }
   const normalized = normalizeForMatch(line);
-  const hasForm = PRESENTATION_FORMS.some((form) => normalized.includes(form));
-  return hasForm && /^\d+(?:[.,]\d+)?\s/.test(normalized);
+  return lineContainsPharmaceuticalForm(line) && /^\d+(?:[.,]\d+)?\s/.test(normalized);
 }
 
-function linesWithPresentationForm(lines: readonly string[]): string[] {
-  return lines.filter((line) => lineLooksLikePresentation(line));
+function lineStopsActiveIngredientContinuation(line: string): boolean {
+  if (lineLooksLikeActiveIngredientHeader(line)) {
+    return true;
+  }
+  if (lineLooksLikePackQuantity(line)) {
+    return true;
+  }
+  if (lineLooksLikePresentation(line)) {
+    return true;
+  }
+  if (lineLooksLikeFormOnlyPresentation(line)) {
+    return true;
+  }
+  const conc = concentrationCandidatesOnLine(line);
+  if (conc.length > 0) {
+    const withoutDose = line.replace(conc[0] ?? '', '').trim();
+    if (!lineHasLetter(withoutDose)) {
+      return true;
+    }
+  }
+  return false;
 }
 
-function linesWithActiveIngredient(lines: readonly string[]): Array<{ line: string; value: string; extraLines: string[] }> {
-  const found: Array<{ line: string; value: string; extraLines: string[] }> = [];
+type ActiveIngredientBlock = {
+  headerLine: string;
+  value: string;
+  consumedLines: string[];
+};
+
+function resolveActiveIngredientBlocks(lines: readonly string[]): ActiveIngredientBlock[] {
+  const logistics = logisticsLineIndices(lines);
+  const blocks: ActiveIngredientBlock[] = [];
+
   for (let index = 0; index < lines.length; index += 1) {
+    if (logistics.has(index)) {
+      continue;
+    }
     const line = lines[index] ?? '';
     const match = line.match(ACTIVE_INGREDIENT_LINE);
     if (!match) {
       continue;
     }
-    let value = match[2]?.trim() ?? '';
-    const extraLines: string[] = [];
-    if (value.length === 0) {
-      const nextLine = lines[index + 1];
-      if (
-        nextLine &&
-        lineHasLetter(nextLine) &&
-        !lineLooksLikePresentation(nextLine) &&
-        resolveMedicineBoxConcentration([nextLine]) === null
-      ) {
-        value = nextLine.trim();
-        extraLines.push(nextLine);
-      }
+    const parts: string[] = [];
+    const consumedLines: string[] = [line];
+    const inline = match[1]?.trim() ?? '';
+    if (inline.length > 0) {
+      parts.push(inline);
     }
-    if (value.length === 0) {
+    let cursor = index + 1;
+    while (cursor < lines.length) {
+      if (logistics.has(cursor)) {
+        break;
+      }
+      const nextLine = lines[cursor] ?? '';
+      if (lineStopsActiveIngredientContinuation(nextLine)) {
+        break;
+      }
+      if (!lineHasLetter(nextLine)) {
+        break;
+      }
+      parts.push(nextLine.trim());
+      consumedLines.push(nextLine);
+      cursor += 1;
+    }
+    if (parts.length === 0) {
       continue;
     }
-    found.push({ line, value, extraLines });
+    blocks.push({
+      headerLine: line,
+      value: parts.join(' '),
+      consumedLines,
+    });
   }
-  return found;
+
+  return blocks;
+}
+
+type PresentationResult = { text: string; consumedLines: string[] };
+
+function resolvePresentation(lines: readonly string[]): PresentationResult | null {
+  const logistics = logisticsLineIndices(lines);
+  const packLines: Array<{ index: number; line: string }> = [];
+
+  for (let index = 0; index < lines.length; index += 1) {
+    if (logistics.has(index)) {
+      continue;
+    }
+    const line = lines[index] ?? '';
+    if (lineLooksLikePackQuantity(line) || lineLooksLikePresentation(line)) {
+      packLines.push({ index, line });
+    }
+  }
+
+  if (packLines.length === 1) {
+    const entry = packLines[0];
+    if (!entry) {
+      return null;
+    }
+    const next = lines[entry.index + 1];
+    if (
+      next &&
+      !logistics.has(entry.index + 1) &&
+      lineLooksLikeFormOnlyPresentation(next) &&
+      !lineLooksLikeFormOnlyPresentation(entry.line)
+    ) {
+      return {
+        text: `${entry.line} ${next}`.trim(),
+        consumedLines: [entry.line, next],
+      };
+    }
+    return { text: entry.line, consumedLines: [entry.line] };
+  }
+
+  const formOnlyLines = lines
+    .map((line, index) => ({ line, index }))
+    .filter((entry) => !logistics.has(entry.index) && lineLooksLikeFormOnlyPresentation(entry.line));
+  if (packLines.length === 0 && formOnlyLines.length === 1) {
+    const only = formOnlyLines[0];
+    if (!only) {
+      return null;
+    }
+    return { text: only.line, consumedLines: [only.line] };
+  }
+
+  return null;
 }
 
 function lineHasLetter(line: string): boolean {
@@ -302,37 +372,98 @@ function isOnlyConcentrationLine(line: string, concentration: string | null): bo
   return line.trim() === concentration.trim();
 }
 
-function uniqueCommercialName(
+function isCommercialNameCandidate(
+  line: string,
+  index: number,
+  excludedLines: ReadonlySet<string>,
+  nationalCode: string | null,
+  concentration: string | null,
+  logistics: ReadonlySet<number>,
+): boolean {
+  if (logistics.has(index)) {
+    return false;
+  }
+  if (excludedLines.has(line)) {
+    return false;
+  }
+  if (!lineHasLetter(line)) {
+    return false;
+  }
+  if (lineLooksLikeActiveIngredientHeader(line)) {
+    return false;
+  }
+  if (isLogisticsLine(line, null)) {
+    return false;
+  }
+  if (isOnlyNationalCodeLine(line, nationalCode)) {
+    return false;
+  }
+  if (isOnlyConcentrationLine(line, concentration)) {
+    return false;
+  }
+  if (lineLooksLikePresentation(line)) {
+    return false;
+  }
+  if (lineLooksLikeFormOnlyPresentation(line)) {
+    return false;
+  }
+  return true;
+}
+
+function resolveCommercialName(
   lines: readonly string[],
   excludedLines: ReadonlySet<string>,
   nationalCode: string | null,
   concentration: string | null,
 ): string | null {
-  const candidates = lines.filter((line) => {
-    if (excludedLines.has(line)) {
-      return false;
-    }
-    if (!lineHasLetter(line)) {
-      return false;
-    }
-    if (lineLooksLikeNonNationalCodeContext(line)) {
-      return false;
-    }
-    if (isOnlyNationalCodeLine(line, nationalCode)) {
-      return false;
-    }
-    if (isOnlyConcentrationLine(line, concentration)) {
-      return false;
-    }
-    if (lineLooksLikePresentation(line)) {
-      return false;
-    }
-    return true;
-  });
-  if (candidates.length !== 1) {
-    return null;
+  const logistics = logisticsLineIndices(lines);
+  let startIndex = 0;
+  while (startIndex < lines.length && logistics.has(startIndex)) {
+    startIndex += 1;
   }
-  return candidates[0] ?? null;
+
+  const headerParts: string[] = [];
+  for (
+    let index = startIndex;
+    index < lines.length && headerParts.length < MAX_COMMERCIAL_HEADER_LINES;
+    index += 1
+  ) {
+    const line = lines[index] ?? '';
+    if (
+      !isCommercialNameCandidate(line, index, excludedLines, nationalCode, concentration, logistics)
+    ) {
+      break;
+    }
+    headerParts.push(line.trim());
+    const joinedLength = headerParts.join(' ').length;
+    if (joinedLength > MAX_COMMERCIAL_HEADER_CHARS) {
+      headerParts.pop();
+      break;
+    }
+  }
+
+  const bodyCandidates: string[] = [];
+  for (let index = 0; index < lines.length; index += 1) {
+    if (index >= startIndex && index < startIndex + headerParts.length) {
+      continue;
+    }
+    const line = lines[index] ?? '';
+    if (
+      isCommercialNameCandidate(line, index, excludedLines, nationalCode, concentration, logistics)
+    ) {
+      bodyCandidates.push(line);
+    }
+  }
+
+  if (headerParts.length > 0 && bodyCandidates.length === 0) {
+    return headerParts.join(' ');
+  }
+
+  if (headerParts.length === 0 && bodyCandidates.length === 1) {
+    return bodyCandidates[0] ?? null;
+  }
+
+  return null;
 }
 
 export function buildMedicineBoxLabel(rawText: string): MedicineBoxLabel | DomainError {
@@ -344,25 +475,26 @@ export function buildMedicineBoxLabel(rawText: string): MedicineBoxLabel | Domai
   const nationalCode = resolveNationalCode(lines);
   const concentration = resolveMedicineBoxConcentration(lines);
 
-  const presentationLines = linesWithPresentationForm(lines);
-  const presentation = presentationLines.length === 1 ? (presentationLines[0] ?? null) : null;
+  const presentationResult = resolvePresentation(lines);
+  const presentation = presentationResult?.text ?? null;
 
-  const activeLines = linesWithActiveIngredient(lines);
+  const activeBlocks = resolveActiveIngredientBlocks(lines);
   const activeIngredient =
-    activeLines.length === 1 ? (activeLines[0]?.value ?? null) : null;
+    activeBlocks.length === 1 ? (activeBlocks[0]?.value ?? null) : null;
 
   const excluded = new Set<string>();
-  if (presentation !== null) {
-    excluded.add(presentation);
+  if (presentationResult !== null) {
+    for (const consumed of presentationResult.consumedLines) {
+      excluded.add(consumed);
+    }
   }
-  for (const entry of activeLines) {
-    excluded.add(entry.line);
-    for (const extra of entry.extraLines) {
-      excluded.add(extra);
+  for (const block of activeBlocks) {
+    for (const consumed of block.consumedLines) {
+      excluded.add(consumed);
     }
   }
 
-  const commercialName = uniqueCommercialName(lines, excluded, nationalCode, concentration);
+  const commercialName = resolveCommercialName(lines, excluded, nationalCode, concentration);
 
   return {
     lines,
