@@ -36,7 +36,7 @@ Fuente: docs/THIRD_PARTY.md; `setup-compliance detect` (aiSignals vacío en npm;
 
 1. **Vitest:** dominio, aplicación y adaptadores acotados según el plan de cada tarea.
 2. **Fronteras de capas:** `pnpm run check:boundaries` (dependency-cruiser).
-3. **Build cliente:** `pnpm run build`, `pnpm run cap:sync` y, cuando aplique, Gradle `assembleDebug` (comandos en [COMMANDS.md](COMMANDS.md) y [README.md](../README.md#arranque)).
+3. **Build cliente web (CI y local):** `pnpm run build` (Vitest y fronteras en CI; sin `cap:sync` en GitHub Actions). **Empaquetado Android (local):** `pnpm run cap:sync` y, cuando aplique, Gradle `assembleDebug` o release (comandos en [COMMANDS.md](COMMANDS.md) y [README.md](../README.md#arranque)).
 4. **Nativo Android:** recordatorios, OCR y entrega offline se contrastan en emulador o dispositivo según [ARCHITECTURE.md](ARCHITECTURE.md); la validación sistemática en hardware físico sigue pendiente. No documentar como garantizado un comportamiento nativo no contrastado (docs/CONSTITUTION.md §10.5–10.6).
 5. **Supervisión humana:** la persona revisa el texto del envase y confirma el alta (docs/CONSTITUTION.md 7.5).
 6. **Guardrails OCR on-device:** límites de imagen y texto, un reconocimiento en vuelo, tiempo máximo e intentos por sesión — `src/domain/scan/medicine-box-ocr-guardrails.ts`, implementación en [ARCHITECTURE.md](ARCHITECTURE.md) y amenazas en [security.md](security.md).
@@ -45,7 +45,7 @@ Los informes con métricas concretas de sesiones, matrices fechadas o recuentos 
 
 **Langfuse:** variables opcionales en `.env.example` para telemetría local del flujo de agentes de desarrollo (`setup-langfuse`). No monitoriza ML Kit ni el OCR de la app, y no recibe las observaciones de escaneo.
 
-**PostHog (observabilidad del OCR en cliente):** herramienta opcional de observabilidad del flujo ML Kit en Android vía `posthog-js` (métricas) e ingestión `/batch/` (imágenes de evaluación). Métricas: consentimiento `scan-telemetry-v2`, clave y host EU. Imágenes: además `scan-evaluation-image-v1` y `VITE_SCAN_EVALUATION_IMAGES` en el build. El payload de métricas incluye duraciones, estado de medición y esquema versionado; sin texto OCR ni medicación. Las imágenes son JPEG re-encodadas del intento (`scan_evaluation_image`), sin EXIF. `scan-telemetry-v1` no autoriza propiedades nuevas de calidad. El adaptador no llama a `identify` y configura `person_profiles: 'never'`; el SDK puede generar en memoria `distinct_id` y metadatos `$*` acotados en `before_send` (véase [THIRD_PARTY.md](THIRD_PARTY.md)). Retirar consentimiento vacía colas en memoria; copias ya aceptadas por PostHog quedan fuera del borrado local. En proyectos de prueba, datos ficticios; «Discard client IP data» no equivale a anonimización completa. Acuerdo de encargado y supresión en proveedor pendientes (CL-01 en `docs/CONSTITUTION.md`). Detalle: [THIRD_PARTY.md](THIRD_PARTY.md).
+**PostHog (observabilidad del OCR en cliente):** herramienta opcional en Android. **Canal público** (`production`): métricas vía `posthog-js` con `scan-telemetry-v2`, clave y host EU; sin imágenes. **Canal interno** (`internal_evaluation`, APK `.scaneval`): además puede enviar JPEG de evaluación (`scan_evaluation_image`) por `/batch/` con `scan-evaluation-image-v1` y build Gradle alineado; `VITE_SCAN_EVALUATION_IMAGES` en el manifiesto **no** habilita imágenes en el canal público. El payload de métricas incluye duraciones y esquema versionado; sin texto OCR ni medicación. `scan-telemetry-v1` no autoriza propiedades nuevas de calidad. El adaptador no llama a `identify` y configura `person_profiles: 'never'` (véase [THIRD_PARTY.md](THIRD_PARTY.md)). Retirar consentimiento vacía colas en memoria; copias ya aceptadas por PostHog quedan fuera del borrado local. En proyectos de prueba, datos ficticios; «Discard client IP data» no equivale a anonimización completa. Acuerdo de encargado y supresión en proveedor pendientes (CL-01 en `docs/CONSTITUTION.md`).
 
 Fuente: docs/CONSTITUTION.md (§8 y §10.6); docs/ARCHITECTURE.md; .env.example; README.md (alcance)
 
@@ -53,11 +53,11 @@ Fuente: docs/CONSTITUTION.md (§8 y §10.6); docs/ARCHITECTURE.md; .env.example;
 
 | Ámbito | Estado |
 | --- | --- |
-| Cliente Android funcional (debug) | Implementado; APK debug documentada en [COMMANDS.md](COMMANDS.md) |
-| Pruebas automatizadas del cliente web | Vitest, fronteras de capas, build y `cap:sync` en CI y local ([CONTRIBUTING.md](CONTRIBUTING.md)) |
-| Validación en dispositivo físico | Pendiente: recordatorios background, OCR real, modo avión, matriz nativa OCR/CIMA |
+| Cliente Android funcional | Implementado; APK debug local y [release demo v1.0.0-demo](https://github.com/Esther-ps/Pauta-plus/releases/tag/v1.0.0-demo) (instalación directa; no es canal Play) |
+| Pruebas automatizadas del cliente web | Vitest, fronteras y `pnpm run build` en **GitHub Actions** ([CONTRIBUTING.md](CONTRIBUTING.md)); `cap:sync`/Gradle solo en local |
+| Validación en dispositivo físico | Pendiente: recordatorios background, OCR real, modo avión, validación nativa OCR/CIMA |
 | Cliente iOS | Fuera de entrega actual |
-| Google Play | Pendiente antes de distribución pública: build **release** firmado (AAB/APK), ficha de Play Console, URL de política de privacidad coherente con [CONSTITUTION.md](CONSTITUTION.md), formulario **Data safety**, pruebas en dispositivos de la matriz de compatibilidad y revisión de permisos (`CAMERA`, notificaciones, alarmas exactas si aplica) |
+| Google Play | Pendiente: **AAB** release firmado (distinto del APK debug o demo), ficha de Play Console, política de privacidad enlazada, **Data safety**, pruebas en dispositivos objetivo y permisos (`CAMERA`, notificaciones, alarmas exactas si aplica) |
 
 Ninguna fila anterior implica homologación sanitaria, certificación RGPD ni garantía de comportamiento nativo no contrastado en hardware.
 

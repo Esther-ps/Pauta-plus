@@ -43,7 +43,7 @@ Comprobaciones automatizadas y build local: [COMMANDS.md](COMMANDS.md) y [README
 | --- | --- | --- |
 | `privacy-v2` | Guardar medicación, pautas e historial en el dispositivo; recordatorios de pauta | Catálogo, panel, historial, PDF, CIMA tras el alta, OCR (salvo pantalla de privacidad) |
 | `scan-telemetry-v2` | Métricas técnicas del escaneo hacia PostHog (UE) | Ninguna función de producto; solo envío opcional de observaciones acotadas en Android |
-| `scan-evaluation-image-v1` | JPEG re-encodada del intento hacia PostHog (`scan_evaluation_image`) | Compilación interna Android (`build:scan-evaluation` + `PAUTA_INTERNAL_SCAN_EVAL`, APK `.scaneval`); métricas activas; solo fotografías de prueba |
+| `scan-evaluation-image-v1` | JPEG re-encodada del intento hacia PostHog (`scan_evaluation_image`) | Solo **canal interno** (`internal_evaluation`, APK `.scaneval`; véase [COMMANDS.md](COMMANDS.md)); requiere además métricas activas y PostHog EU; solo fotografías de prueba |
 
 Retirar `privacy-v2` bloquea el uso de datos locales hasta volver a consentir o borrar. Retirar telemetría o evaluación visual detiene el envío correspondiente sin afectar al OCR ni al catálogo. Detalle normativo y de payload: [CONSTITUTION.md](CONSTITUTION.md) (§8), [THIRD_PARTY.md](THIRD_PARTY.md).
 
@@ -57,7 +57,7 @@ En **Privacidad** (primera vez) hay dos interruptores **independientes** entre s
 
 **Métricas técnicas (`scan-telemetry-v2`):** solo en Android, con proyecto PostHog EU configurado y el interruptor activo, la app puede enviar a PostHog el curso **técnico** del escaneo vía `posthog-js`: cierre de sesión, campos del borrador con texto sobre cinco, duraciones, códigos de fallo y, por intento sobre foto, `attemptId` y **medidas numéricas** locales de calidad de imagen. **No se envían fotografías** ni el texto leído, los nombres ni las pautas. GeoIP desactivado en el evento (`$geoip_disable`). Borrar datos locales no borra copias ya recibidas en PostHog.
 
-**Imágenes de evaluación (`scan-evaluation-image-v1`):** canal **distinto** de las métricas. En la APK pública (`plus.pauta.app`) el envío está **bloqueado en el cliente**. Solo en la compilación interna documentada en [COMMANDS.md](COMMANDS.md) (`internal_evaluation` + Gradle `.scaneval`), con PostHog EU y **ambos** interruptores (métricas e imágenes), Android puede enviar `scan_evaluation_image` con una JPEG re-encodada del intento (véase [Escanear el envase](#escanear-el-envase-en-android)). Activar solo métricas **no** sube fotos. Detalle: [THIRD_PARTY.md](THIRD_PARTY.md).
+**Imágenes de evaluación (`scan-evaluation-image-v1`):** canal **distinto** de las métricas. En el **canal público** (`releaseChannel` `production`, `plus.pauta.app`) el cliente **no** envía imágenes, aunque el manifiesto lleve `VITE_SCAN_EVALUATION_IMAGES`. Solo en el **canal interno** (`build:scan-evaluation`, manifiesto `internal_evaluation`, Gradle `PAUTA_INTERNAL_SCAN_EVAL=true`, `applicationId` `.scaneval`; [COMMANDS.md](COMMANDS.md)), con PostHog EU y **ambos** interruptores, Android puede enviar `scan_evaluation_image` (JPEG re-encodada; véase [Escanear el envase](#escanear-el-envase-en-android)). Activar solo métricas **no** sube fotos. Detalle: [THIRD_PARTY.md](THIRD_PARTY.md).
 
 > **Aviso:** pauta+ organiza información personal; no diagnostica ni recomienda tratamientos. Ver [CONSTITUTION.md](CONSTITUTION.md).
 
@@ -66,7 +66,7 @@ En **Privacidad** (primera vez) hay dos interruptores **independientes** entre s
 1. En **Hoy**, consulta las tomas por hora. La barra de progreso cuenta realizadas sobre las tomas programadas del día (incluidas futuras); las registradas **a demanda** aparecen en su bloque y no entran en el porcentaje de cumplimiento. Al volver al primer plano se actualizan las tomas del día; si pasó la medianoche mientras veías hoy, muestra el nuevo día. Todas las fechas visibles usan **DD/MM/AA** (por ejemplo, 19/12/26); la cabecera de **Hoy** añade el nombre del día de la semana. La hora real al rectificar un registro usa **DD/MM/AA, HH:mm**. Puedes escribir la fecha o abrir el calendario del campo.
 2. **Marcar realizada** o **Marcar omitida**. En **Rectificar registro** puedes cambiar estado u hora real (no futuras). La hora prevista de la pauta no cambia.
 3. En **Historial**, filtra por fechas y producto. Los cambios en pautas o productos conservan tomas ya vencidas o marcadas y ajustan las pendientes futuras.
-4. Con el intervalo filtrado, **Exportar informe PDF** (máximo **366 días civiles**): generación solo en dispositivo, aviso de datos sanitarios; descarga en navegador o guardar/compartir en Android.
+4. Con el intervalo filtrado, **Exportar informe PDF** (máximo **366 días civiles**): generación solo en dispositivo, aviso de datos sanitarios; descarga en navegador o guardar/compartir en Android. Es un **informe legible**, no un volcado SQLite reimportable ni una copia de seguridad restaurable.
 5. En **Resumen visual** (misma pestaña Historial), consulta día, semana y mes según las reglas del panel.
 
 ## Registrar medicamentos y pautas

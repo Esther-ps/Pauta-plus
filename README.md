@@ -17,11 +17,11 @@ Herramienta de **organización personal e información documental**: no diagnost
 | | |
 | --- | --- |
 | **Implementado (cliente)** | Catálogo, pautas (incl. tipos crónico, temporal, única, a demanda y cíclico), panel **Hoy**, historial, resumen, PDF local, consentimiento y borrado, vademécum CIMA-AEMPS, recordatorios Android con aplazamiento, OCR de envase (ML Kit) en Android, observabilidad opcional del escaneo en PostHog (UE): métricas técnicas y, en builds internos, evaluación visual con doble consentimiento. Comprobación automatizada: [COMMANDS.md](docs/COMMANDS.md). |
-| **Validación pendiente** | Contraste sistemático en **dispositivo Android físico** (recordatorios en background, modo avión, OCR). Matriz de validación nativa OCR/CIMA en curso en el forge (sin cerrar en esta versión). |
-| **Publicación pendiente** | Requisitos de **Google Play** (APK/AAB firmado en release, ficha de tienda, política de privacidad enlazada, formulario Data safety, pruebas en dispositivos objetivo). Detalle operativo: [system-card.md](docs/system-card.md). |
+| **Validación pendiente** | Contraste sistemático en **dispositivo Android físico** (recordatorios en background, modo avión, OCR) y validación nativa de OCR y CIMA. |
+| **Publicación pendiente** | **Google Play** (AAB release firmado, ficha, política de privacidad, Data safety). Distinto del APK de instalación directa o de la demo. Detalle: [system-card.md](docs/system-card.md). |
 | **Fuera de alcance** | Cliente iOS en esta entrega; backend, nube, auth; diario de síntomas; escritorio. |
 
-> **Aviso:** los datos de medicación se guardan **solo en este dispositivo**. **Desinstalar** la aplicación puede **borrar** esa información. Haz copias de seguridad personales si las necesitas (p. ej. informe PDF desde Historial).
+> **Aviso:** los datos de medicación se guardan **solo en este dispositivo** (SQLite). **Desinstalar** la aplicación puede **borrar** esa información. El **informe PDF** desde Historial sirve para consulta o archivo personal; **no** restaura la base de datos ni sustituye una copia de seguridad reimportable.
 
 Uso paso a paso, plataformas y pruebas manuales: [docs/USAGE.md](docs/USAGE.md). Arquitectura y stack: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
@@ -56,7 +56,7 @@ copy .env.example .env
 
 `FORGE_TOKEN` en `.env` si usas delivery-workflow. No subas `.env`.
 
-`VITE_POSTHOG_KEY` y `VITE_POSTHOG_HOST` van comentadas en `.env.example`. Sirven para la observabilidad del escaneo en Android (métricas técnicas; consentimiento aparte; host EU, por ejemplo `https://eu.i.posthog.com`). `VITE_SCAN_EVALUATION_IMAGES` habilita en el build el envío opcional de fotografías de prueba del intento (`scan_evaluation_image`), con un tercer consentimiento y con las métricas ya activas. Si faltan clave o host, no hay envío a PostHog y el escaneo sigue igual.
+`VITE_POSTHOG_KEY` y `VITE_POSTHOG_HOST` van comentadas en `.env.example`. En Android y con consentimiento `scan-telemetry-v2`, permiten **métricas técnicas** del escaneo hacia PostHog EU. El **canal público** (`plus.pauta.app`, build `production`) **no** envía imágenes de evaluación. Las imágenes (`scan_evaluation_image`) solo pueden salir en el **canal interno** de mantenimiento (`build:scan-evaluation`, manifiesto `internal_evaluation`, Gradle alineado; véase [COMMANDS.md](docs/COMMANDS.md)), con ambos consentimientos de escaneo y PostHog configurado. La variable `VITE_SCAN_EVALUATION_IMAGES` **no** habilita el envío por sí sola: sin canal interno el cliente bloquea las imágenes aunque el flag esté en el manifiesto. Sin clave o host no hay telemetría PostHog; el escaneo local sigue igual.
 
 ### 3. Navegador
 
@@ -85,13 +85,17 @@ cd android
 
 Más comandos (`test`, `audit`, comprobación completa): [docs/COMMANDS.md](docs/COMMANDS.md).
 
-## Android: disponibilidad e instalación con APK
+## Android: disponibilidad e instalación
 
 El cliente **completo** (SQLite, recordatorios, OCR con ML Kit) está pensado para **Android**. El navegador sirve para desarrollo y pruebas funcionales sin reconocimiento de envase.
 
-Para obtener un **APK debug** en tu máquina, sigue el flujo documentado en [docs/COMMANDS.md](docs/COMMANDS.md#build-android-desde-consola): `pnpm run build`, `pnpm run cap:sync`, Gradle `assembleDebug` y salida en `android/app/build/outputs/apk/debug/app-debug.apk`. El binario **no** se versiona en git.
+| Origen | Uso |
+| --- | --- |
+| [Release v1.0.0-demo](https://github.com/Esther-ps/Pauta-plus/releases/tag/v1.0.0-demo) | APK de **demostración** adjunta; instalación directa; datos ficticios; no es build de Play |
+| Build local debug | `pnpm run build`, `cap:sync`, Gradle `assembleDebug` → `app-debug.apk` ([COMMANDS.md](docs/COMMANDS.md#build-android-desde-consola)); no se versiona en git |
+| Google Play (pendiente) | **AAB** release firmado; distinto del APK debug o de la demo |
 
-Instala el APK en un dispositivo o emulador copiando el fichero o con `adb install` (detalle en [docs/COMMANDS.md](docs/COMMANDS.md#build-android-desde-consola) y uso en [docs/USAGE.md](docs/USAGE.md#plataformas)). No hay enlace de descarga publicado en este repositorio.
+Instala un APK copiando el fichero o con `adb install` (detalle en [COMMANDS.md](docs/COMMANDS.md#build-android-desde-consola)).
 
 ## Cuando algo falla
 
@@ -100,6 +104,7 @@ Instala el APK en un dispositivo o emulador copiando el fichero o con `adb insta
 | `vite:command-lock` en `pnpm run dev` | Cierra otra instancia de Vite o `pnpm run dev -- --bypass-lock`. |
 | `cap sync` sin web nueva | `pnpm run android:prepare` antes de Run en Android Studio. |
 | Pantalla en blanco en Android | `android:prepare`; si persiste, desinstala la app en el emulador e instala de nuevo. |
+| Pérdida de medicación tras desinstalar | Los datos viven en SQLite del dispositivo; **desinstalar borra la app y sus datos**. Exporta un PDF si necesitas archivo personal; no restaura la base. |
 | Gradle / JDK | JBR de Android Studio como `JAVA_HOME`; abre **`android/`**, no la raíz. |
 | `node` / `pnpm` no encontrados | Node 24+; `corepack enable` y `corepack prepare pnpm@12.15.0 --activate`. |
 | Más síntomas y pruebas de recordatorios | [docs/USAGE.md](docs/USAGE.md) |
