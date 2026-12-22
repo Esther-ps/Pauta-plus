@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseMedicineBoxBarcodes } from './parse-medicine-box-barcodes.js';
+import { spanishNationalCodeCheckDigit } from './spanish-pharma-national-code.js';
 import { isValidEan13CheckDigit } from './validate-ean-13-check-digit.js';
 
 function ean13ForSpanishCn(cn: string): string {
@@ -33,14 +34,50 @@ describe('parseMedicineBoxBarcodes', () => {
     expect(parsed.nationalCodeCandidates).toEqual([]);
   });
 
-  it('extracts GTIN from Data Matrix GS1 without exposing lot or serial', () => {
-    const ean = ean13ForSpanishCn('612345');
-    const gtin14 = `0${ean}`;
+  it('ignores commercial Spanish EAN-13 without NTIN pharma prefix', () => {
+    const body = '843700123456';
+    let sum = 0;
+    for (let index = 0; index < 12; index += 1) {
+      const digit = Number(body[index]);
+      sum += index % 2 === 0 ? digit : digit * 3;
+    }
+    const check = (10 - (sum % 10)) % 10;
+    const ean = `${body}${check}`;
+    const parsed = parseMedicineBoxBarcodes([{ format: 'ean_13', rawValue: ean }]);
+    expect(parsed.nationalCodeCandidates).toEqual([]);
+  });
+
+  it('extracts CN from NTIN GTIN-14 in Data Matrix without treating lot as GTIN', () => {
+    const six = '612345';
+    const seven = `${six}${spanishNationalCodeCheckDigit(six)}`;
+    const gtin14 = `0847000${seven}`;
     const raw = `(01)${gtin14}(17)251231(10)LOT1(21)SER9`;
     const parsed = parseMedicineBoxBarcodes([
       { format: 'data_matrix', rawValue: raw },
     ]);
     expect(parsed.nationalCodeCandidates).toEqual(['612345']);
+    expect(parsed.ignoredRestrictedGs1Elements).toBe(true);
+  });
+
+  it('prefers AI 712 for Spanish national code in Data Matrix', () => {
+    const six = '612345';
+    const seven = `${six}${spanishNationalCodeCheckDigit(six)}`;
+    const raw = `(01)084123456789012(712)${seven}`;
+    const parsed = parseMedicineBoxBarcodes([
+      { format: 'data_matrix', rawValue: raw },
+    ]);
+    expect(parsed.nationalCodeCandidates).toEqual(['612345']);
+  });
+
+  it('parses GS1 with FNC1 separators from scanner payloads', () => {
+    const six = '728979';
+    const seven = `${six}${spanishNationalCodeCheckDigit(six)}`;
+    const gtin14 = `0847000${seven}`;
+    const raw = `01${gtin14}\x1d17251231\x1d10LOTX`;
+    const parsed = parseMedicineBoxBarcodes([
+      { format: 'data_matrix', rawValue: raw },
+    ]);
+    expect(parsed.nationalCodeCandidates).toEqual(['728979']);
     expect(parsed.ignoredRestrictedGs1Elements).toBe(true);
   });
 

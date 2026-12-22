@@ -15,6 +15,7 @@ import {
   unavailableMedicineBoxImageQualityMeasure,
   type MedicineBoxImageQualityMeasureResult,
 } from '../../domain/scan/medicine-box-image-quality.js';
+import { parseMedicineBoxBarcodes } from '../../domain/scan/parse-medicine-box-barcodes.js';
 import {
   MEDICINE_BOX_CAPTURE_MAX_HEIGHT,
   MEDICINE_BOX_CAPTURE_MAX_WIDTH,
@@ -286,13 +287,17 @@ export function createMedicineBoxImageAdapter(
             ocrDurationMs,
           });
           const rawText = normalizeMedicineBoxOcrText(result.rawText);
-          if (blankText(rawText)) {
+          const barcodeReadings = mapNativeBarcodeReadings(result.barcodes);
+          const barcodeParse = parseMedicineBoxBarcodes(barcodeReadings);
+          const barcodeSustainsEmptyOcr =
+            barcodeParse.nationalCodeCandidates.length > 0 || barcodeParse.ambiguousNationalCodes;
+          if (blankText(rawText) && !barcodeSustainsEmptyOcr) {
             recognizeResult = { outcome: 'failed', error: scanTextMissing(), metrics };
           } else {
             recognizeResult = {
               outcome: 'recognized',
               rawText,
-              barcodeReadings: mapNativeBarcodeReadings(result.barcodes),
+              barcodeReadings,
               metrics,
             };
           }

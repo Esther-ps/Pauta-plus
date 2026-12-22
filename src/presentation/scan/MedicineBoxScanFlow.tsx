@@ -2,7 +2,10 @@ import type { CimaMedicineSummary } from '../../application/cima/preview-cima-pr
 import { PanelCloseButton } from '../ui/PanelCloseButton.js';
 import type { MedicineBoxLabel } from '../../application/scan/medicine-box-label-view.js';
 import {
+  SCAN_BARCODE_CN_AMBIGUOUS_NOTICE,
   SCAN_BARCODE_CN_CONFLICT_NOTICE,
+  SCAN_USE_BARCODE_NATIONAL_CODE_LABEL,
+  SCAN_USE_OCR_NATIONAL_CODE_LABEL,
   SCAN_BACK_TO_REVIEW_LABEL,
   SCAN_CAMERA_LABEL,
   SCAN_CANCEL_CAPTURE_LABEL,
@@ -61,8 +64,12 @@ export type MedicineBoxScanFlowProps = Readonly<{
   cimaResults: readonly CimaMedicineSummary[];
   cimaHasMore: boolean;
   busy: boolean;
+  nationalCodeResolutionRequired: boolean;
   nationalCodeConflict: boolean;
+  nationalCodeAmbiguous: boolean;
+  ocrNationalCode: string | null;
   barcodeNationalCode: string | null;
+  barcodeNationalCodeCandidates: readonly string[];
   onClose: () => void;
   onOpenPrivacyInfo: () => void;
   onCaptureCamera: () => void;
@@ -71,6 +78,7 @@ export type MedicineBoxScanFlowProps = Readonly<{
   onCancelCapture: () => void;
   onConfirmPreview: () => void;
   onReviewFieldChange: (field: keyof MedicineBoxReviewFields, value: string) => void;
+  onConfirmNationalCodeCandidate: (code: string) => void;
   onSearchCima: () => void;
   onManualRegister: () => void;
   onBackToReview: () => void;
@@ -89,8 +97,11 @@ export function MedicineBoxScanFlow({
   cimaResults,
   cimaHasMore,
   busy,
-  nationalCodeConflict,
+  nationalCodeResolutionRequired,
+  nationalCodeAmbiguous,
+  ocrNationalCode,
   barcodeNationalCode,
+  barcodeNationalCodeCandidates,
   onClose,
   onOpenPrivacyInfo,
   onCaptureCamera,
@@ -99,6 +110,7 @@ export function MedicineBoxScanFlow({
   onCancelCapture,
   onConfirmPreview,
   onReviewFieldChange,
+  onConfirmNationalCodeCandidate,
   onSearchCima,
   onManualRegister,
   onBackToReview,
@@ -109,6 +121,7 @@ export function MedicineBoxScanFlow({
   const nationalCodeMissing = !reviewFields.nationalCode.trim();
   const hasReadLines = (label?.lines.length ?? 0) > 0;
   const preferLinesFirst = nationalCodeMissing && hasReadLines;
+  const cimaBlockedByNationalCode = nationalCodeResolutionRequired;
 
   return (
     <dialog className="modal modal-open" aria-labelledby="medicine-box-scan-title">
@@ -229,12 +242,48 @@ export function MedicineBoxScanFlow({
               {SCAN_REVIEW_TITLE}
             </h3>
 
-            {nationalCodeConflict ? (
+            {nationalCodeResolutionRequired ? (
               <div role="alert" className="alert alert-warning text-sm">
-                <p>{SCAN_BARCODE_CN_CONFLICT_NOTICE}</p>
-                {barcodeNationalCode ? (
-                  <p className="mt-1 opacity-90">Código de barras: {barcodeNationalCode}</p>
-                ) : null}
+                <p>
+                  {nationalCodeAmbiguous
+                    ? SCAN_BARCODE_CN_AMBIGUOUS_NOTICE
+                    : SCAN_BARCODE_CN_CONFLICT_NOTICE}
+                </p>
+                <div className="mt-2 flex flex-col gap-2">
+                  {ocrNationalCode ? (
+                    <button
+                      type="button"
+                      className="btn btn-outline btn-sm w-full"
+                      disabled={busy}
+                      onClick={() => onConfirmNationalCodeCandidate(ocrNationalCode)}
+                    >
+                      {SCAN_USE_OCR_NATIONAL_CODE_LABEL}: {ocrNationalCode}
+                    </button>
+                  ) : null}
+                  {barcodeNationalCode ? (
+                    <button
+                      type="button"
+                      className="btn btn-outline btn-sm w-full"
+                      disabled={busy}
+                      onClick={() => onConfirmNationalCodeCandidate(barcodeNationalCode)}
+                    >
+                      {SCAN_USE_BARCODE_NATIONAL_CODE_LABEL}: {barcodeNationalCode}
+                    </button>
+                  ) : null}
+                  {!barcodeNationalCode && barcodeNationalCodeCandidates.length > 0
+                    ? barcodeNationalCodeCandidates.map((candidate) => (
+                        <button
+                          key={candidate}
+                          type="button"
+                          className="btn btn-outline btn-sm w-full"
+                          disabled={busy}
+                          onClick={() => onConfirmNationalCodeCandidate(candidate)}
+                        >
+                          {SCAN_USE_BARCODE_NATIONAL_CODE_LABEL}: {candidate}
+                        </button>
+                      ))
+                    : null}
+                </div>
               </div>
             ) : null}
 
@@ -251,7 +300,7 @@ export function MedicineBoxScanFlow({
                 <button
                   type="button"
                   className="pauta-btn-primary w-full"
-                  disabled={busy || cimaLoading || nationalCodeConflict}
+                  disabled={busy || cimaLoading || cimaBlockedByNationalCode}
                   onClick={onSearchCima}
                 >
                   {SCAN_SEARCH_CIMA_LABEL}
@@ -277,7 +326,7 @@ export function MedicineBoxScanFlow({
               <button
                 type="button"
                 className="pauta-btn-primary w-full"
-                disabled={busy || cimaLoading || nationalCodeConflict}
+                disabled={busy || cimaLoading || cimaBlockedByNationalCode}
                 onClick={onSearchCima}
               >
                 {SCAN_SEARCH_CIMA_LABEL}

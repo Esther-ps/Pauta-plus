@@ -142,9 +142,16 @@ public class MedicineBoxRecognizerPlugin extends Plugin {
                 try {
                     if (recognitionCancelled.get()) {
                         call.reject("Recognition cancelled");
-                    } else {
-                        call.reject("Recognition failed");
+                        return;
                     }
+                    if (barcodes != null && !barcodes.isEmpty()) {
+                        JSObject result = new JSObject();
+                        result.put("rawText", "");
+                        result.put("barcodes", barcodesToJson(barcodes));
+                        call.resolve(result);
+                        return;
+                    }
+                    call.reject("Recognition failed");
                 } finally {
                     finishRecognition(workFileForMlKit, originalFile);
                 }

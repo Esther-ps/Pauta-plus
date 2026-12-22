@@ -5,10 +5,14 @@ export type MedicineBoxNationalCodeProvenance = 'ocr' | 'barcode' | 'none';
 
 export type MergedMedicineBoxLabel = Readonly<{
   label: MedicineBoxLabel;
+  /** OCR y código de barras discrepan. */
   nationalCodeConflict: boolean;
+  /** Varios CN en lecturas de barras o conflicto OCR/barcode sin confirmar. */
+  nationalCodeResolutionRequired: boolean;
   nationalCodeProvenance: MedicineBoxNationalCodeProvenance;
   ocrNationalCode: string | null;
   barcodeNationalCode: string | null;
+  barcodeNationalCodeCandidates: readonly string[];
 }>;
 
 function normalizeSixDigitCn(value: string | null | undefined): string | null {
@@ -41,6 +45,9 @@ export function mergeMedicineBoxLabelFromSources(
     barcodeNationalCode !== null &&
     ocrNationalCode !== barcodeNationalCode;
 
+  const nationalCodeResolutionRequired =
+    barcodeParse.ambiguousNationalCodes || nationalCodeConflict;
+
   let nationalCode: string | null = ocrNationalCode;
   let nationalCodeProvenance: MedicineBoxNationalCodeProvenance =
     ocrNationalCode !== null ? 'ocr' : 'none';
@@ -59,8 +66,10 @@ export function mergeMedicineBoxLabelFromSources(
   return {
     label: { ...ocrLabel, nationalCode },
     nationalCodeConflict,
+    nationalCodeResolutionRequired,
     nationalCodeProvenance,
     ocrNationalCode,
     barcodeNationalCode,
+    barcodeNationalCodeCandidates: barcodeParse.nationalCodeCandidates,
   };
 }

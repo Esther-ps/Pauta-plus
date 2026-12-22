@@ -1,8 +1,14 @@
 import type { MedicineBoxBarcodeReading } from './medicine-box-barcode-reading.js';
+import {
+  gs1PayloadHasRestrictedProductMetadata,
+  parseGs1ElementString,
+} from './parse-gs1-element-string.js';
+import {
+  nationalCodeFromPharmaNtinEan13,
+  nationalCodeFromPharmaNtinGtin14,
+  nationalCodeFromSpainGs1Ai712,
+} from './spanish-pharma-national-code.js';
 import { isValidEan13CheckDigit } from './validate-ean-13-check-digit.js';
-
-const GS1_AI_GTIN = /(?:\(01\)|01)(\d{14})/;
-const DISALLOWED_GS1_AIS = new Set(['10', '17', '21']);
 
 export type ParsedMedicineBoxBarcodes = Readonly<{
   /** Códigos nacionales de seis dígitos validados; vacío si ninguno fiable. */
@@ -17,74 +23,39 @@ function digitsOnly(value: string): string {
   return value.replace(/\D/g, '');
 }
 
-function nationalCodeFromSpanishPharmaGtin13(gtin13: string): string | null {
-  if (!isValidEan13CheckDigit(gtin13)) {
-    return null;
-  }
-  if (!gtin13.startsWith('84')) {
-    return null;
-  }
-  const candidate = gtin13.slice(6, 12);
-  return /^\d{6}$/.test(candidate) ? candidate : null;
-}
-
-function gtin14ToGtin13(gtin14: string): string | null {
-  if (!/^\d{14}$/.test(gtin14)) {
-    return null;
-  }
-  if (gtin14.startsWith('0')) {
-    const gtin13 = gtin14.slice(1);
-    return gtin13.length === 13 ? gtin13 : null;
-  }
-  return null;
-}
-
-function nationalCodeFromGtin14(gtin14: string): string | null {
-  const gtin13 = gtin14ToGtin13(gtin14);
-  if (gtin13 === null) {
-    return null;
-  }
-  return nationalCodeFromSpanishPharmaGtin13(gtin13);
-}
-
 function nationalCodeFromEan13Reading(rawValue: string): string | null {
   const digits = digitsOnly(rawValue);
   if (digits.length !== 13) {
     return null;
   }
-  return nationalCodeFromSpanishPharmaGtin13(digits);
+  return nationalCodeFromPharmaNtinEan13(digits);
 }
 
-function hasRestrictedGs1Ais(value: string): boolean {
-  const patterns = [
-    /\(10\)[^(]*/,
-    /\(17\)\d{6}/,
-    /\(21\)[^(]*/,
-    /(?:^|\x1d)10[\x1d\dA-Za-z]/,
-    /(?:^|\x1d)17\d{6}/,
-    /(?:^|\x1d)21/,
-  ];
-  for (const pattern of patterns) {
-    if (pattern.test(value)) {
-      return true;
+function nationalCodeFromDataMatrixReading(rawValue: string): string | null {
+  const parsed = parseGs1ElementString(rawValue);
+  const ai712 = parsed.byAi['712'];
+  if (ai712) {
+    const from712 = nationalCodeFromSpainGs1Ai712(ai712);
+    if (from712 !== null) {
+      return from712;
     }
   }
-  for (const ai of DISALLOWED_GS1_AIS) {
-    const parenthesis = new RegExp(`\\(${ai}\\)`);
-    if (parenthesis.test(value)) {
-      return true;
-    }
-  }
-  return false;
-}
 
-function nationalCodeFromDataMatrixGs1(rawValue: string): string | null {
-  const trimmed = rawValue.trim();
-  const match = trimmed.match(GS1_AI_GTIN);
-  if (!match?.[1]) {
-    return null;
+  const gtin01 = parsed.byAi['01'];
+  if (gtin01) {
+    const gtin14 = digitsOnly(gtin01);
+    if (gtin14.length === 14) {
+      const fromNtin = nationalCodeFromPharmaNtinGtin14(gtin14);
+      if (fromNtin !== null) {
+        return fromNtin;
+      }
+    }
+    if (gtin14.length === 13 && isValidEan13CheckDigit(gtin14)) {
+      return nationalCodeFromPharmaNtinEan13(gtin14);
+    }
   }
-  return nationalCodeFromGtin14(match[1]);
+
+  return null;
 }
 
 function uniqueSixDigitCodes(codes: readonly string[]): string[] {
@@ -125,12 +96,15 @@ export function parseMedicineBoxBarcodes(
       continue;
     }
 
-    if (hasRestrictedGs1Ais(reading.rawValue)) {
-      ignoredRestrictedGs1Elements = true;
-    }
-    const cn = nationalCodeFromDataMatrixGs1(reading.rawValue);
-    if (cn !== null) {
-      codes.push(cn);
+    if (reading.format === 'data_matrix') {
+      const gs1 = parseGs1ElementString(reading.rawValue);
+      if (gs1PayloadHasRestrictedProductMetadata(gs1.byAi)) {
+        ignoredRestrictedGs1Elements = true;
+      }
+      const cn = nationalCodeFromDataMatrixReading(reading.rawValue);
+      if (cn !== null) {
+        codes.push(cn);
+      }
     }
   }
 
@@ -140,4 +114,10 @@ export function parseMedicineBoxBarcodes(
     ambiguousNationalCodes: nationalCodeCandidates.length > 1,
     ignoredRestrictedGs1Elements,
   };
+}
+
+export function barcodeParseHasResolvableNationalCode(parse: ParsedMedicineBoxBarcodes): boolean {
+  return (
+    !parse.ambiguousNationalCodes && parse.nationalCodeCandidates.length === 1
+  );
 }

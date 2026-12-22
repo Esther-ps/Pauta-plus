@@ -28,12 +28,19 @@ export const SCAN_RETAKE_LABEL = 'Repetir foto';
 
 export const SCAN_CANCEL_CAPTURE_LABEL = 'Cancelar';
 
-export const SCAN_CONFIRM_PREVIEW_LABEL = 'Reconocer texto';
+export const SCAN_CONFIRM_PREVIEW_LABEL = 'Escanear envase';
 
 export const SCAN_PROCESSING_LABEL = 'Reconociendo envase…';
 
 export const SCAN_BARCODE_CN_CONFLICT_NOTICE =
-  'El código de barras y el texto leído proponen códigos nacionales distintos. Revisa el código nacional antes de buscar en CIMA.';
+  'El código de barras y el texto leído proponen códigos nacionales distintos. Elige un candidato para confirmar antes de buscar en CIMA.';
+
+export const SCAN_BARCODE_CN_AMBIGUOUS_NOTICE =
+  'Se detectaron varios códigos nacionales en los códigos de barras. Elige uno para confirmar antes de buscar en CIMA.';
+
+export const SCAN_USE_OCR_NATIONAL_CODE_LABEL = 'Usar del texto leído';
+
+export const SCAN_USE_BARCODE_NATIONAL_CODE_LABEL = 'Usar del código de barras';
 
 export const SCAN_REVIEW_TITLE = 'Revisa los datos leídos';
 

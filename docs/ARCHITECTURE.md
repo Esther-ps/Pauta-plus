@@ -136,9 +136,9 @@ En Android, el catálogo y el vademécum leen el texto y, cuando la foto lo perm
 
 ### Códigos de barras y fusión con OCR
 
-`parseMedicineBoxBarcodes` acepta lecturas `ean_13` | `data_matrix` del adaptador. Valida el **checksum EAN-13**. En GTIN-13 con prefijo español `84`, deriva un CN de seis dígitos con regla fija (dígitos 7–12 del GTIN-13; casos en [validation/barcode-scan-matrix.md](validation/barcode-scan-matrix.md)). En **Data Matrix** GS1 usa el AI `01` (GTIN-14) y **descarta** para almacenamiento y para CIMA los AIs `10`, `17` y `21`. Varias lecturas con CN distintos marcan ambigüedad y no auto-completan CN.
+`parseMedicineBoxBarcodes` acepta lecturas `ean_13` | `data_matrix` del adaptador. Valida el **checksum EAN-13** donde aplica. El CN solo se extrae de **NTIN farmacéutico** (`847000` en EAN-13 o `0847000` en GTIN-14), del AI GS1 **712** (código nacional de siete dígitos con control) o de equivalentes documentados en [validation/barcode-scan-matrix.md](validation/barcode-scan-matrix.md); un EAN comercial español `84…` **no** implica CN. En **Data Matrix**, `parseGs1ElementString` respeta longitudes fijas y separadores FNC1; no se persisten ni envían a telemetría lote, serie, caducidad ni el payload completo. Varias lecturas con CN distintos marcan ambigüedad.
 
-`mergeMedicineBoxLabelFromSources` combina el borrador OCR con el CN barcode validado: un CN barcode fiable **sustituye** un CN OCR vacío o inválido; si ambos CN son válidos y **distintos**, `nationalCodeConflict` es verdadero. En conflicto, la revisión muestra aviso, conserva el CN del OCR en el campo editable e **inhabilita** «Buscar en CIMA-AEMPS» hasta que la persona corrige el CN. Sin código válido, el flujo equivale al OCR previo.
+`mergeMedicineBoxLabelFromSources` combina OCR y barcode: un CN barcode fiable **sustituye** un CN OCR vacío; si OCR y barcode discrepan o hay varios CN barcode, `nationalCodeResolutionRequired` bloquea CIMA hasta **confirmación explícita** de un candidato (editar el campo no resuelve el conflicto). Si el OCR falla por texto vacío pero hay CN barcode fiable, el reconocimiento sigue siendo válido con borrador OCR vacío.
 
 ### Borrador del envase y enlace con CIMA
 

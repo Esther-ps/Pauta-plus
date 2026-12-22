@@ -327,7 +327,10 @@ function recognitionSuccess(label: MedicineBoxLabel, ocrDurationMs: number): Rec
     value: {
       label,
       nationalCodeConflict: false,
+      nationalCodeResolutionRequired: false,
+      ocrNationalCode: label.nationalCode,
       barcodeNationalCode: null,
+      barcodeNationalCodeCandidates: [],
       ocrDurationMs,
       recognitionMetrics: MEDICINE_BOX_RECOGNITION_METRICS_FIXTURE,
     },

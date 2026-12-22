@@ -35,8 +35,20 @@ describe('mergeMedicineBoxLabelFromSources', () => {
       { ...noBarcode, nationalCodeCandidates: ['222222'] },
     );
     expect(merged.nationalCodeConflict).toBe(true);
+    expect(merged.nationalCodeResolutionRequired).toBe(true);
     expect(merged.label.nationalCode).toBe('111111');
     expect(merged.barcodeNationalCode).toBe('222222');
+  });
+
+  it('requires resolution when multiple barcode national codes disagree', () => {
+    const merged = mergeMedicineBoxLabelFromSources(emptyOcrLabel, {
+      ...noBarcode,
+      nationalCodeCandidates: ['111111', '222222'],
+      ambiguousNationalCodes: true,
+    });
+    expect(merged.nationalCodeResolutionRequired).toBe(true);
+    expect(merged.barcodeNationalCode).toBeNull();
+    expect(merged.barcodeNationalCodeCandidates).toEqual(['111111', '222222']);
   });
 
   it('keeps OCR-only label when barcode parse is empty', () => {

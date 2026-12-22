@@ -127,8 +127,14 @@ export function MedicineBoxScanSession({
   const [previewUri, setPreviewUri] = useState<string | null>(null);
   const [activeHandle, setActiveHandle] = useState<MedicineBoxImageHandle | null>(null);
   const [label, setLabel] = useState<MedicineBoxLabel | null>(null);
+  const [nationalCodeResolutionRequired, setNationalCodeResolutionRequired] = useState(false);
   const [nationalCodeConflict, setNationalCodeConflict] = useState(false);
+  const [nationalCodeAmbiguous, setNationalCodeAmbiguous] = useState(false);
+  const [ocrNationalCodeHint, setOcrNationalCodeHint] = useState<string | null>(null);
   const [barcodeNationalCodeHint, setBarcodeNationalCodeHint] = useState<string | null>(null);
+  const [barcodeNationalCodeCandidates, setBarcodeNationalCodeCandidates] = useState<
+    readonly string[]
+  >([]);
   const [reviewFields, setReviewFields] = useState<MedicineBoxReviewFields>(reviewFieldsFromLabel(null));
   const reviewStateRef = useRef(initReviewStateFromLabel(null));
   const cimaSearchGenerationRef = useRef(0);
@@ -440,8 +446,14 @@ export function MedicineBoxScanSession({
         result.value.evaluationImagePrepared,
       );
       setLabel(result.value.label);
+      setNationalCodeResolutionRequired(result.value.nationalCodeResolutionRequired);
       setNationalCodeConflict(result.value.nationalCodeConflict);
+      setNationalCodeAmbiguous(
+        result.value.barcodeNationalCodeCandidates.length > 1 && !result.value.barcodeNationalCode,
+      );
+      setOcrNationalCodeHint(result.value.ocrNationalCode);
       setBarcodeNationalCodeHint(result.value.barcodeNationalCode);
+      setBarcodeNationalCodeCandidates(result.value.barcodeNationalCodeCandidates);
       const reviewState = initReviewStateFromLabel(result.value.label);
       reviewStateRef.current = reviewState;
       setReviewFields(reviewState.fields);
@@ -472,6 +484,10 @@ export function MedicineBoxScanSession({
   }
 
   async function searchCima(page: number, replace: boolean): Promise<void> {
+    if (nationalCodeResolutionRequired) {
+      setErrorCode('scan.national_code_unresolved');
+      return;
+    }
     const searchGeneration = replace ? cimaSearchGenerationRef.current + 1 : cimaSearchGenerationRef.current;
     if (replace) {
       cimaSearchGenerationRef.current = searchGeneration;
@@ -542,13 +558,23 @@ export function MedicineBoxScanSession({
       onRetake={() => void retakeOrCancel('intro')}
       onCancelCapture={() => void retakeOrCancel(recognitionAvailable ? 'intro' : 'unavailable')}
       onConfirmPreview={() => void confirmPreview()}
+      nationalCodeResolutionRequired={nationalCodeResolutionRequired}
       nationalCodeConflict={nationalCodeConflict}
+      nationalCodeAmbiguous={nationalCodeAmbiguous}
+      ocrNationalCode={ocrNationalCodeHint}
       barcodeNationalCode={barcodeNationalCodeHint}
+      barcodeNationalCodeCandidates={barcodeNationalCodeCandidates}
       onReviewFieldChange={(field, value) => {
-        if (field === 'nationalCode') {
-          setNationalCodeConflict(false);
-        }
         const nextState = setReviewField(reviewStateRef.current, field, value);
+        reviewStateRef.current = nextState;
+        setReviewFields(nextState.fields);
+      }}
+      onConfirmNationalCodeCandidate={(code) => {
+        setErrorCode(null);
+        setNationalCodeResolutionRequired(false);
+        setNationalCodeConflict(false);
+        setNationalCodeAmbiguous(false);
+        const nextState = setReviewField(reviewStateRef.current, 'nationalCode', code);
         reviewStateRef.current = nextState;
         setReviewFields(nextState.fields);
       }}
