@@ -6,16 +6,21 @@ import { normalizeMedicineBoxOcrText } from './medicine-box-ocr-guardrails.js';
 const NATIONAL_CODE_PATTERN = /(?<!\d)\d{6}(?!\d)/g;
 /** CN, C.N., Código nacional y variantes seguidas del valor impreso en el envase (global por línea). */
 const NATIONAL_CODE_LABELED_VALUE_G =
-  /(?:c[oó]d(?:igo)?\.?\s*n(?:acional)?|c\.?\s*n\.?|\bcn\b)\s*[:.]?\s*([\d\s.\-/]{1,16})/gi;
+  /(?:c[oó]d(?:igo)?\.?\s*n(?:acional)?|c\.?\s*n\.?|\bcn\b)\s*[:.]?\s*([\d\s.\-/A-Za-z]{1,16})/gi;
+const NATIONAL_CODE_LABEL_ONLY =
+  /^(?:c[oó]d(?:igo)?\.?\s*n(?:acional)?|c\.?\s*n\.?|\bcn\b)\s*[:.]?\s*$/i;
+const LOT_LABEL_ONLY = /^(?:lote|lot)\s*[:.]?\s*$/i;
 /** Líneas de lote, caducidad u otros identificadores: no usar sus dígitos como CN sin etiqueta. */
 const NON_NATIONAL_CODE_CONTEXT =
   /\b(?:lote|lot|cad(?:ucidad)?|caduc|exp(?:ir)?|fab(?:ricaci[oó]n)?|nsx|mfg|barcode|c[oó]d(?:igo)?\s*(?:de\s*)?barras|ean|gtin)\b/i;
-const CONCENTRATION_PATTERN = /\d+(?:[.,]\d+)?\s*(?:mg|mcg|µg|ui|ml|g)\b/gi;
+const CONCENTRATION_PATTERN =
+  /\d+(?:[.,]\d+)?\s*(?:mg|mcg|µg|ui|iu|ml|g|%)(?:\s*\/\s*(?:ml|g|dosis|comprimido))?/gi;
 const ACTIVE_INGREDIENT_LINE = /^(principio\s+activo|composici[oó]n)\s*:?\s*(.*)$/i;
 
 const PRESENTATION_FORMS = [
   'comprimido',
   'capsula',
+  'tableta',
   'sobre',
   'jarabe',
   'solucion',
@@ -26,6 +31,9 @@ const PRESENTATION_FORMS = [
   'parche',
   'supositorio',
   'pomada',
+  'ampolla',
+  'vial',
+  'unidad',
 ] as const;
 
 function normalizeForMatch(text: string): string {
@@ -40,6 +48,9 @@ function splitLines(rawText: string): string[] {
 }
 
 function nationalCodeDigitsFromPrintedValue(raw: string): string | null {
+  if (/[A-Za-z]/.test(raw)) {
+    return null;
+  }
   const digits = raw.replace(/\D/g, '');
   if (digits.length === 6) {
     return digits;
@@ -55,28 +66,47 @@ type LabeledNationalCodeScan = {
   hadIncompleteLabeledValue: boolean;
 };
 
-function scanLabeledNationalCodes(lines: readonly string[]): LabeledNationalCodeScan {
-  const completeCodes: string[] = [];
-  let hadIncompleteLabeledValue = false;
+function registerLabeledNationalCodeFragment(
+  fragment: string,
+  scan: LabeledNationalCodeScan,
+): void {
+  const trimmed = fragment.trim();
+  if (trimmed.length === 0 || !/\d/.test(trimmed)) {
+    scan.hadIncompleteLabeledValue = true;
+    return;
+  }
+  const normalized = nationalCodeDigitsFromPrintedValue(trimmed);
+  if (normalized !== null) {
+    scan.completeCodes.push(normalized);
+    return;
+  }
+  scan.hadIncompleteLabeledValue = true;
+}
 
-  for (const line of lines) {
+function scanLabeledNationalCodes(lines: readonly string[]): LabeledNationalCodeScan {
+  const scan: LabeledNationalCodeScan = {
+    completeCodes: [],
+    hadIncompleteLabeledValue: false,
+  };
+
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index] ?? '';
     const pattern = new RegExp(NATIONAL_CODE_LABELED_VALUE_G.source, NATIONAL_CODE_LABELED_VALUE_G.flags);
     for (const match of line.matchAll(pattern)) {
-      const fragment = (match[1] ?? '').trim();
-      if (fragment.length === 0 || !/\d/.test(fragment)) {
-        hadIncompleteLabeledValue = true;
-        continue;
-      }
-      const normalized = nationalCodeDigitsFromPrintedValue(fragment);
-      if (normalized !== null) {
-        completeCodes.push(normalized);
+      registerLabeledNationalCodeFragment(match[1] ?? '', scan);
+    }
+
+    if (NATIONAL_CODE_LABEL_ONLY.test(normalizeForMatch(line))) {
+      const nextLine = lines[index + 1];
+      if (nextLine) {
+        registerLabeledNationalCodeFragment(nextLine, scan);
       } else {
-        hadIncompleteLabeledValue = true;
+        scan.hadIncompleteLabeledValue = true;
       }
     }
   }
 
-  return { completeCodes, hadIncompleteLabeledValue };
+  return scan;
 }
 
 function lineLooksLikeNonNationalCodeContext(line: string): boolean {
@@ -90,14 +120,40 @@ function lineLooksLikeNonNationalCodeContext(line: string): boolean {
   return false;
 }
 
+function lineInheritsLotContext(previousLine: string | null): boolean {
+  if (previousLine === null) {
+    return false;
+  }
+  return LOT_LABEL_ONLY.test(normalizeForMatch(previousLine));
+}
+
 function sixDigitCodesOnLine(line: string): string[] {
   return [...line.matchAll(NATIONAL_CODE_PATTERN)].map((match) => match[0]);
 }
 
+function lineIsIsolatedNationalCodeCandidate(line: string, previousLine: string | null): boolean {
+  if (lineLooksLikeNonNationalCodeContext(line) || lineInheritsLotContext(previousLine)) {
+    return false;
+  }
+  const trimmed = line.trim();
+  if (/\p{L}/u.test(trimmed)) {
+    return false;
+  }
+  if (!/^[\d\s.\-/]+$/.test(trimmed)) {
+    return false;
+  }
+  if (nationalCodeDigitsFromPrintedValue(trimmed) === null) {
+    return false;
+  }
+  return sixDigitCodesOnLine(trimmed).length === 1;
+}
+
 function unlabeledNationalCode(lines: readonly string[]): string | null {
   const candidates: string[] = [];
-  for (const line of lines) {
-    if (lineLooksLikeNonNationalCodeContext(line)) {
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index] ?? '';
+    const previousLine = index > 0 ? lines[index - 1] : null;
+    if (!lineIsIsolatedNationalCodeCandidate(line, previousLine ?? null)) {
       continue;
     }
     for (const code of sixDigitCodesOnLine(line)) {
@@ -134,25 +190,41 @@ function uniqueConcentration(text: string): string | null {
   return matches[0] ?? null;
 }
 
-function linesWithPresentationForm(lines: readonly string[]): string[] {
-  return lines.filter((line) => {
-    const normalized = normalizeForMatch(line);
-    return PRESENTATION_FORMS.some((form) => normalized.includes(form));
-  });
+function lineLooksLikePresentation(line: string): boolean {
+  const normalized = normalizeForMatch(line);
+  return PRESENTATION_FORMS.some((form) => normalized.includes(form));
 }
 
-function linesWithActiveIngredient(lines: readonly string[]): Array<{ line: string; value: string }> {
-  const found: Array<{ line: string; value: string }> = [];
-  for (const line of lines) {
+function linesWithPresentationForm(lines: readonly string[]): string[] {
+  return lines.filter((line) => lineLooksLikePresentation(line));
+}
+
+function linesWithActiveIngredient(lines: readonly string[]): Array<{ line: string; value: string; extraLines: string[] }> {
+  const found: Array<{ line: string; value: string; extraLines: string[] }> = [];
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index] ?? '';
     const match = line.match(ACTIVE_INGREDIENT_LINE);
     if (!match) {
       continue;
     }
-    const value = match[2]?.trim() ?? '';
+    let value = match[2]?.trim() ?? '';
+    const extraLines: string[] = [];
+    if (value.length === 0) {
+      const nextLine = lines[index + 1];
+      if (
+        nextLine &&
+        lineHasLetter(nextLine) &&
+        !lineLooksLikePresentation(nextLine) &&
+        !uniqueConcentration(nextLine)
+      ) {
+        value = nextLine.trim();
+        extraLines.push(nextLine);
+      }
+    }
     if (value.length === 0) {
       continue;
     }
-    found.push({ line, value });
+    found.push({ line, value, extraLines });
   }
   return found;
 }
@@ -188,10 +260,16 @@ function uniqueCommercialName(
     if (!lineHasLetter(line)) {
       return false;
     }
+    if (lineLooksLikeNonNationalCodeContext(line)) {
+      return false;
+    }
     if (isOnlyNationalCodeLine(line, nationalCode)) {
       return false;
     }
     if (isOnlyConcentrationLine(line, concentration)) {
+      return false;
+    }
+    if (lineLooksLikePresentation(line) && line.length < 40) {
       return false;
     }
     return true;
@@ -225,6 +303,9 @@ export function buildMedicineBoxLabel(rawText: string): MedicineBoxLabel | Domai
   }
   for (const entry of activeLines) {
     excluded.add(entry.line);
+    for (const extra of entry.extraLines) {
+      excluded.add(extra);
+    }
   }
 
   const commercialName = uniqueCommercialName(lines, excluded, nationalCode, concentration);

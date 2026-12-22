@@ -12,6 +12,7 @@ import {
   productDraftFromMedicineBoxLabel,
 } from '../../application/scan/medicine-box-label-view.js';
 import type { CaptureMedicineBoxImageResult } from '../../application/scan/capture-medicine-box-image.js';
+import { enrichLabelFromCimaPage } from '../../application/scan/enrich-label-from-cima-page.js';
 import type { EnqueueMedicineBoxScanEvaluationImageInput } from '../../application/scan/enqueue-medicine-box-scan-evaluation-image.js';
 import { logScanEvaluationDiag, scanEvaluationDiagReason } from '../../application/scan/scan-evaluation-image-diag.js';
 import type { RecognizeMedicineBoxResult } from '../../application/scan/recognize-medicine-box.js';
@@ -469,6 +470,10 @@ export function MedicineBoxScanSession({
       }
       return;
     }
+
+    const enriched = enrichLabelFromCimaPage(currentLabel(), result.value);
+    setLabel(enriched);
+    setReviewFields(reviewFieldsFromLabel(enriched));
 
     setCimaPage(result.value.page);
     setCimaTotalRows(result.value.totalRows);

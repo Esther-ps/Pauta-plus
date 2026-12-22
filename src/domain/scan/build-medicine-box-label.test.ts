@@ -156,4 +156,59 @@ Codigo Nacional: 712729`);
 
     expect(result.nationalCode).toBe('712729');
   });
+
+  it('reads national code when the label and value are on separate lines', () => {
+    const result = buildMedicineBoxLabel(`PARACETAMOL 500 mg
+Codigo Nacional
+712729
+Lote
+123456`);
+
+    if ('code' in result) {
+      throw new Error('expected label');
+    }
+
+    expect(result.nationalCode).toBe('712729');
+  });
+
+  it('treats alphabetic noise in a labeled national code as incomplete', () => {
+    const result = buildMedicineBoxLabel(`CN 71272O
+Lote 123456`);
+
+    if ('code' in result) {
+      throw new Error('expected label');
+    }
+
+    expect(result.nationalCode).toBeNull();
+  });
+
+  it('ignores embedded six digit numbers and isolated lot lines', () => {
+    const embedded = buildMedicineBoxLabel('PARACETAMOL CHINOIN 712729 mg');
+    if ('code' in embedded) {
+      throw new Error('expected label');
+    }
+    expect(embedded.nationalCode).toBeNull();
+
+    const splitLot = buildMedicineBoxLabel(`700 mg
+30 comprimidos
+Lote
+998877`);
+    if ('code' in splitLot) {
+      throw new Error('expected label');
+    }
+    expect(splitLot.nationalCode).toBeNull();
+  });
+
+  it('continues principio activo on the next line when the header is alone', () => {
+    const result = buildMedicineBoxLabel(`OMEPRAZOL 20 mg
+Principio activo:
+OMEPRAZOL
+20 capsulas`);
+
+    if ('code' in result) {
+      throw new Error('expected label');
+    }
+
+    expect(result.activeIngredient).toBe('OMEPRAZOL');
+  });
 });

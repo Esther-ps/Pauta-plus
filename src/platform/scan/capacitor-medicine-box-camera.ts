@@ -81,6 +81,7 @@ export async function captureMedicineBoxPhoto(
       quality: limits.quality,
       width: limits.width,
       height: limits.height,
+      correctOrientation: true,
     });
     return toCaptureValue(photo);
   } catch (error: unknown) {
