@@ -212,6 +212,28 @@ AEMPS 712729`);
     expect(incompleteLabelWithClearDigits.nationalCode).toBe('712729');
   });
 
+  it('reads national code in Spanish colon check-digit format (DEMILOS EMU)', () => {
+    const minimal = buildMedicineBoxLabel('728979:1 O');
+    if ('code' in minimal) {
+      throw new Error('expected label');
+    }
+    expect(minimal.nationalCode).toBe('728979');
+
+    const withSecondaryDigits = buildMedicineBoxLabel(`DEMILOS
+728979:1 O
+123456`);
+    if ('code' in withSecondaryDigits) {
+      throw new Error('expected label');
+    }
+    expect(withSecondaryDigits.nationalCode).toBe('728979');
+
+    const labeled = buildMedicineBoxLabel('CN 728979:1 O');
+    if ('code' in labeled) {
+      throw new Error('expected label');
+    }
+    expect(labeled.nationalCode).toBe('728979');
+  });
+
   it('ignores ambiguous embedded digits and isolated lot lines', () => {
     const ambiguousEmbedded = buildMedicineBoxLabel(`PARACETAMOL CHINOIN 712729 mg
 123456 ref`);

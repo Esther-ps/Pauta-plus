@@ -50,11 +50,19 @@ function splitLines(rawText: string): string[] {
     .filter((line) => line.length > 0);
 }
 
+/** CN impreso como `728979:1` (dígito de control tras dos puntos), con ruido OCR opcional tras el control. */
+const NATIONAL_CODE_COLON_CHECK_ON_LINE = /(?<!\d)(\d{6})\s*:\s*\d/;
+
 function nationalCodeDigitsFromPrintedValue(raw: string): string | null {
-  if (/[A-Za-z]/.test(raw)) {
+  const trimmed = raw.trim();
+  const colonCheck = trimmed.match(/^(\d{6})\s*:\s*\d/);
+  if (colonCheck?.[1]) {
+    return colonCheck[1];
+  }
+  if (/[A-Za-z]/.test(trimmed)) {
     return null;
   }
-  const digits = raw.replace(/\D/g, '');
+  const digits = trimmed.replace(/\D/g, '');
   if (digits.length === 6) {
     return digits;
   }
@@ -156,10 +164,37 @@ function lineShouldNotContributeUnlabeledCn(line: string, previousLine: string |
 
 function nationalCodeFromDigitOnlyLine(line: string): string | null {
   const trimmed = line.trim();
+  if (NATIONAL_CODE_COLON_CHECK_ON_LINE.test(trimmed)) {
+    const match = trimmed.match(NATIONAL_CODE_COLON_CHECK_ON_LINE);
+    return match?.[1] ?? null;
+  }
   if (!/^[\d\s.\-/]+$/.test(trimmed)) {
     return null;
   }
   return nationalCodeDigitsFromPrintedValue(trimmed);
+}
+
+function nationalCodeFromColonCheckLines(lines: readonly string[]): string | null {
+  const codes: string[] = [];
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index] ?? '';
+    const previousLine = index > 0 ? lines[index - 1] : null;
+    if (lineShouldNotContributeUnlabeledCn(line, previousLine ?? null)) {
+      continue;
+    }
+    const match = line.match(NATIONAL_CODE_COLON_CHECK_ON_LINE);
+    if (match?.[1]) {
+      codes.push(match[1]);
+    }
+  }
+  const unique = [...new Set(codes)];
+  if (unique.length === 1) {
+    return unique[0] ?? null;
+  }
+  if (unique.length > 1) {
+    return null;
+  }
+  return null;
 }
 
 function unlabeledNationalCode(lines: readonly string[]): string | null {
@@ -196,6 +231,11 @@ function resolveNationalCode(lines: readonly string[]): string | null {
   }
   if (uniqueLabeled.length === 1) {
     return uniqueLabeled[0] ?? null;
+  }
+
+  const colonCheckCode = nationalCodeFromColonCheckLines(lines);
+  if (colonCheckCode !== null) {
+    return colonCheckCode;
   }
 
   return unlabeledNationalCode(lines);
