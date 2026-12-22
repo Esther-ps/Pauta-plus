@@ -133,7 +133,7 @@ En Android, el catálogo y el vademécum leen el texto de la caja en el disposit
 - **Presentación** (`src/presentation/scan/`): `MedicineBoxScanSession.tsx` orquesta el flujo desde `ProductsScreen` y `VademecumScreen`; revisión y UI. Recibe callbacks desde `src/app-bootstrap.ts` y no importa dominio, infraestructura ni platform.
 - **Nativo:** `MedicineBoxRecognizerPlugin` en `android/app/src/main/java/plus/pauta/app/`, registrado en `MainActivity`. La dependencia es `com.google.mlkit:text-recognition` 16.0.1, modelo latino empaquetado en el APK, sin descarga de Play Services.
 
-La imagen del intento sirve al reconocimiento local (ML Kit y, si aplica, medición de calidad en canvas muestreado) y se descarta del flujo de producto al reconocer, repetir, cancelar o salir. No persiste en SQLite ni se envía a CIMA como imagen. **Excepción:** si el build habilita `VITE_SCAN_EVALUATION_IMAGES`, el proyecto PostHog EU está configurado y los consentimientos `scan-telemetry-v2` y `scan-evaluation-image-v1` están activos, una JPEG re-encodada del intento puede encolarse hacia PostHog (`scan_evaluation_image`); sin esas condiciones, no hay salida de fotografía hacia pauta+. Las fronteras entre capas se comprueban con `pnpm run check:boundaries`.
+La imagen del intento sirve al reconocimiento local (ML Kit y, si aplica, medición de calidad en canvas muestreado) y se descarta del flujo de producto al reconocer, repetir, cancelar o salir. No persiste en SQLite ni se envía a CIMA como imagen. **Excepción (solo canal interno):** si el manifiesto empaquetado declara `releaseChannel` `internal_evaluation` (vía `build:scan-evaluation`, alineado con Gradle `PAUTA_INTERNAL_SCAN_EVAL=true`), el proyecto PostHog EU está configurado y los consentimientos `scan-telemetry-v2` y `scan-evaluation-image-v1` están activos, una JPEG re-encodada del intento puede encolarse hacia PostHog (`scan_evaluation_image`). En el **canal público** (`production`, `plus.pauta.app`) el cliente bloquea ese envío aunque `VITE_SCAN_EVALUATION_IMAGES` figure en el manifiesto. Sin todas las condiciones del canal interno, no hay salida de fotografía hacia pauta+. Las fronteras entre capas se comprueban con `pnpm run check:boundaries`.
 
 ### Guardrails de recursos y seguridad (OCR)
 
@@ -166,9 +166,11 @@ La lista cerrada de propiedades, «Discard client IP data» en el proyecto PostH
 
 ### Imágenes de evaluación del escaneo (PostHog)
 
-Canal **opcional** y distinto de las métricas anteriores: evento `scan_evaluation_image` hacia el endpoint `/batch/` de PostHog (no pasa por la cola de `posthog-js` ni por `before_send` de métricas; el SDK bloquea ese nombre de evento en `before_send`). Por defecto la imagen del escaneo solo se procesa y descarta en dispositivo; la subida a PostHog ocurre únicamente cuando se cumplen las condiciones de esta sección.
+Canal **opcional**, **distinto** de las métricas y **restringido al build interno** (`internal_evaluation`, `plus.pauta.app.scaneval`): evento `scan_evaluation_image` hacia el endpoint `/batch/` de PostHog (no pasa por la cola de `posthog-js` ni por `before_send` de métricas; el SDK bloquea ese nombre de evento en `before_send`). En el canal público la imagen solo se procesa y descarta en dispositivo.
 
-- **Condiciones:** Android; `VITE_SCAN_EVALUATION_IMAGES` en el build; consentimientos `scan-telemetry-v2` y `scan-evaluation-image-v1`; proyecto EU con clave y host.
+- **Canal público (`production`):** métricas técnicas opcionales (sección anterior); **sin** imágenes de evaluación.
+- **Canal interno (`internal_evaluation`):** además de las condiciones de métricas, manifiesto y Gradle alineados ([COMMANDS.md](COMMANDS.md)); `VITE_SCAN_EVALUATION_IMAGES` en el manifiesto del modo `scan-evaluation` **no** basta sin ese canal — el dominio ignora el flag en `production`.
+- **Condiciones de envío de imagen:** Android; canal interno empaquetado; consentimientos `scan-telemetry-v2` y `scan-evaluation-image-v1`; proyecto EU con clave y host.
 - **Dominio** (`medicine-box-scan-evaluation-image.ts`): payload con `attemptId`, esquema versionado, data URL JPEG acotado, bytes codificados, `outcome`, `errorCode` y `captureSource` opcional; límites de lado, calidad, tiempo de preparación y tamaño del data URL (`EVALUATION_IMAGE_*`).
 - **Aplicación** (`enqueue-medicine-box-scan-evaluation-image.ts`, casos de uso de consentimiento): encola solo si los consentimientos y el build lo permiten.
 - **Infraestructura** (`create-medicine-box-scan-telemetry.ts`, adaptador de evaluación): cola en memoria separada; `optOut` de telemetría vacía métricas e imágenes; retirar solo `scan-evaluation-image-v1` vacía la cola de imágenes sin desactivar métricas; reintento tras pérdida de red solo si ambos consentimientos siguen activos.
@@ -178,7 +180,7 @@ Fuente de propiedades, conservación en PostHog y riesgos: [THIRD_PARTY.md](THIR
 
 ## Exportación de informe PDF
 
-Desde **Historial**, con consentimiento activo `privacy-v2` y el mismo intervalo (y producto opcional) del filtro, la persona puede generar un **informe de medicación y suplementación** en PDF. La montura del informe reutiliza historial y resumen del panel; la generación es **local**, no modifica SQLite ni los avisos, y no se presenta como cumplimiento del derecho de **portabilidad** del RGPD ni como envío a profesionales sanitarios.
+Desde **Historial**, con consentimiento activo `privacy-v2` y el mismo intervalo (y producto opcional) del filtro, la persona puede generar un **informe de medicación y suplementación** en PDF. La montura del informe reutiliza historial y resumen del panel; la generación es **local**, no modifica SQLite ni los avisos, y no se presenta como cumplimiento del derecho de **portabilidad** del RGPD, como **copia de seguridad restaurable** de la base local ni como envío a profesionales sanitarios.
 
 - **Dominio** (`src/domain/intakes/medication-report.ts`, `src/domain/reports/`): modelo `MedicationReport`, validación del intervalo y puertos `MedicationReportRenderer` y `MedicationReportDelivery`.
 - **Aplicación** (`src/application/intakes/`): `buildMedicationReport` y `renderMedicationReportPdf`; mismos criterios de consentimiento y fechas que el historial.

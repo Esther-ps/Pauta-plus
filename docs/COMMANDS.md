@@ -39,7 +39,7 @@ Comprobación automatizada en TypeScript: `release-build-alignment.test.ts`.
 
 ### Compilación interna de evaluación OCR (Android)
 
-Solo mantenimiento o pruebas con **fotografías ficticias**, conservando los consentimientos `scan-telemetry-v2` y `scan-evaluation-image-v1`. No sustituye la validación funcional de la issue #70.
+Solo mantenimiento o pruebas con **fotografías ficticias**, conservando los consentimientos `scan-telemetry-v2` y `scan-evaluation-image-v1`. El flag `VITE_SCAN_EVALUATION_IMAGES` del modo `scan-evaluation` declara la intención en el manifiesto; **sin** canal `internal_evaluation` y Gradle alineado el cliente **no** envía imágenes. No sustituye la validación nativa pendiente de OCR y CIMA en dispositivo.
 
 1. PostHog EU en `.env` (como en builds normales).
 2. **`pnpm run android:assemble:scan-evaluation`** (o los pasos sueltos: `build:scan-evaluation`, `cap:sync`, `PAUTA_INTERNAL_SCAN_EVAL=true` + `assembleDebug`). El script interno fija el sufijo Gradle; la APK **no** es publicable como `plus.pauta.app`.
@@ -118,7 +118,7 @@ pnpm run cap:sync
 | `pnpm audit` | Vulnerabilidades conocidas en dependencias npm del cliente |
 | `pnpm run cap:sync` | Copia del build web al proyecto Android antes de Gradle o Android Studio |
 
-Una salida sin error en test, fronteras y build indica que el cliente web cumple la comprobación automatizada previa al empaquetado Android. En GitHub, el workflow **CI** (véase [CONTRIBUTING.md](CONTRIBUTING.md#integración-continua-github-actions)) ejecuta la misma batería en pull requests y pushes a `staging` y `main`. Los comportamientos nativos (recordatorios en background, OCR con ML Kit en hardware, modo avión) requieren contraste en emulador o dispositivo según [ARCHITECTURE.md](ARCHITECTURE.md). No fijes en documentación matrices fechadas ni recuentos históricos de una sesión: la constitución (§10.6) reserva esa evidencia puntual fuera del control de versiones del código.
+Una salida sin error en test, fronteras y build indica que el cliente web cumple la comprobación automatizada previa al empaquetado Android. **GitHub Actions** ([CONTRIBUTING.md](CONTRIBUTING.md#integración-continua-github-actions)) ejecuta `pnpm test`, `check:boundaries`, `pnpm run build` y auditorías npm; **no** ejecuta `cap:sync` ni Gradle. Los pasos `cap:sync`, `assembleDebug` o release y el contraste de recordatorios, OCR y modo avión en emulador o dispositivo son **locales** (véase [ARCHITECTURE.md](ARCHITECTURE.md)). No fijes en documentación matrices fechadas ni recuentos históricos de una sesión: la constitución (§10.6) reserva esa evidencia puntual fuera del control de versiones del código.
 
 Flujo delivery-workflow y APM: [CONTRIBUTING.md](CONTRIBUTING.md) (`apm install`, forge, variables en `.env`).
 

@@ -25,7 +25,7 @@ El workflow [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) se ejecuta
 | Audit (production) | `pnpm audit --prod --audit-level high` — **bloquea** la integración si hay hallazgos altos o críticos en dependencias de producción |
 | Audit (development, informational) | `pnpm audit --dev --audit-level moderate` — **no bloquea**; avisa de moderadas u otras en desarrollo para revisión manual |
 
-Antes de abrir o actualizar una pull request, la misma batería (salvo los jobs informativos de auditoría de desarrollo) está en [COMMANDS.md](COMMANDS.md#comprobación-local-completa). No hace falta secretos de forge ni datos sanitarios reales en CI.
+Antes de abrir o actualizar una pull request, ejecuta en local la batería de CI (salvo auditoría de desarrollo informativa). **No** forma parte de CI: `pnpm run cap:sync`, Gradle ni pruebas nativas en emulador o dispositivo; esos pasos están en [COMMANDS.md](COMMANDS.md#comprobación-local-completa) para empaquetar Android antes de integrar cambios que afecten al cliente móvil. No hace falta secretos de forge ni datos sanitarios reales en CI.
 
 ## Delivery-workflow
 

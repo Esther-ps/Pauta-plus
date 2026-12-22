@@ -1,6 +1,6 @@
 # Inventario visual (pase 1)
 
-Estado de referencia previo al rediseño: commit `33a63c9`. Tras los pases 2–3, los valores canónicos pasan a `pauta-design-tokens.css` y `pauta-daisyui.css`.
+Estado de referencia previo al rediseño Azul noche: capturas `before-*` en [screenshots/](screenshots/). Tras los pases 2–3, los valores canónicos pasan a `pauta-design-tokens.css` y `pauta-daisyui.css`.
 
 ## Resumen de hallazgos (antes)
 

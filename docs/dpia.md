@@ -14,11 +14,11 @@ Fuente: docs/CONSTITUTION.md, sección «Datos personales»
 
 ## 1. Descripción del tratamiento y sus fines
 
-Organización y seguimiento de tomas: catálogo de productos, pautas, panel diario, historial, recordatorios locales (Android), consulta documental CIMA-AEMPS, OCR opcional del envase en dispositivo. Datos en SQLite local. La fotografía del envase se procesa en el dispositivo (OCR y medición local de calidad) y se descarta del tratamiento habitual al terminar el intento o la sesión, sin persistencia en SQLite. Solo si el build incluye `VITE_SCAN_EVALUATION_IMAGES`, PostHog EU está configurado y los consentimientos `scan-telemetry-v2` y `scan-evaluation-image-v1` están concedidos puede enviarse una JPEG re-encodada del intento al canal B siguiente; en caso contrario no hay transferencia de imagen a pauta+.
+Organización y seguimiento de tomas: catálogo de productos, pautas, panel diario, historial, recordatorios locales (Android), consulta documental CIMA-AEMPS, OCR opcional del envase en dispositivo. Datos en SQLite local. La fotografía del envase se procesa en el dispositivo (OCR y medición local de calidad) y se descarta del tratamiento habitual al terminar el intento o la sesión, sin persistencia en SQLite. Solo en el **canal interno** de build (`releaseChannel` `internal_evaluation`, alineado con Gradle; véase [COMMANDS.md](COMMANDS.md)), con PostHog EU y ambos consentimientos de escaneo concedidos, puede enviarse una JPEG re-encodada al canal B; el canal público no transfiere imágenes. `VITE_SCAN_EVALUATION_IMAGES` **no** habilita el envío sin ese canal.
 
 **Canal A — métricas técnicas (sin imágenes):** con el consentimiento `scan-telemetry-v2`, Android puede enviar a PostHog (alojamiento EU) eventos del escaneo vía `posthog-js`. El consentimiento `scan-telemetry-v1` no cubre las propiedades nuevas de calidad de imagen. El payload queda acotado a inicio y cierre de sesión, códigos técnicos de fallo, duraciones (`ocrDurationMs`, `imageQualityDurationMs`, `flowDurationMs`), campos del borrador con texto sobre cinco, origen cámara o galería cuando aplique y, por intento con reconocimiento sobre foto, `attemptId`, esquema y medidas locales de calidad (`validated` / `unavailable`) **sin enviar píxeles**. Cada evento aceptado lleva `$geoip_disable: true` además de «Discard client IP data» en el proyecto. Quedan fuera el texto leído, los nombres, las fotografías del envase y las pautas. Permanece desactivado hasta concederlo.
 
-**Canal B — evaluación visual (opcional, distinto):** solo si el build incluye `VITE_SCAN_EVALUATION_IMAGES`, están activos `scan-telemetry-v2` y `scan-evaluation-image-v1`, y hay proyecto EU configurado. Envía el evento `scan_evaluation_image` por ingestión `/batch/` (no por la cola de métricas): JPEG re-encodada del intento, sin texto OCR. Finalidad: inspección visual enlazada por `attemptId`; no sustituye la revisión humana del borrador en la app.
+**Canal B — evaluación visual (opcional, distinto, solo canal interno):** solo si el APK empaqueta `internal_evaluation` (no en `plus.pauta.app` público), están activos `scan-telemetry-v2` y `scan-evaluation-image-v1`, y hay proyecto EU configurado. Envía el evento `scan_evaluation_image` por ingestión `/batch/` (no por la cola de métricas): JPEG re-encodada del intento, sin texto OCR. Finalidad: inspección visual enlazada por `attemptId`; no sustituye la revisión humana del borrador en la app.
 
 En ambos canales, borrar datos locales no borra copias ya recibidas en PostHog; en proyectos de prueba deben usarse datos ficticios y el operador define conservación y supresión en el proveedor.
 
@@ -51,7 +51,7 @@ Fuente: docs/CONSTITUTION.md; docs/THIRD_PARTY.md; docs/security.md; `.agents/sk
 
 | Riesgo | Medida | Estado |
 | --- | --- | --- |
-| Pérdida local | Aviso en README; PDF local; sin backup automático Android | Implementado en cliente (MVP) |
+| Pérdida local | Aviso en README (incl. desinstalación); informe PDF como archivo personal, sin restauración SQLite; `allowBackup=false` | Implementado en cliente (MVP) |
 | Notificaciones / logs | Constitución exige minimizar exposición; registros sin datos sanitarios innecesarios | Parcial; revisar en despliegue |
 | Categorías especiales | Consentimiento y borrado en app; sin backend en MVP | Implementado |
 | CIMA | Solo parámetros públicos de búsqueda; sin pautas ni historial | Documentado en constitución |
