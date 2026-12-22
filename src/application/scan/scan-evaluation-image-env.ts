@@ -1,4 +1,17 @@
-export function isScanEvaluationImagesBuildEnabled(raw: string | undefined): boolean {
+function isViteProductionBuild(): boolean {
+  const env = (import.meta as ImportMeta & { env?: { PROD?: boolean } }).env;
+  return env?.PROD === true;
+}
+
+/** Build flag for evaluation JPEGs; never enabled in production bundles (Vite `import.meta.env.PROD`). */
+export function isScanEvaluationImagesBuildEnabled(
+  raw: string | undefined,
+  options?: { production?: boolean },
+): boolean {
+  const production = options?.production ?? isViteProductionBuild();
+  if (production) {
+    return false;
+  }
   if (raw === undefined) {
     return false;
   }

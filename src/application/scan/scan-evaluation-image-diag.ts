@@ -33,7 +33,11 @@ export type ScanEvaluationDiagReason =
   | 'record_enqueued';
 
 function diagEnabled(): boolean {
-  const env = (import.meta as ImportMeta & { env?: Record<string, unknown> }).env;
+  const viteEnv = (import.meta as ImportMeta & { env?: { PROD?: boolean } & Record<string, unknown> }).env;
+  if (viteEnv?.PROD === true) {
+    return false;
+  }
+  const env = viteEnv;
   const raw = env?.VITE_SCAN_EVALUATION_DIAG;
   if (typeof raw !== 'string') {
     return false;
