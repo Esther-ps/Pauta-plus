@@ -5,6 +5,9 @@ import {
   lineLooksLikeAlphanumericIdentifierValue,
   lineLooksLikeConfidentUnlabeledActive,
   lineLooksLikeFormOnlyPresentation,
+  lineLooksLikeCommercialPhraseNotActive,
+  lineLooksLikeSerialNumberLabelOnly,
+  lineLooksLikeSupplementCommercialLine,
   logisticsLineIndices,
 } from './medicine-box-ocr-line-roles.js';
 
@@ -25,6 +28,9 @@ describe('medicine-box-ocr-line-roles', () => {
     expect(indices.has(2)).toBe(true);
     expect(indices.has(3)).toBe(true);
     expect(indices.has(4)).toBe(true);
+    expect(lineLooksLikeSerialNumberLabelOnly('SN')).toBe(true);
+    expect(lineLooksLikeSerialNumberLabelOnly('SN:')).toBe(true);
+    expect(lineLooksLikeSerialNumberLabelOnly('SN.')).toBe(true);
   });
 
   it('matches pharmaceutical forms on word boundaries only', () => {
@@ -42,5 +48,13 @@ describe('medicine-box-ocr-line-roles', () => {
     expect(lineLooksLikeAlphanumericIdentifierValue('8470001234567', 'PC')).toBe(true);
     expect(lineLooksLikeAlphanumericIdentifierValue('ABC123456789', 'SN')).toBe(true);
     expect(lineLooksLikeAlphanumericIdentifierValue('FERPLEX', null)).toBe(false);
+    expect(lineLooksLikeSupplementCommercialLine('OMEGA 3')).toBe(true);
+    expect(lineLooksLikeSupplementCommercialLine('VITAMINA D3')).toBe(true);
+    expect(lineLooksLikeSupplementCommercialLine('VITAMINA B12')).toBe(true);
+    expect(lineLooksLikeAlphanumericIdentifierValue('OMEGA 3', null)).toBe(false);
+    expect(lineLooksLikeAlphanumericIdentifierValue('VITAMINA B12', null)).toBe(false);
+    expect(lineLooksLikeConfidentUnlabeledActive('COMPLEMENTO ALIMENTICIO')).toBe(false);
+    expect(lineLooksLikeCommercialPhraseNotActive('COMPLEMENTO ALIMENTICIO')).toBe(true);
+    expect(lineLooksLikeConfidentUnlabeledActive('HIERRO PROTEINSUCCINILATO')).toBe(true);
   });
 });

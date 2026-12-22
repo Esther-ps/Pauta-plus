@@ -19,7 +19,36 @@ function normalizeForMatch(text: string): string {
   return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 }
 
-function lineLooksLikeLotSerialOrExpiry(line: string, previousLine: string | null): boolean {
+function lineLooksLikePcLabelOnly(line: string): boolean {
+  return /^(?:pc)\s*[:.]?\s*$/i.test(normalizeForMatch(line));
+}
+
+function lineLooksLikeSnLabelOnly(line: string): boolean {
+  return /^(?:sn)\s*[:.]?\s*$/i.test(normalizeForMatch(line));
+}
+
+function lineIsNtinAfterConsecutivePcSnLabels(
+  lines: readonly string[],
+  index: number,
+): boolean {
+  if (index < 2) {
+    return false;
+  }
+  const line = lines[index] ?? '';
+  if (!lineLooksLikePharmaIdentifierValue(line)) {
+    return false;
+  }
+  const snLine = lines[index - 1] ?? '';
+  const pcLine = lines[index - 2] ?? '';
+  return lineLooksLikeSnLabelOnly(snLine) && lineLooksLikePcLabelOnly(pcLine);
+}
+
+function lineLooksLikeLotSerialOrExpiry(
+  line: string,
+  previousLine: string | null,
+  lines: readonly string[],
+  index: number,
+): boolean {
   const normalized = normalizeForMatch(line);
   if (LOT_SERIAL_EXPIRY_CONTEXT.test(normalized)) {
     return true;
@@ -27,7 +56,13 @@ function lineLooksLikeLotSerialOrExpiry(line: string, previousLine: string | nul
   if (DATE_LIKE.test(line)) {
     return true;
   }
-  if (previousLine !== null && /^(?:lote|lot|serie|serial|sn)\s*[:.]?\s*$/i.test(normalizeForMatch(previousLine))) {
+  if (
+    previousLine !== null &&
+    /^(?:lote|lot|serie|serial|sn)\s*[:.]?\s*$/i.test(normalizeForMatch(previousLine))
+  ) {
+    if (lineIsNtinAfterConsecutivePcSnLabels(lines, index)) {
+      return false;
+    }
     return true;
   }
   return false;
@@ -35,6 +70,9 @@ function lineLooksLikeLotSerialOrExpiry(line: string, previousLine: string | nul
 
 function lineIsExplicitSerialNumber(line: string): boolean {
   const normalized = normalizeForMatch(line);
+  if (/^\s*sn\s*[:.]?\s+\S/i.test(normalized) && !/\b(?:pc|gtin|ntin)\b/i.test(normalized)) {
+    return true;
+  }
   return /^\s*sn\s+/i.test(normalized) && !/\b(?:pc|gtin|ntin)\b/i.test(normalized);
 }
 
@@ -100,7 +138,7 @@ export function nationalCodeFromOcrPharmaProductIdentifiers(lines: readonly stri
   for (let index = 0; index < lines.length; index += 1) {
     const line = lines[index] ?? '';
     const previousLine = index > 0 ? lines[index - 1] : null;
-    if (lineLooksLikeLotSerialOrExpiry(line, previousLine ?? null)) {
+    if (lineLooksLikeLotSerialOrExpiry(line, previousLine ?? null, lines, index)) {
       continue;
     }
     if (lineIsExplicitSerialNumber(line)) {
@@ -108,12 +146,16 @@ export function nationalCodeFromOcrPharmaProductIdentifiers(lines: readonly stri
     }
 
     const normalized = normalizeForMatch(line);
+    if (lineIsNtinAfterConsecutivePcSnLabels(lines, index)) {
+      candidates.push(...pharmaNationalCodesFromDigitRuns(line));
+      continue;
+    }
     if (PHARMA_PRODUCT_ID_LABEL.test(normalized)) {
       candidates.push(...pharmaNationalCodesFromDigitRuns(line));
       const nextLine = lines[index + 1];
       if (
         nextLine &&
-        !lineLooksLikeLotSerialOrExpiry(nextLine, line) &&
+        !lineLooksLikeLotSerialOrExpiry(nextLine, line, lines, index + 1) &&
         (PHARMA_PRODUCT_ID_LABEL_ONLY.test(normalized) ||
           pharmaNationalCodesFromDigitRuns(line).length === 0)
       ) {

@@ -17,6 +17,7 @@ import {
   lineLooksLikeActiveIngredientUnlabeled,
   lineLooksLikeAdministrativeLine,
   lineLooksLikeAlphanumericIdentifierValue,
+  lineLooksLikeCommercialPhraseNotActive,
   lineLooksLikeConfidentUnlabeledActive,
   lineLooksLikeInnStrengthLine,
   lineLooksLikeCommercialSubtitle,
@@ -486,6 +487,9 @@ function isCommercialNameCandidate(
     return false;
   }
   if (lineLooksLikeAdministrativeLine(line)) {
+    return false;
+  }
+  if (lineLooksLikeCommercialPhraseNotActive(line)) {
     return false;
   }
   if (lineLooksLikeActiveIngredientHeader(line)) {

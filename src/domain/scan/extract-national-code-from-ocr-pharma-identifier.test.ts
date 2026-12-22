@@ -42,6 +42,12 @@ describe('nationalCodeFromOcrPharmaProductIdentifiers', () => {
     expect(nationalCodeFromOcrPharmaProductIdentifiers([`SN ${gtin14}`])).toBeNull();
   });
 
+  it('extracts CN from NTIN after consecutive PC and SN labels and a serial line', () => {
+    const gtin14 = gtin14ForCn('682617');
+    const lines = ['OMEPRAZOL 20 mg', 'PC', 'SN', gtin14, 'A1B2C3D4E5'];
+    expect(nationalCodeFromOcrPharmaProductIdentifiers(lines)).toBe('682617');
+  });
+
   it('returns null when two distinct pharma GTINs disagree', () => {
     const a = gtin14ForCn('111111');
     const b = gtin14ForCn('222222');
@@ -58,5 +64,16 @@ describe('buildMedicineBoxLabel pharma GTIN OCR', () => {
       throw new Error('expected label');
     }
     expect(label.nationalCode).toBe('682617');
+  });
+
+  it('fills national code when PC and SN labels precede the printed NTIN', () => {
+    const gtin14 = gtin14ForCn('682617');
+    const raw = `OMEPRAZOL 20 mg\n30 capsulas\nPC\nSN\n${gtin14}\nSER12ABC345`;
+    const label = buildMedicineBoxLabel(raw);
+    if ('code' in label) {
+      throw new Error('expected label');
+    }
+    expect(label.nationalCode).toBe('682617');
+    expect(label.commercialName).toBe('OMEPRAZOL');
   });
 });

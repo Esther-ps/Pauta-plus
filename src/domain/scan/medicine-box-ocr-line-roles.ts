@@ -139,12 +139,28 @@ export function lineLooksLikeActiveIngredientUnlabeled(line: string): boolean {
   return false;
 }
 
+export function lineLooksLikeSerialNumberLabelOnly(line: string): boolean {
+  return /^(?:sn|serie|serial)\s*[:.]?\s*$/i.test(normalizeOcrLineForMatch(line));
+}
+
 export function lineInheritsSerialNumberLabel(previousLine: string | null): boolean {
   if (previousLine === null) {
     return false;
   }
-  const normalized = normalizeOcrLineForMatch(previousLine);
-  return /^(?:sn|serie|serial)\s*[:.]?\s*$/i.test(normalized);
+  return lineLooksLikeSerialNumberLabelOnly(previousLine);
+}
+
+export function lineLooksLikeSupplementCommercialLine(line: string): boolean {
+  const normalized = normalizeOcrLineForMatch(line.trim());
+  if (/\b(?:complemento|suplemento)\s+alimenticio\b/.test(normalized)) {
+    return true;
+  }
+  if (/^omega\s*\d{1,2}$/.test(normalized)) {
+    return true;
+  }
+  return /^vitamina?\s+(?:\d{1,2}|b\s*\d{1,2}|b\d{1,2}|d\s*\d{1,2}|d\d{1,2}|k\s*\d{1,2}|k\d{1,2})$/.test(
+    normalized,
+  );
 }
 
 /** Valor alfanumérico tras PC/SN/GTIN o en la misma línea: no es nombre comercial. */
@@ -156,7 +172,13 @@ export function lineLooksLikeAlphanumericIdentifierValue(
     return true;
   }
   const trimmed = line.trim();
+  if (lineLooksLikeSupplementCommercialLine(trimmed)) {
+    return false;
+  }
   if (/^(?:pc|sn|gtin|ntin|cn)\s+\S/i.test(trimmed)) {
+    return true;
+  }
+  if (/^(?:sn)\s*[:.]?\s+\S/i.test(trimmed)) {
     return true;
   }
   const doses = concentrationCandidatesOnLine(trimmed);
@@ -185,6 +207,16 @@ export function lineLooksLikeAlphanumericIdentifierValue(
 const COMMERCIAL_MARKETING_INN_NOISE =
   /\b(?:stock|plus|complex|forte|max|rapid|direct|duo|k\s+plus|vitamin)\b/i;
 
+const COMMERCIAL_PHRASE_NOT_ACTIVE =
+  /\bcomplemento\s+alimenticio\b|(?:alimento|producto)\s+fortificado\b/i;
+
+export function lineLooksLikeCommercialPhraseNotActive(line: string): boolean {
+  return COMMERCIAL_PHRASE_NOT_ACTIVE.test(normalizeOcrLineForMatch(line));
+}
+
+const CHEMICAL_INN_EVIDENCE =
+  /(?:succinilat|hidrato|clorhidrato|monohidrato|heptahidrato|trihidrat|dihidrat|acetato|sulfato|cloruro|fosfato|citrat|lactat|glucos|polipeptid|protein|peptid)/i;
+
 /** INN impreso en mayúsculas (p. ej. «HIERRO PROTEINSUCCINILATO») sin etiqueta de composición. */
 export function lineLooksLikeConfidentUnlabeledActive(line: string): boolean {
   const trimmed = line.trim();
@@ -202,6 +234,15 @@ export function lineLooksLikeConfidentUnlabeledActive(line: string): boolean {
   }
   const normalized = normalizeOcrLineForMatch(trimmed);
   if (COMMERCIAL_MARKETING_INN_NOISE.test(normalized)) {
+    return false;
+  }
+  if (COMMERCIAL_PHRASE_NOT_ACTIVE.test(normalized)) {
+    return false;
+  }
+  if (lineLooksLikeSupplementCommercialLine(trimmed)) {
+    return false;
+  }
+  if (!CHEMICAL_INN_EVIDENCE.test(normalized)) {
     return false;
   }
   const doses = concentrationCandidatesOnLine(line);
@@ -243,6 +284,9 @@ export function lineLooksLikeInnStrengthLine(line: string): boolean {
 
 export function lineLooksLikeCommercialSubtitle(firstLine: string, secondLine: string): boolean {
   if (lineLooksLikeAdministrativeLine(secondLine)) {
+    return false;
+  }
+  if (lineLooksLikeCommercialPhraseNotActive(secondLine)) {
     return false;
   }
   if (lineLooksLikeActiveIngredientUnlabeled(secondLine)) {

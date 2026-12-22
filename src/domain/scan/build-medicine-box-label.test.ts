@@ -340,6 +340,19 @@ Lote
     expect(result.activeIngredient).toBe('HIERRO PROTEINSUCCINILATO');
   });
 
+  it('keeps supplement names with digits as commercial candidates', () => {
+    for (const name of ['OMEGA 3', 'VITAMINA D3', 'VITAMINA B12']) {
+      const result = buildMedicineBoxLabel(`${name}
+COMPLEMENTO ALIMENTICIO
+60 perlas`);
+      if ('code' in result) {
+        throw new Error('expected label');
+      }
+      expect(result.commercialName).toBe(name);
+      expect(result.activeIngredient).toBeNull();
+    }
+  });
+
   it('does not treat a standalone concentration line as commercial name', () => {
     const result = buildMedicineBoxLabel(`VITAPLUS
 500mg
