@@ -1,7 +1,13 @@
 import { registerPlugin } from '@capacitor/core';
 
+export type MedicineBoxRecognizeNativeBarcode = {
+  format: 'ean_13' | 'data_matrix';
+  rawValue: string;
+};
+
 export type MedicineBoxRecognizeNativeResult = {
   rawText: string;
+  barcodes?: MedicineBoxRecognizeNativeBarcode[];
 };
 
 export type MedicineBoxRecognizerPlugin = {

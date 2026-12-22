@@ -8,7 +8,7 @@ Estas rutas son la referencia válida para ubicar archivos. El stack del cliente
 
 | Estado | Ámbito |
 | --- | --- |
-| **Implementado** | Desarrollo **funcional** del MVP acordado y **acabado visual** (tema `pauta`, barra inferior Hoy / Medicación / Vademécum / Historial / Ajustes); capas bajo `src/`; SQLite/SQL.js; CIMA REST; ML Kit en Android; recordatorios con aplazamiento; consentimiento `privacy-v2`; OCR con revisión humana; **informe PDF** local; observabilidad opcional del escaneo en PostHog (métricas `scan-telemetry-v2`; imágenes de evaluación `scan-evaluation-image-v1` si el build lo habilita). |
+| **Implementado** | Desarrollo **funcional** del MVP acordado y **acabado visual** (tema `pauta`, barra inferior Hoy / Medicación / Vademécum / Historial / Ajustes); capas bajo `src/`; SQLite/SQL.js; CIMA REST; ML Kit en Android (OCR + códigos EAN-13 y Data Matrix); recordatorios con aplazamiento; consentimiento `privacy-v2`; revisión humana del borrador del envase; **informe PDF** local; observabilidad opcional del escaneo en PostHog (métricas `scan-telemetry-v2`; imágenes de evaluación `scan-evaluation-image-v1` si el build lo habilita). |
 | **Pendiente** | Validación en **dispositivo Android físico** (OCR con cámara, recordatorios en background prolongados). Emulador **Pautaplus** (galería, issue #70): medicamentos y CIMA contrastados en muestra; suplementos mejorables ([#80](https://github.com/Esther-ps/Pauta-plus/issues/80)). |
 | **Fuera de alcance** | Cliente **iOS** en esta entrega; backend/sincronización; diario de síntomas. |
 
@@ -29,6 +29,7 @@ Carta funcional para usuarios y tabla resumida: [USAGE.md](USAGE.md#estado-del-m
 | Ciclo de vida | `@capacitor/app` | Reconciliar schedules al volver al primer plano |
 | Cámara | `@capacitor/camera` | Foto del envase en Android |
 | Reconocimiento de texto | `com.google.mlkit:text-recognition` 16.0.1 | Modelo latino empaquetado en el APK; solo Android |
+| Códigos de barras del envase | `com.google.mlkit:barcode-scanning` 17.3.0 | EAN-13 y Data Matrix empaquetados; mismo plugin nativo que el OCR |
 | Tests | Vitest | Unitarios y de aplicación/dominio; UI en navegador en desarrollo |
 | Información farmacológica | API CIMA-AEMPS | Vademécum y búsqueda desde el envase; red solo durante esa consulta |
 | Informes PDF | `jspdf` + `jspdf-autotable` | Generación A4 en cliente; sin servidor ni telemetría del contenido |
@@ -124,14 +125,20 @@ Consulta documental de medicamentos autorizados en España. **CIMA-AEMPS** es un
 
 ## Reconocimiento de envase
 
-En Android, el catálogo y el vademécum leen el texto de la caja en el dispositivo. La persona revisa el borrador, elige una coincidencia de CIMA y confirma el alta, o completa el registro manual si no hay red, si no hay ficha o si no elige una ficha de CIMA. Esa alta deja el medicamento en el catálogo. La pauta se configura aparte.
+En Android, el catálogo y el vademécum leen el texto y, cuando la foto lo permite, **códigos de barras** (EAN-13 y Data Matrix) en el dispositivo. La persona revisa el borrador, elige una coincidencia de CIMA y confirma el alta, o completa el registro manual si no hay red, si no hay ficha o si no elige una ficha de CIMA. Esa alta deja el medicamento en el catálogo. La pauta se configura aparte.
 
-- **Dominio** (`src/domain/scan/`): borrador del envase (`build-medicine-box-label.ts`), prioridad de búsqueda CIMA (`build-cima-search-from-label.ts`) y puerto `MedicineBoxImagePort`. Los códigos `scan.*` viven en `src/domain/errors/catalog.ts`.
-- **Aplicación** (`src/application/scan/`): captura, reconocimiento, descarte del fichero, búsqueda a partir del borrador revisado y `enrichLabelFromCimaPage` (solo rellena campos vacíos cuando CIMA devuelve **un** resultado por búsqueda `cn`).
+- **Dominio** (`src/domain/scan/`): borrador del envase (`build-medicine-box-label.ts`), parseo de lecturas de código (`parse-medicine-box-barcodes.ts`), fusión OCR + barcode (`merge-medicine-box-label-from-sources.ts`), prioridad de búsqueda CIMA (`build-cima-search-from-label.ts`) y puerto `MedicineBoxImagePort`. Los códigos `scan.*` viven en `src/domain/errors/catalog.ts`.
+- **Aplicación** (`src/application/scan/`): captura, reconocimiento (OCR + barcode), descarte del fichero, búsqueda a partir del borrador revisado y `enrichLabelFromCimaPage` (solo rellena campos vacíos cuando CIMA devuelve **un** resultado por búsqueda `cn`).
 - **Infraestructura** (`src/infrastructure/scan/create-medicine-box-image-adapter.ts`): implementa el puerto. `recognitionAvailable()` es verdadero solo en Android. En el navegador y en iOS el adaptador no abre la cámara ni el plugin.
 - **Platform** (`src/platform/scan/`): `@capacitor/camera` obtiene la foto; el puente llama al plugin Android.
 - **Presentación** (`src/presentation/scan/`): `MedicineBoxScanSession.tsx` orquesta el flujo desde `ProductsScreen` y `VademecumScreen`; revisión y UI. Recibe callbacks desde `src/app-bootstrap.ts` y no importa dominio, infraestructura ni platform.
-- **Nativo:** `MedicineBoxRecognizerPlugin` en `android/app/src/main/java/plus/pauta/app/`, registrado en `MainActivity`. La dependencia es `com.google.mlkit:text-recognition` 16.0.1, modelo latino empaquetado en el APK, sin descarga de Play Services.
+- **Nativo:** `MedicineBoxRecognizerPlugin` en `android/app/src/main/java/plus/pauta/app/`, registrado en `MainActivity`. Dependencias empaquetadas: `com.google.mlkit:text-recognition` 16.0.1 (latino) y `com.google.mlkit:barcode-scanning` 17.3.0 (EAN-13 y Data Matrix), sin descarga de modelos desde Play Services. Sobre la misma `InputImage`, el plugin ejecuta barcode y después OCR; el JSON al puente incluye `rawText` y `barcodes[]` con `format` y `rawValue` (efímeros en el intento).
+
+### Códigos de barras y fusión con OCR
+
+`parseMedicineBoxBarcodes` acepta lecturas `ean_13` | `data_matrix` del adaptador. Valida el **checksum EAN-13**. En GTIN-13 con prefijo español `84`, deriva un CN de seis dígitos con regla fija (dígitos 7–12 del GTIN-13; casos en [validation/barcode-scan-matrix.md](validation/barcode-scan-matrix.md)). En **Data Matrix** GS1 usa el AI `01` (GTIN-14) y **descarta** para almacenamiento y para CIMA los AIs `10`, `17` y `21`. Varias lecturas con CN distintos marcan ambigüedad y no auto-completan CN.
+
+`mergeMedicineBoxLabelFromSources` combina el borrador OCR con el CN barcode validado: un CN barcode fiable **sustituye** un CN OCR vacío o inválido; si ambos CN son válidos y **distintos**, `nationalCodeConflict` es verdadero. En conflicto, la revisión muestra aviso, conserva el CN del OCR en el campo editable e **inhabilita** «Buscar en CIMA-AEMPS» hasta que la persona corrige el CN. Sin código válido, el flujo equivale al OCR previo.
 
 ### Borrador del envase y enlace con CIMA
 
@@ -143,7 +150,7 @@ Tras `normalizeMedicineBoxOcrText`, `buildMedicineBoxLabel` obtiene hasta cinco 
 
 `buildCimaSearchFromLabel` usa el borrador **tras revisión en pantalla**. Con **una** fila CIMA en respuesta a `cn`, `enrichLabelFromCimaPage` aporta datos CIMA; `medicine-box-review-state` guarda procedencia (`ocr` / `user` / `cima`), no pisa campos editados, revierte lo derivado de CIMA si cambia el CN y `MedicineBoxScanSession` invalida búsquedas pendientes al volver a revisión o cancelar el escaneo, descartando respuestas obsoletas por generación. La persona sigue eligiendo fila o registrando manualmente. Regresión automatizada: tests citados. Contrastre manual (#70, galería Pautaplus, `dda24f8`): medicamentos probados OK en CN/concentración/presentación/CIMA y modo avión; cámara física y conjunto IMG-01…20 completos pendientes; suplementos en issue [#80](https://github.com/Esther-ps/Pauta-plus/issues/80).
 
-La imagen del intento sirve al reconocimiento local (ML Kit y, si aplica, medición de calidad en canvas muestreado) y se descarta del flujo de producto al reconocer, repetir, cancelar o salir. No persiste en SQLite ni se envía a CIMA como imagen. **Excepción (solo canal interno):** si el manifiesto empaquetado declara `releaseChannel` `internal_evaluation` (vía `build:scan-evaluation`, alineado con Gradle `PAUTA_INTERNAL_SCAN_EVAL=true`), el proyecto PostHog EU está configurado y los consentimientos `scan-telemetry-v2` y `scan-evaluation-image-v1` están activos, una JPEG re-encodada del intento puede encolarse hacia PostHog (`scan_evaluation_image`). En el **canal público** (`production`, `plus.pauta.app`) el cliente bloquea ese envío aunque `VITE_SCAN_EVALUATION_IMAGES` figure en el manifiesto. Sin todas las condiciones del canal interno, no hay salida de fotografía hacia pauta+. Las fronteras entre capas se comprueban con `pnpm run check:boundaries`.
+La imagen del intento sirve al reconocimiento local (ML Kit texto, ML Kit barcode y, si aplica, medición de calidad en canvas muestreado) y se descarta del flujo de producto al reconocer, repetir, cancelar o salir. No persiste en SQLite ni se envía a CIMA como imagen. **Excepción (solo canal interno):** si el manifiesto empaquetado declara `releaseChannel` `internal_evaluation` (vía `build:scan-evaluation`, alineado con Gradle `PAUTA_INTERNAL_SCAN_EVAL=true`), el proyecto PostHog EU está configurado y los consentimientos `scan-telemetry-v2` y `scan-evaluation-image-v1` están activos, una JPEG re-encodada del intento puede encolarse hacia PostHog (`scan_evaluation_image`). En el **canal público** (`production`, `plus.pauta.app`) el cliente bloquea ese envío aunque `VITE_SCAN_EVALUATION_IMAGES` figure en el manifiesto. Sin todas las condiciones del canal interno, no hay salida de fotografía hacia pauta+. Las fronteras entre capas se comprueban con `pnpm run check:boundaries`.
 
 ### Guardrails de recursos y seguridad (OCR)
 
@@ -157,8 +164,8 @@ Detalle orientativo de amenazas: [security.md](security.md).
 
 ### ML Kit — medidas de privacidad y limitaciones
 
-- El reconocimiento es **local**; no se envía la imagen a un servicio de OCR en la nube de pauta+.
-- Los [términos de ML Kit](https://developers.google.com/ml-kit/terms) permiten a Google recibir métricas o metadatos del SDK; la versión **16.0.1** no documenta un opt-out total.
+- El reconocimiento (texto y códigos) es **local**; no se envía la imagen a un servicio en la nube de pauta+.
+- Los [términos de ML Kit](https://developers.google.com/ml-kit/terms) permiten a Google recibir métricas o metadatos del SDK; las versiones empaquetadas **no** documentan un opt-out total.
 - **Medida implementada:** en `AndroidManifest.xml` se eliminan (`tools:node="remove"`) servicios/receptores fusionados de **DataTransport** asociados a la subida de métricas (comentario en `android/app/build.gradle`).
 - **Limitación:** el proyecto **no** garantiza ausencia de todo tráfico de red hacia Google durante el uso de ML Kit sin una captura o auditoría de red específica. No afirmar «cero telemetría» en documentación de producto sin esa evidencia.
 
@@ -281,3 +288,4 @@ Funciones async. Reciben sus dependencias en un argumento y devuelven `Promise<R
 | 2026-12-11 | — | Texto del envase en el dispositivo | ML Kit 16.0.1 empaquetado; la imagen se descarta; web e iOS sin reconocimiento |
 | 2026-12-14 | — | Telemetría PostHog del escaneo, opcional | Consentimiento `scan-telemetry-v1` distinto de `privacy-v2`; envío solo con clave y host EU; cola en memoria; payload acotado en dominio y en `before_send` |
 | 2026-12-19 | — | `scheduleKind` y origen histórico en intakes | Cinco tipos en el mismo formulario; PK de intakes con `occurrence_seq`; a demanda sin avisos ni cumplimiento; ver [USAGE.md](USAGE.md) |
+| 2026-12-22 | — | Códigos de barras del envase | ML Kit barcode 17.3.0 bundled (EAN-13, Data Matrix); fusión con OCR y conflicto de CN en revisión; matriz [validation/barcode-scan-matrix.md](validation/barcode-scan-matrix.md) |

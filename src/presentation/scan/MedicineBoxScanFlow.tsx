@@ -2,6 +2,7 @@ import type { CimaMedicineSummary } from '../../application/cima/preview-cima-pr
 import { PanelCloseButton } from '../ui/PanelCloseButton.js';
 import type { MedicineBoxLabel } from '../../application/scan/medicine-box-label-view.js';
 import {
+  SCAN_BARCODE_CN_CONFLICT_NOTICE,
   SCAN_BACK_TO_REVIEW_LABEL,
   SCAN_CAMERA_LABEL,
   SCAN_CANCEL_CAPTURE_LABEL,
@@ -60,6 +61,8 @@ export type MedicineBoxScanFlowProps = Readonly<{
   cimaResults: readonly CimaMedicineSummary[];
   cimaHasMore: boolean;
   busy: boolean;
+  nationalCodeConflict: boolean;
+  barcodeNationalCode: string | null;
   onClose: () => void;
   onOpenPrivacyInfo: () => void;
   onCaptureCamera: () => void;
@@ -86,6 +89,8 @@ export function MedicineBoxScanFlow({
   cimaResults,
   cimaHasMore,
   busy,
+  nationalCodeConflict,
+  barcodeNationalCode,
   onClose,
   onOpenPrivacyInfo,
   onCaptureCamera,
@@ -224,6 +229,15 @@ export function MedicineBoxScanFlow({
               {SCAN_REVIEW_TITLE}
             </h3>
 
+            {nationalCodeConflict ? (
+              <div role="alert" className="alert alert-warning text-sm">
+                <p>{SCAN_BARCODE_CN_CONFLICT_NOTICE}</p>
+                {barcodeNationalCode ? (
+                  <p className="mt-1 opacity-90">Código de barras: {barcodeNationalCode}</p>
+                ) : null}
+              </div>
+            ) : null}
+
             {preferLinesFirst && label.lines.length > 0 ? (
               <ReadLinesBlock label={SCAN_REVIEW_LINES_LABEL} lines={label.lines} defaultOpen />
             ) : null}
@@ -237,7 +251,7 @@ export function MedicineBoxScanFlow({
                 <button
                   type="button"
                   className="pauta-btn-primary w-full"
-                  disabled={busy || cimaLoading}
+                  disabled={busy || cimaLoading || nationalCodeConflict}
                   onClick={onSearchCima}
                 >
                   {SCAN_SEARCH_CIMA_LABEL}
@@ -263,7 +277,7 @@ export function MedicineBoxScanFlow({
               <button
                 type="button"
                 className="pauta-btn-primary w-full"
-                disabled={busy || cimaLoading}
+                disabled={busy || cimaLoading || nationalCodeConflict}
                 onClick={onSearchCima}
               >
                 {SCAN_SEARCH_CIMA_LABEL}

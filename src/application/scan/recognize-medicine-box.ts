@@ -1,5 +1,7 @@
 import type { DomainError } from '../../domain/errors/domain-error.js';
 import { buildMedicineBoxLabel } from '../../domain/scan/build-medicine-box-label.js';
+import { mergeMedicineBoxLabelFromSources } from '../../domain/scan/merge-medicine-box-label-from-sources.js';
+import { parseMedicineBoxBarcodes } from '../../domain/scan/parse-medicine-box-barcodes.js';
 import type { MedicineBoxRecognitionAttemptMetrics } from '../../domain/scan/medicine-box-image-quality.js';
 import type { MedicineBoxImageHandle } from '../../domain/scan/medicine-box-image-port.js';
 import type { MedicineBoxLabel } from '../../domain/scan/medicine-box-label.js';
@@ -18,6 +20,8 @@ export type RecognizeMedicineBoxDeps = MedicineBoxScanDeps & {
 
 export type RecognizeMedicineBoxSuccess = Readonly<{
   label: MedicineBoxLabel;
+  nationalCodeConflict: boolean;
+  barcodeNationalCode: string | null;
   ocrDurationMs: number;
   recognitionMetrics: MedicineBoxRecognitionAttemptMetrics;
   evaluationImagePrepared?: PreparedMedicineBoxEvaluationImage | null;
@@ -54,20 +58,24 @@ export async function recognizeMedicineBox(
         };
       }
 
-      const label = buildMedicineBoxLabel(result.rawText);
-      if (isDomainError(label)) {
+      const ocrLabel = buildMedicineBoxLabel(result.rawText);
+      if (isDomainError(ocrLabel)) {
         return {
           ok: false,
-          kind: label.kind,
-          code: label.code,
+          kind: ocrLabel.kind,
+          code: ocrLabel.code,
           recognitionMetrics: result.metrics,
           evaluationImagePrepared: result.evaluationImagePrepared ?? null,
         };
       }
+      const barcodeParse = parseMedicineBoxBarcodes(result.barcodeReadings);
+      const merged = mergeMedicineBoxLabelFromSources(ocrLabel, barcodeParse);
       return {
         ok: true,
         value: {
-          label,
+          label: merged.label,
+          nationalCodeConflict: merged.nationalCodeConflict,
+          barcodeNationalCode: merged.barcodeNationalCode,
           ocrDurationMs: result.metrics.ocrDurationMs,
           recognitionMetrics: result.metrics,
           evaluationImagePrepared: result.evaluationImagePrepared ?? null,

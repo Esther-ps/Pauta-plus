@@ -127,6 +127,8 @@ export function MedicineBoxScanSession({
   const [previewUri, setPreviewUri] = useState<string | null>(null);
   const [activeHandle, setActiveHandle] = useState<MedicineBoxImageHandle | null>(null);
   const [label, setLabel] = useState<MedicineBoxLabel | null>(null);
+  const [nationalCodeConflict, setNationalCodeConflict] = useState(false);
+  const [barcodeNationalCodeHint, setBarcodeNationalCodeHint] = useState<string | null>(null);
   const [reviewFields, setReviewFields] = useState<MedicineBoxReviewFields>(reviewFieldsFromLabel(null));
   const reviewStateRef = useRef(initReviewStateFromLabel(null));
   const cimaSearchGenerationRef = useRef(0);
@@ -438,6 +440,8 @@ export function MedicineBoxScanSession({
         result.value.evaluationImagePrepared,
       );
       setLabel(result.value.label);
+      setNationalCodeConflict(result.value.nationalCodeConflict);
+      setBarcodeNationalCodeHint(result.value.barcodeNationalCode);
       const reviewState = initReviewStateFromLabel(result.value.label);
       reviewStateRef.current = reviewState;
       setReviewFields(reviewState.fields);
@@ -538,7 +542,12 @@ export function MedicineBoxScanSession({
       onRetake={() => void retakeOrCancel('intro')}
       onCancelCapture={() => void retakeOrCancel(recognitionAvailable ? 'intro' : 'unavailable')}
       onConfirmPreview={() => void confirmPreview()}
+      nationalCodeConflict={nationalCodeConflict}
+      barcodeNationalCode={barcodeNationalCodeHint}
       onReviewFieldChange={(field, value) => {
+        if (field === 'nationalCode') {
+          setNationalCodeConflict(false);
+        }
         const nextState = setReviewField(reviewStateRef.current, field, value);
         reviewStateRef.current = nextState;
         setReviewFields(nextState.fields);

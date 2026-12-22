@@ -3,7 +3,7 @@ export const SCAN_MEDICINE_LABEL = 'Escanear medicamento';
 export const SCAN_FLOW_TITLE = 'Escanear envase';
 
 export const SCAN_INTRO_PURPOSE =
-  'Reconoceremos el texto legible del envase para ayudarte a registrar el medicamento en tu catálogo personal.';
+  'Reconoceremos el texto y, cuando sea posible, el código de barras del envase para ayudarte a registrar el medicamento en tu catálogo personal.';
 
 export const SCAN_INTRO_LOCAL_PROCESSING =
   'La imagen se procesa solo en este dispositivo y se descarta al repetir, cancelar, terminar el reconocimiento o cerrar este flujo.';
@@ -30,7 +30,10 @@ export const SCAN_CANCEL_CAPTURE_LABEL = 'Cancelar';
 
 export const SCAN_CONFIRM_PREVIEW_LABEL = 'Reconocer texto';
 
-export const SCAN_PROCESSING_LABEL = 'Reconociendo texto del envase…';
+export const SCAN_PROCESSING_LABEL = 'Reconociendo envase…';
+
+export const SCAN_BARCODE_CN_CONFLICT_NOTICE =
+  'El código de barras y el texto leído proponen códigos nacionales distintos. Revisa el código nacional antes de buscar en CIMA.';
 
 export const SCAN_REVIEW_TITLE = 'Revisa los datos leídos';
 

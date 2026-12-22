@@ -40,6 +40,7 @@ describe('recognizeMedicineBox', () => {
     const port = createPort(async () => ({
       outcome: 'recognized',
       rawText,
+      barcodeReadings: [],
       metrics: { ...MEDICINE_BOX_RECOGNITION_METRICS_FIXTURE, ocrDurationMs: 42 },
     }));
 

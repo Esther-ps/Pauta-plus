@@ -28,6 +28,8 @@ function baseProps(overrides: Partial<MedicineBoxScanFlowProps> = {}): MedicineB
     cimaResults: [],
     cimaHasMore: false,
     busy: false,
+    nationalCodeConflict: false,
+    barcodeNationalCode: null,
     onClose: vi.fn(),
     onOpenPrivacyInfo: vi.fn(),
     onCaptureCamera: vi.fn(),

@@ -38,7 +38,12 @@ import {
   isMedicineBoxCameraCaptureError,
   type MedicineBoxCameraCapture,
 } from '../../platform/scan/capacitor-medicine-box-camera.js';
-import { MedicineBoxRecognizer } from '../../platform/scan/medicine-box-recognizer-plugin.js';
+import type { MedicineBoxBarcodeReading } from '../../domain/scan/medicine-box-barcode-reading.js';
+import {
+  MedicineBoxRecognizer,
+  type MedicineBoxRecognizeNativeBarcode,
+  type MedicineBoxRecognizeNativeResult,
+} from '../../platform/scan/medicine-box-recognizer-plugin.js';
 
 type StoredCapture = Readonly<{
   filePath: string;
@@ -103,6 +108,23 @@ function blankText(rawText: string): boolean {
   return rawText.trim().length === 0;
 }
 
+function mapNativeBarcodeReadings(
+  barcodes?: readonly MedicineBoxRecognizeNativeBarcode[],
+): MedicineBoxBarcodeReading[] {
+  if (!barcodes?.length) {
+    return [];
+  }
+  return barcodes
+    .filter(
+      (reading): reading is MedicineBoxBarcodeReading =>
+        reading.format === 'ean_13' || reading.format === 'data_matrix',
+    )
+    .map((reading) => ({
+      format: reading.format,
+      rawValue: reading.rawValue,
+    }));
+}
+
 function mapNativeRecognitionError(error: unknown): MedicineBoxRecognizeResult {
   const message = error instanceof Error ? error.message : String(error);
   const lowered = message.toLowerCase();
@@ -129,8 +151,8 @@ async function abortNativeRecognitionAfterJsTimeout(): Promise<void> {
 }
 
 async function recognizeWithTimeout(
-  nativeRecognition: Promise<{ rawText: string }>,
-): Promise<{ rawText: string }> {
+  nativeRecognition: Promise<MedicineBoxRecognizeNativeResult>,
+): Promise<MedicineBoxRecognizeNativeResult> {
   let timeoutId: ReturnType<typeof setTimeout> | undefined;
   let timedOut = false;
   try {
@@ -156,7 +178,9 @@ async function recognizeWithTimeout(
   }
 }
 
-async function drainNativeRecognition(nativeRecognition: Promise<{ rawText: string }>): Promise<void> {
+async function drainNativeRecognition(
+  nativeRecognition: Promise<MedicineBoxRecognizeNativeResult>,
+): Promise<void> {
   try {
     await nativeRecognition;
   } catch {
@@ -243,7 +267,7 @@ export function createMedicineBoxImageAdapter(
 
       recognitionInFlight = true;
       const attemptId = newMedicineBoxRecognitionAttemptId();
-      let nativeRecognition: Promise<{ rawText: string }> | undefined;
+      let nativeRecognition: Promise<MedicineBoxRecognizeNativeResult> | undefined;
       let recognizeResult: MedicineBoxRecognizeResult = { outcome: 'failed', error: scanUnavailable() };
 
       try {
@@ -265,7 +289,12 @@ export function createMedicineBoxImageAdapter(
           if (blankText(rawText)) {
             recognizeResult = { outcome: 'failed', error: scanTextMissing(), metrics };
           } else {
-            recognizeResult = { outcome: 'recognized', rawText, metrics };
+            recognizeResult = {
+              outcome: 'recognized',
+              rawText,
+              barcodeReadings: mapNativeBarcodeReadings(result.barcodes),
+              metrics,
+            };
           }
         } catch (error) {
           const ocrDurationMs = elapsedMs(ocrStartedAt, now());
