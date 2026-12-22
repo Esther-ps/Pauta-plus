@@ -84,7 +84,9 @@ Desde **Medicación** o **Vademécum**, lectura **local** con **Google ML Kit** 
 
 En **Revisa los datos leídos**, cada campo solo se rellena si el OCR ofrece una evidencia clara. El **código nacional** admite etiquetas habituales (`CN`, `C.N.`, `Código nacional`) en la misma línea o en la siguiente; no se usa el número de **lote** o **caducidad** (aunque vayan en líneas separadas) ni un CN con caracteres ilegibles. Los seis dígitos sueltos en una línea propia pueden rellenar el CN si no hay otra evidencia contradictoria.
 
-Tras **Buscar en CIMA**, si la consulta fue por CN y AEMPS devuelve **un solo** resultado, la app puede completar campos que siguieran vacíos (nombre, concentración, presentación) **sin** elegir el medicamento por ti. Si hay varias filas o no hay ficha (p. ej. suplementos), revisa o usa **Registrar manualmente**. Siempre confirma la fila o el alta manual antes de guardar. La matriz de pruebas del producto contrasta texto del envase, texto ML Kit, extracción, datos CIMA y corrección humana; la validación en emulador **Pautaplus** (galería) está prevista en la issue de producto; **cámara física: pendiente**.
+La **concentración** del borrador no se toma de cantidades del envase (`20 gotas`, `30 grageas`, `30 comprimidos`); admite formas como `500 mg` o `100 mg/5 ml`.
+
+Tras **Buscar en CIMA**, si la consulta fue por CN y AEMPS devuelve **un solo** resultado, la app puede completar **solo huecos** (datos marcados como CIMA, sin pisar lo que editaste ni el OCR). Si cambias el **código nacional**, se descartan los campos que venían de la búsqueda CIMA anterior antes de una nueva consulta. Si hay varias filas o no hay ficha (suplementos), revisa o **Registrar manualmente**. Siempre confirma fila o alta manual. Matriz issue #70: texto envase, ML Kit, extracción Pauta+, campos CIMA, corrección humana; **galería Pautaplus** siguiente fase; **cámara física pendiente**.
 
 Las **métricas técnicas** de ese flujo (sin fotografías ni texto leído) solo salen con `scan-telemetry-v2` activo y clave y host de PostHog; si no, el escaneo es el mismo.
 

@@ -199,6 +199,30 @@ Lote
     expect(splitLot.nationalCode).toBeNull();
   });
 
+  it('separates concentration from pack quantities and supports compound strengths', () => {
+    const jarabe = buildMedicineBoxLabel(`SOLUCION ORAL
+100 mg/5 ml
+20 gotas`);
+
+    if ('code' in jarabe) {
+      throw new Error('expected label');
+    }
+
+    expect(jarabe.concentration).toBe('100 mg/5 ml');
+    expect(jarabe.presentation?.toLowerCase()).toContain('gotas');
+    expect(jarabe.concentration).not.toBe('20 g');
+
+    const grageas = buildMedicineBoxLabel(`ANTIACIDO
+30 grageas`);
+
+    if ('code' in grageas) {
+      throw new Error('expected label');
+    }
+
+    expect(grageas.concentration).toBeNull();
+    expect(grageas.presentation?.toLowerCase()).toContain('gragea');
+  });
+
   it('continues principio activo on the next line when the header is alone', () => {
     const result = buildMedicineBoxLabel(`OMEPRAZOL 20 mg
 Principio activo:

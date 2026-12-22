@@ -12,7 +12,11 @@ import {
   productDraftFromMedicineBoxLabel,
 } from '../../application/scan/medicine-box-label-view.js';
 import type { CaptureMedicineBoxImageResult } from '../../application/scan/capture-medicine-box-image.js';
-import { enrichLabelFromCimaPage } from '../../application/scan/enrich-label-from-cima-page.js';
+import {
+  initReviewStateFromLabel,
+  setReviewField,
+  applyCimaEnrichmentToReviewState,
+} from '../../application/scan/medicine-box-review-state.js';
 import type { EnqueueMedicineBoxScanEvaluationImageInput } from '../../application/scan/enqueue-medicine-box-scan-evaluation-image.js';
 import { logScanEvaluationDiag, scanEvaluationDiagReason } from '../../application/scan/scan-evaluation-image-diag.js';
 import type { RecognizeMedicineBoxResult } from '../../application/scan/recognize-medicine-box.js';
@@ -124,6 +128,8 @@ export function MedicineBoxScanSession({
   const [activeHandle, setActiveHandle] = useState<MedicineBoxImageHandle | null>(null);
   const [label, setLabel] = useState<MedicineBoxLabel | null>(null);
   const [reviewFields, setReviewFields] = useState<MedicineBoxReviewFields>(reviewFieldsFromLabel(null));
+  const reviewStateRef = useRef(initReviewStateFromLabel(null));
+  const cimaSearchGenerationRef = useRef(0);
   const [cimaLoading, setCimaLoading] = useState(false);
   const [cimaResults, setCimaResults] = useState<CimaMedicineSummaryPage['items']>([]);
   const [cimaPage, setCimaPage] = useState(1);
@@ -430,7 +436,9 @@ export function MedicineBoxScanSession({
         result.value.evaluationImagePrepared,
       );
       setLabel(result.value.label);
-      setReviewFields(reviewFieldsFromLabel(result.value.label));
+      const reviewState = initReviewStateFromLabel(result.value.label);
+      reviewStateRef.current = reviewState;
+      setReviewFields(reviewState.fields);
       setPreviewUri(null);
       setPhase('review');
     } finally {
@@ -453,6 +461,10 @@ export function MedicineBoxScanSession({
   }
 
   async function searchCima(page: number, replace: boolean): Promise<void> {
+    const searchGeneration = replace ? cimaSearchGenerationRef.current + 1 : cimaSearchGenerationRef.current;
+    if (replace) {
+      cimaSearchGenerationRef.current = searchGeneration;
+    }
     setCimaLoading(true);
     setErrorCode(null);
     if (replace) {
@@ -460,8 +472,13 @@ export function MedicineBoxScanSession({
       setCimaResults([]);
     }
 
-    const result = await onFindCimaMedicinesForLabel(currentLabel(), page);
+    const labelForSearch = currentLabel();
+    const result = await onFindCimaMedicinesForLabel(labelForSearch, page);
     setCimaLoading(false);
+
+    if (searchGeneration !== cimaSearchGenerationRef.current) {
+      return;
+    }
 
     if (!result.ok) {
       setErrorCode(result.code);
@@ -471,9 +488,21 @@ export function MedicineBoxScanSession({
       return;
     }
 
-    const enriched = enrichLabelFromCimaPage(currentLabel(), result.value);
-    setLabel(enriched);
-    setReviewFields(reviewFieldsFromLabel(enriched));
+    if (replace && page === 1) {
+      const nextReviewState = applyCimaEnrichmentToReviewState(
+        reviewStateRef.current,
+        labelForSearch,
+        result.value,
+      );
+      reviewStateRef.current = nextReviewState;
+      setReviewFields(nextReviewState.fields);
+      setLabel(
+        medicineBoxLabelFromFields({
+          ...nextReviewState.fields,
+          lines: label?.lines ?? [],
+        }),
+      );
+    }
 
     setCimaPage(result.value.page);
     setCimaTotalRows(result.value.totalRows);
@@ -502,9 +531,11 @@ export function MedicineBoxScanSession({
       onRetake={() => void retakeOrCancel('intro')}
       onCancelCapture={() => void retakeOrCancel(recognitionAvailable ? 'intro' : 'unavailable')}
       onConfirmPreview={() => void confirmPreview()}
-      onReviewFieldChange={(field, value) =>
-        setReviewFields((current) => ({ ...current, [field]: value }))
-      }
+      onReviewFieldChange={(field, value) => {
+        const nextState = setReviewField(reviewStateRef.current, field, value);
+        reviewStateRef.current = nextState;
+        setReviewFields(nextState.fields);
+      }}
       onSearchCima={() => void searchCima(1, true)}
       onManualRegister={submitManualRegister}
       onBackToReview={() => {

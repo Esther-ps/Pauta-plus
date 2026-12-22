@@ -1,6 +1,10 @@
 import type { DomainError } from '../errors/domain-error.js';
 import { scanTextMissing } from '../errors/catalog.js';
 import type { MedicineBoxLabel } from './medicine-box-label.js';
+import {
+  lineLooksLikePackQuantity,
+  resolveMedicineBoxConcentration,
+} from './extract-medicine-box-concentration.js';
 import { normalizeMedicineBoxOcrText } from './medicine-box-ocr-guardrails.js';
 
 const NATIONAL_CODE_PATTERN = /(?<!\d)\d{6}(?!\d)/g;
@@ -13,8 +17,6 @@ const LOT_LABEL_ONLY = /^(?:lote|lot)\s*[:.]?\s*$/i;
 /** Líneas de lote, caducidad u otros identificadores: no usar sus dígitos como CN sin etiqueta. */
 const NON_NATIONAL_CODE_CONTEXT =
   /\b(?:lote|lot|cad(?:ucidad)?|caduc|exp(?:ir)?|fab(?:ricaci[oó]n)?|nsx|mfg|barcode|c[oó]d(?:igo)?\s*(?:de\s*)?barras|ean|gtin)\b/i;
-const CONCENTRATION_PATTERN =
-  /\d+(?:[.,]\d+)?\s*(?:mg|mcg|µg|ui|iu|ml|g|%)(?:\s*\/\s*(?:ml|g|dosis|comprimido))?/gi;
 const ACTIVE_INGREDIENT_LINE = /^(principio\s+activo|composici[oó]n)\s*:?\s*(.*)$/i;
 
 const PRESENTATION_FORMS = [
@@ -27,6 +29,7 @@ const PRESENTATION_FORMS = [
   'crema',
   'gel',
   'gotas',
+  'gragea',
   'inhalador',
   'parche',
   'supositorio',
@@ -182,17 +185,13 @@ function resolveNationalCode(lines: readonly string[]): string | null {
   return unlabeledNationalCode(lines);
 }
 
-function uniqueConcentration(text: string): string | null {
-  const matches = [...text.matchAll(CONCENTRATION_PATTERN)].map((match) => match[0].trim());
-  if (matches.length !== 1) {
-    return null;
-  }
-  return matches[0] ?? null;
-}
-
 function lineLooksLikePresentation(line: string): boolean {
+  if (lineLooksLikePackQuantity(line)) {
+    return true;
+  }
   const normalized = normalizeForMatch(line);
-  return PRESENTATION_FORMS.some((form) => normalized.includes(form));
+  const hasForm = PRESENTATION_FORMS.some((form) => normalized.includes(form));
+  return hasForm && /^\d+(?:[.,]\d+)?\s/.test(normalized);
 }
 
 function linesWithPresentationForm(lines: readonly string[]): string[] {
@@ -215,7 +214,7 @@ function linesWithActiveIngredient(lines: readonly string[]): Array<{ line: stri
         nextLine &&
         lineHasLetter(nextLine) &&
         !lineLooksLikePresentation(nextLine) &&
-        !uniqueConcentration(nextLine)
+        resolveMedicineBoxConcentration([nextLine]) === null
       ) {
         value = nextLine.trim();
         extraLines.push(nextLine);
@@ -269,7 +268,7 @@ function uniqueCommercialName(
     if (isOnlyConcentrationLine(line, concentration)) {
       return false;
     }
-    if (lineLooksLikePresentation(line) && line.length < 40) {
+    if (lineLooksLikePresentation(line)) {
       return false;
     }
     return true;
@@ -286,9 +285,8 @@ export function buildMedicineBoxLabel(rawText: string): MedicineBoxLabel | Domai
     return scanTextMissing();
   }
 
-  const joined = lines.join('\n');
   const nationalCode = resolveNationalCode(lines);
-  const concentration = uniqueConcentration(joined);
+  const concentration = resolveMedicineBoxConcentration(lines);
 
   const presentationLines = linesWithPresentationForm(lines);
   const presentation = presentationLines.length === 1 ? (presentationLines[0] ?? null) : null;
