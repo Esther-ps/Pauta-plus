@@ -6,3 +6,4 @@ allowBuilds:
 
 overrides:
   tar: 8.0.2
+  dependency-cruiser>semver: 7.8.6

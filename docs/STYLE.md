@@ -72,7 +72,7 @@ Tras el consentimiento, la app usa un **shell** con cabecera (`AppHeader` + logo
 | Historial | Filtros, estadísticas, exportación PDF |
 | Ajustes | Privacidad, notificaciones, retirada de consentimiento, borrado local |
 
-Privacidad sin consentimiento y recordatorios del sistema quedan **fuera** de la barra. La prueba técnica de notificación vive en **Ajustes → Herramientas técnicas** (plegable).
+Privacidad sin consentimiento y recordatorios del sistema quedan **fuera** de la barra.
 
 Respetar `env(safe-area-inset-*)` en cabecera y barra inferior.
 
