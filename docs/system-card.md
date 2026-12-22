@@ -39,7 +39,7 @@ Fuente: docs/THIRD_PARTY.md; `setup-compliance detect` (aiSignals vacío en npm;
 3. **Build cliente web (CI y local):** `pnpm run build` (Vitest y fronteras en CI; sin `cap:sync` en GitHub Actions). **Empaquetado Android (local):** `pnpm run cap:sync` y, cuando aplique, Gradle `assembleDebug` o release (comandos en [COMMANDS.md](COMMANDS.md) y [README.md](../README.md#arranque)).
 4. **Nativo Android:** recordatorios, OCR y entrega offline se contrastan en emulador o dispositivo según [ARCHITECTURE.md](ARCHITECTURE.md); la validación sistemática en hardware físico sigue pendiente. No documentar como garantizado un comportamiento nativo no contrastado (docs/CONSTITUTION.md §10.5–10.6).
 5. **Supervisión humana:** la persona revisa el texto del envase y confirma el alta (docs/CONSTITUTION.md 7.5).
-6. **Guardrails OCR on-device:** límites de imagen y texto, un reconocimiento en vuelo, tiempo máximo e intentos por sesión — `src/domain/scan/medicine-box-ocr-guardrails.ts`, implementación en [ARCHITECTURE.md](ARCHITECTURE.md) y amenazas en [security.md](security.md).
+6. **Guardrails OCR on-device:** límites de imagen y texto, un reconocimiento en vuelo, tiempo máximo e intentos por sesión — `src/domain/scan/medicine-box-ocr-guardrails.ts`; heurísticas del borrador y del código nacional en `build-medicine-box-label.ts` (regresión Vitest). Detalle en [ARCHITECTURE.md](ARCHITECTURE.md) y [security.md](security.md). Precisión con ML Kit en emulador o dispositivo: pendiente de validación manual del plan de producto.
 
 Los informes con métricas concretas de sesiones, matrices fechadas o recuentos históricos de pruebas no forman parte de la documentación versionada del producto.
 

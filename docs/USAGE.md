@@ -82,7 +82,9 @@ Desde **Pautas**: editar, pausar, reanudar y eliminar. En pautas **crónicas** a
 
 Desde **Medicación** o **Vademécum**, lectura **local** con **Google ML Kit** 16.0.1 (cámara o galería). Revisas el borrador, puedes buscar en CIMA (con red) y confirmas. La fotografía del intento se procesa en el dispositivo y **no** queda en SQLite; por defecto se descarta al reconocer, repetir, cancelar o salir. La **única** salida opcional de píxeles hacia pauta+ es el envío de evaluación a PostHog descrito abajo (build, consentimientos y proyecto EU). No disponible en navegador. La pauta se crea después en **Pautas**.
 
-Las **métricas técnicas** de ese flujo (sin fotografías) solo salen con `scan-telemetry-v2` activo y clave y host de PostHog; si no, el escaneo es el mismo.
+En **Revisa los datos leídos**, cada campo (incluido el **código nacional**) solo se rellena automáticamente si el texto reconocido ofrece una evidencia clara; si hay dudas (por ejemplo dos códigos distintos, un CN ilegible o solo números de lote o caducidad), el campo puede quedar vacío para que lo completes tú. La búsqueda en CIMA desde el escaneo usa primero un código nacional de seis dígitos del borrador ya revisado; si no hay, nombre o principio activo. Siempre debes confirmar la fila CIMA o registrar manualmente antes del alta. La validación sistemática con fotografías de envase en emulador o dispositivo sigue el plan de pruebas del producto y no se documenta aquí como cerrada.
+
+Las **métricas técnicas** de ese flujo (sin fotografías ni texto leído) solo salen con `scan-telemetry-v2` activo y clave y host de PostHog; si no, el escaneo es el mismo.
 
 Para **contrastar calidad de imagen y resultado del OCR**, repite el mismo conjunto de fotos de prueba (ficticias o de caja de medicamento de laboratorio) en el emulador o dispositivo con telemetría activada y revisa en PostHog los eventos `attempt_succeeded` y `attempt_failed` agrupados por `attemptId` y por las puntuaciones de imagen. La app no rechaza fotos por umbral de calidad.
 

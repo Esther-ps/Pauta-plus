@@ -126,12 +126,20 @@ Consulta documental de medicamentos autorizados en España. **CIMA-AEMPS** es un
 
 En Android, el catálogo y el vademécum leen el texto de la caja en el dispositivo. La persona revisa el borrador, elige una coincidencia de CIMA y confirma el alta, o completa el registro manual si no hay red, si no hay ficha o si no elige una ficha de CIMA. Esa alta deja el medicamento en el catálogo. La pauta se configura aparte.
 
-- **Dominio** (`src/domain/scan/`): borrador del envase, prioridad de búsqueda CIMA y puerto `MedicineBoxImagePort`. Los códigos `scan.*` viven en `src/domain/errors/catalog.ts`.
+- **Dominio** (`src/domain/scan/`): borrador del envase (`build-medicine-box-label.ts`), prioridad de búsqueda CIMA (`build-cima-search-from-label.ts`) y puerto `MedicineBoxImagePort`. Los códigos `scan.*` viven en `src/domain/errors/catalog.ts`.
 - **Aplicación** (`src/application/scan/`): captura, reconocimiento, descarte del fichero y búsqueda a partir del borrador revisado.
 - **Infraestructura** (`src/infrastructure/scan/create-medicine-box-image-adapter.ts`): implementa el puerto. `recognitionAvailable()` es verdadero solo en Android. En el navegador y en iOS el adaptador no abre la cámara ni el plugin.
 - **Platform** (`src/platform/scan/`): `@capacitor/camera` obtiene la foto; el puente llama al plugin Android.
 - **Presentación** (`src/presentation/scan/`): `MedicineBoxScanSession.tsx` orquesta el flujo desde `ProductsScreen` y `VademecumScreen`; revisión y UI. Recibe callbacks desde `src/app-bootstrap.ts` y no importa dominio, infraestructura ni platform.
 - **Nativo:** `MedicineBoxRecognizerPlugin` en `android/app/src/main/java/plus/pauta/app/`, registrado en `MainActivity`. La dependencia es `com.google.mlkit:text-recognition` 16.0.1, modelo latino empaquetado en el APK, sin descarga de Play Services.
+
+### Borrador del envase y enlace con CIMA
+
+Tras `normalizeMedicineBoxOcrText`, `buildMedicineBoxLabel` obtiene hasta cinco campos (nombre comercial, principio activo, concentración, presentación, código nacional) y conserva las líneas leídas. Cada campo solo se rellena si hay **una** evidencia no ambigua en el texto (misma regla para concentración, presentación y nombre).
+
+**Código nacional:** se buscan todas las apariciones etiquetadas por línea (`CN`, `C.N.`, `Código nacional` y variantes), con normalización de separadores y de un posible séptimo dígito de control a seis dígitos para la consulta `cn` de CIMA. Si aparecen **códigos distintos**, o un valor etiquetado **incompleto**, el campo queda vacío y no se infiere CN a partir de otros números del envase. Sin etiqueta, solo cuenta un bloque de seis dígitos en líneas que no parezcan lote, caducidad ni fecha; varios candidatos → vacío.
+
+`buildCimaSearchFromLabel` usa el borrador **tras revisión en pantalla**: si el código nacional tiene seis dígitos, consulta CIMA en modo `national_code`; si no, nombre comercial y luego principio activo. No auto-selecciona presentación en CIMA. Regresión de estas reglas: `build-medicine-box-label.test.ts`, `build-cima-search-from-label.test.ts`. La precisión del OCR con fotografías reales en emulador o dispositivo no se documenta aquí como validada.
 
 La imagen del intento sirve al reconocimiento local (ML Kit y, si aplica, medición de calidad en canvas muestreado) y se descarta del flujo de producto al reconocer, repetir, cancelar o salir. No persiste en SQLite ni se envía a CIMA como imagen. **Excepción (solo canal interno):** si el manifiesto empaquetado declara `releaseChannel` `internal_evaluation` (vía `build:scan-evaluation`, alineado con Gradle `PAUTA_INTERNAL_SCAN_EVAL=true`), el proyecto PostHog EU está configurado y los consentimientos `scan-telemetry-v2` y `scan-evaluation-image-v1` están activos, una JPEG re-encodada del intento puede encolarse hacia PostHog (`scan_evaluation_image`). En el **canal público** (`production`, `plus.pauta.app`) el cliente bloquea ese envío aunque `VITE_SCAN_EVALUATION_IMAGES` figure en el manifiesto. Sin todas las condiciones del canal interno, no hay salida de fotografía hacia pauta+. Las fronteras entre capas se comprueban con `pnpm run check:boundaries`.
 
