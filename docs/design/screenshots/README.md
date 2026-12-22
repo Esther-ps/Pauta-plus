@@ -2,7 +2,7 @@
 
 ## Referencia histórica
 
-Commit `33a63c9` (antes del rediseño). Comparativas de pase 4: `after-pase4-*.png`. Iteración Harbor (descartada): `harbor-*.png`.
+Capturas `before-*` y comparativas de pase 4 (`after-pase4-*.png`). Iteración Harbor (descartada): `harbor-*.png`.
 
 ## Definitivo — Azul noche (pase 5)
 
@@ -25,4 +25,4 @@ Viewport recomendado: **390×844**. Fuente IBM Plex servida desde `public/fonts/
 | `azul-noche-ajustes.png` | Ajustes |
 | `azul-noche-nav-320.png` | Barra inferior (viewport ~320×640) |
 
-Los archivos con prefijo `azul-noche-` son la identidad cerrada en la issue #45.
+Los archivos con prefijo `azul-noche-` son la referencia visual de la identidad cerrada (diciembre 2026).

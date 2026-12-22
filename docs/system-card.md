@@ -49,12 +49,24 @@ Los informes con métricas concretas de sesiones, matrices fechadas o recuentos 
 
 Fuente: docs/CONSTITUTION.md (§8 y §10.6); docs/ARCHITECTURE.md; .env.example; README.md (alcance)
 
+## Preparación para producción (estado)
+
+| Ámbito | Estado |
+| --- | --- |
+| Cliente Android funcional (debug) | Implementado; APK debug documentada en [COMMANDS.md](COMMANDS.md) |
+| Pruebas automatizadas del cliente web | Vitest, fronteras de capas, build y `cap:sync` en CI y local ([CONTRIBUTING.md](CONTRIBUTING.md)) |
+| Validación en dispositivo físico | Pendiente: recordatorios background, OCR real, modo avión, matriz nativa OCR/CIMA |
+| Cliente iOS | Fuera de entrega actual |
+| Google Play | Pendiente antes de distribución pública: build **release** firmado (AAB/APK), ficha de Play Console, URL de política de privacidad coherente con [CONSTITUTION.md](CONSTITUTION.md), formulario **Data safety**, pruebas en dispositivos de la matriz de compatibilidad y revisión de permisos (`CAMERA`, notificaciones, alarmas exactas si aplica) |
+
+Ninguna fila anterior implica homologación sanitaria, certificación RGPD ni garantía de comportamiento nativo no contrastado en hardware.
+
+Fuente: README.md; docs/USAGE.md; docs/CONSTITUTION.md §10.5–10.6
+
 ## Limitaciones y riesgos
 
 MVP local sin sync en nube; DPIA formal pendiente; posible telemetría ML Kit; telemetría PostHog del escaneo opcional, con copias ya recibidas fuera del borrado local; iOS fuera de entrega actual. Detalle normativo y de datos: `docs/ai-act.md`, `docs/dpia.md`, `docs/security.md`, `docs/CONSTITUTION.md`, `docs/THIRD_PARTY.md`.
 
 Fuente: README.md; docs/CONSTITUTION.md
-
-> **Hueco:** validación sistemática en dispositivo Android físico (pendiente en README).
 
 Documento orientativo: no certifica cumplimiento ni es asesoramiento jurídico.

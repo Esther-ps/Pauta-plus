@@ -1,4 +1,4 @@
-# Decisiones de diseño (issue #45)
+# Decisiones de diseño — identidad Azul noche
 
 ## Enfoque
 
@@ -38,5 +38,5 @@ Checklist cerrado: [PASS5-REVIEW.md](./PASS5-REVIEW.md).
 
 ## Capturas
 
-- Antes: commit `33a63c9`.
+- Antes: capturas de referencia en `docs/design/screenshots/before-*.png`.
 - Definitivo Azul noche: `docs/design/screenshots/azul-noche-*.png` (ver [screenshots/README.md](./screenshots/README.md)).

@@ -39,7 +39,7 @@ Comprobación automatizada en TypeScript: `release-build-alignment.test.ts`.
 
 ### Compilación interna de evaluación OCR (Android)
 
-Solo mantenimiento o pruebas con **fotografías ficticias**, conservando los consentimientos `scan-telemetry-v2` y `scan-evaluation-image-v1`. No sustituye la validación funcional de la issue #70.
+Solo mantenimiento o pruebas con **fotografías ficticias**, conservando los consentimientos `scan-telemetry-v2` y `scan-evaluation-image-v1`. No sustituye la validación nativa pendiente de OCR y CIMA en dispositivo (matriz en el forge).
 
 1. PostHog EU en `.env` (como en builds normales).
 2. **`pnpm run android:assemble:scan-evaluation`** (o los pasos sueltos: `build:scan-evaluation`, `cap:sync`, `PAUTA_INTERNAL_SCAN_EVAL=true` + `assembleDebug`). El script interno fija el sufijo Gradle; la APK **no** es publicable como `plus.pauta.app`.

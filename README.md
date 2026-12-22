@@ -16,8 +16,9 @@ Herramienta de **organización personal e información documental**: no diagnost
 
 | | |
 | --- | --- |
-| **Incluye** | Catálogo, pautas, panel diario, historial, resumen, PDF local del historial, consentimiento y borrado, vademécum CIMA-AEMPS, recordatorios Android con aplazamiento, OCR de envase (ML Kit) en Android, observabilidad opcional del escaneo en PostHog (UE): métricas técnicas y, en builds habilitados, evaluación visual del intento con doble consentimiento. |
-| **Pendiente** | Validación sistemática en dispositivo Android físico. |
+| **Implementado (cliente)** | Catálogo, pautas (incl. tipos crónico, temporal, única, a demanda y cíclico), panel **Hoy**, historial, resumen, PDF local, consentimiento y borrado, vademécum CIMA-AEMPS, recordatorios Android con aplazamiento, OCR de envase (ML Kit) en Android, observabilidad opcional del escaneo en PostHog (UE): métricas técnicas y, en builds internos, evaluación visual con doble consentimiento. Comprobación automatizada: [COMMANDS.md](docs/COMMANDS.md). |
+| **Validación pendiente** | Contraste sistemático en **dispositivo Android físico** (recordatorios en background, modo avión, OCR). Matriz de validación nativa OCR/CIMA en curso en el forge (sin cerrar en esta versión). |
+| **Publicación pendiente** | Requisitos de **Google Play** (APK/AAB firmado en release, ficha de tienda, política de privacidad enlazada, formulario Data safety, pruebas en dispositivos objetivo). Detalle operativo: [system-card.md](docs/system-card.md). |
 | **Fuera de alcance** | Cliente iOS en esta entrega; backend, nube, auth; diario de síntomas; escritorio. |
 
 > **Aviso:** los datos de medicación se guardan **solo en este dispositivo**. **Desinstalar** la aplicación puede **borrar** esa información. Haz copias de seguridad personales si las necesitas (p. ej. informe PDF desde Historial).

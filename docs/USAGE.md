@@ -26,11 +26,12 @@ Algunas pantallas secundarias (p. ej. editor de pautas) muestran **volver** haci
 
 ## Estado del MVP (v1.0.0)
 
-| Estado | Funcionalidad |
+| Estado | Ámbito |
 | --- | --- |
-| **Implementado** | Desarrollo funcional del MVP y acabado visual; catálogo y pautas; **Hoy**, historial y resumen; informe PDF local; consentimiento y borrado; vademécum CIMA-AEMPS; recordatorios Android con aplazamiento; OCR de envase con ML Kit en Android; métricas técnicas opcionales del escaneo (PostHog, consentimiento aparte). |
-| **Pendiente** | Validación exhaustiva en dispositivo físico Android. |
-| **Fuera de alcance** | Cliente iOS; backend, nube y auth; diario de síntomas; escritorio. |
+| **Implementado y cubierto por pruebas automatizadas** | Dominio, aplicación, adaptadores web y reglas documentadas en [ARCHITECTURE.md](ARCHITECTURE.md): catálogo, tipos de pauta, **Hoy**, historial, resumen, PDF local, consentimientos, reconciliación offline en SQL.js/emulador, guardrails OCR, PostHog acotado en tests. |
+| **Implementado; contraste manual pendiente** | Recordatorios en background, OCR con cámara real, modo avión prolongado y flujos CIMA con red inestable en **hardware Android**. La matriz de validación nativa OCR/CIMA del forge permanece abierta. |
+| **No iniciado en esta entrega** | Cliente iOS; publicación en Google Play (ver [system-card.md](system-card.md)). |
+| **Fuera de alcance** | Backend, nube, auth; diario de síntomas; escritorio como producto. |
 
 Comprobaciones automatizadas y build local: [COMMANDS.md](COMMANDS.md) y [README.md](../README.md#arranque).
 
@@ -109,7 +110,7 @@ La app programa horarios de pautas activas sin conexión. Aviso genérico «Reco
 
 ## Probar tipos de pauta sin red (emulador Android)
 
-Complementa la spec de la issue (migración, Hoy, recordatorios). La suite automatizada cubre SQL.js y reconciliación en código; en dispositivo o emulador confirma lo siguiente **con modo avión** tras instalar un build actualizado:
+La suite automatizada cubre migración, SQL.js y reconciliación en código; en dispositivo o emulador confirma lo siguiente **con modo avión** tras instalar un build actualizado:
 
 1. Abrir la app (migración local si la base ya existía).
 2. En **Hoy**, registrar una toma **a demanda** y comprobar que persiste al cerrar y reabrir.
