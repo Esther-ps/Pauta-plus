@@ -1,4 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import {
+  OCR_FIXTURE_FERPLEX_HEADER,
+  OCR_FIXTURE_FERPLEX_LIKE,
+  OCR_FIXTURE_REPEATED_STRENGTH,
+  OCR_FIXTURE_SPLIT_COMMERCIAL_HEADER,
+  OCR_FIXTURE_SPLIT_PACK,
+  OCR_FIXTURE_SUPPLEMENT_INGREDIENTS,
+} from './medicine-box-ocr-fixtures.js';
 import { buildMedicineBoxLabel } from './build-medicine-box-label.js';
 
 const clearLabel = `ASPIRINA C
@@ -274,6 +282,168 @@ Lote
 
     expect(grageas.concentration).toBeNull();
     expect(grageas.presentation?.toLowerCase()).toContain('gragea');
+  });
+
+  it('joins consecutive header lines for commercial name when the body has no other name candidates', () => {
+    const result = buildMedicineBoxLabel(OCR_FIXTURE_SPLIT_COMMERCIAL_HEADER);
+    if ('code' in result) {
+      throw new Error('expected label');
+    }
+    expect(result.commercialName).toBe('VITAMARIN COMPLEX Complejo multivitaminico');
+    expect(result.activeIngredient).toContain('acido ascorbico');
+    expect(result.nationalCode).toBe('712729');
+    expect(result.presentation?.toLowerCase()).toContain('capsula');
+  });
+
+  it('parses supplement ingredient blocks across multiple lines', () => {
+    const result = buildMedicineBoxLabel(OCR_FIXTURE_SUPPLEMENT_INGREDIENTS);
+    if ('code' in result) {
+      throw new Error('expected label');
+    }
+    expect(result.commercialName).toBe('CALCIUM-K PLUS Suplemento alimenticio');
+    expect(result.activeIngredient).toContain('carbonato de calcio');
+    expect(result.presentation?.toLowerCase()).toContain('perla');
+    expect(result.nationalCode).toBeNull();
+  });
+
+  it('accepts the same strength repeated on multiple lines', () => {
+    const result = buildMedicineBoxLabel(OCR_FIXTURE_REPEATED_STRENGTH);
+    if ('code' in result) {
+      throw new Error('expected label');
+    }
+    expect(result.concentration).toBe('500 mg');
+    expect(result.commercialName).toBe('ANALGESIN');
+    expect(result.activeIngredient).toBeNull();
+  });
+
+  it('keeps Ferplex-like commercial name without inferring unlabeled active ingredient', () => {
+    const result = buildMedicineBoxLabel(OCR_FIXTURE_FERPLEX_LIKE);
+    if ('code' in result) {
+      throw new Error('expected label');
+    }
+    expect(result.commercialName).toBe('FERPLEX');
+    expect(result.commercialName).not.toMatch(/847000|ABC123/i);
+    expect(result.activeIngredient).toBeNull();
+    expect(result.concentration).toBe('80 mg');
+    expect(result.presentation?.toLowerCase()).toContain('comprimido');
+    expect(result.nationalCode).toBe('776773');
+  });
+
+  it('parses Ferplex manual header with commercial name and uppercase INN', () => {
+    const result = buildMedicineBoxLabel(OCR_FIXTURE_FERPLEX_HEADER);
+    if ('code' in result) {
+      throw new Error('expected label');
+    }
+    expect(result.commercialName).toBe('FERPLEX');
+    expect(result.concentration).toBe('40 mg');
+    expect(result.presentation?.toLowerCase()).toContain('solucion oral');
+    expect(result.activeIngredient).toBe('HIERRO PROTEINSUCCINILATO');
+  });
+
+  it('keeps supplement names with digits as commercial candidates', () => {
+    for (const name of ['OMEGA 3', 'VITAMINA D3', 'VITAMINA B12']) {
+      const result = buildMedicineBoxLabel(`${name}
+COMPLEMENTO ALIMENTICIO
+60 perlas`);
+      if ('code' in result) {
+        throw new Error('expected label');
+      }
+      expect(result.commercialName).toBe(name);
+      expect(result.activeIngredient).toBeNull();
+    }
+  });
+
+  it('does not treat a standalone concentration line as commercial name', () => {
+    const result = buildMedicineBoxLabel(`VITAPLUS
+500mg
+Principio activo: acido folico
+30 comprimidos`);
+    if ('code' in result) {
+      throw new Error('expected label');
+    }
+    expect(result.concentration).toBe('500 mg');
+    expect(result.commercialName).toBe('VITAPLUS');
+    expect(result.commercialName).not.toMatch(/500/);
+  });
+
+  it('does not derive national code from SN-labelled serial lines', () => {
+    const gtin14 = `08470007289794`;
+    const result = buildMedicineBoxLabel(`FERPLEX
+SN
+${gtin14}`);
+    if ('code' in result) {
+      throw new Error('expected label');
+    }
+    expect(result.nationalCode).toBeNull();
+    expect(result.commercialName).toBe('FERPLEX');
+  });
+
+  it('does not ingest conservation text into active ingredient blocks', () => {
+    const result = buildMedicineBoxLabel(`VITAPLUS
+Ingredientes: acido folico
+Conservar en lugar fresco
+30 comprimidos`);
+    if ('code' in result) {
+      throw new Error('expected label');
+    }
+    expect(result.activeIngredient).toBe('acido folico');
+    expect(result.activeIngredient).not.toMatch(/conservar/i);
+  });
+
+  it('joins split pack quantity and form lines', () => {
+    const result = buildMedicineBoxLabel(OCR_FIXTURE_SPLIT_PACK);
+    if ('code' in result) {
+      throw new Error('expected label');
+    }
+    expect(result.presentation?.toLowerCase()).toMatch(/30.*capsula/);
+    expect(result.commercialName).toBe('GELORAL');
+    expect(result.activeIngredient).toBeNull();
+  });
+
+  it('excludes PC and SN metadata from commercial name candidates', () => {
+    const result = buildMedicineBoxLabel(`PRODUCTO Z
+PC 8470001234567
+SN ABC987`);
+    if ('code' in result) {
+      throw new Error('expected label');
+    }
+    expect(result.commercialName).toBe('PRODUCTO Z');
+    expect(result.commercialName).not.toMatch(/847000|ABC987/i);
+  });
+
+  it('excludes PC and SN values on following lines from commercial name', () => {
+    const result = buildMedicineBoxLabel(`PRODUCTO Z
+PC
+8470001234567
+SN
+ABC123456789`);
+    if ('code' in result) {
+      throw new Error('expected label');
+    }
+    expect(result.commercialName).toBe('PRODUCTO Z');
+    expect(result.commercialName).not.toMatch(/847000|ABC123/i);
+  });
+
+  it('treats compact SN serial lines as logistics, not commercial name', () => {
+    const result = buildMedicineBoxLabel(`PRODUCTO Z
+SN:123ABC789
+SN.9988776655`);
+    if ('code' in result) {
+      throw new Error('expected label');
+    }
+    expect(result.commercialName).toBe('PRODUCTO Z');
+    expect(result.nationalCode).toBeNull();
+  });
+
+  it('does not join a third header line into the commercial name', () => {
+    const result = buildMedicineBoxLabel(`MARCA UNO
+Linea comercial breve
+Tercera linea extra
+Principio activo: ibuprofeno`);
+    if ('code' in result) {
+      throw new Error('expected label');
+    }
+    expect(result.commercialName).toBeNull();
   });
 
   it('continues principio activo on the next line when the header is alone', () => {

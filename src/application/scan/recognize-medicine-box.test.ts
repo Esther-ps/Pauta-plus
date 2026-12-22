@@ -40,6 +40,7 @@ describe('recognizeMedicineBox', () => {
     const port = createPort(async () => ({
       outcome: 'recognized',
       rawText,
+      barcodeReadings: [],
       metrics: { ...MEDICINE_BOX_RECOGNITION_METRICS_FIXTURE, ocrDurationMs: 42 },
     }));
 
@@ -80,6 +81,35 @@ describe('recognizeMedicineBox', () => {
       evaluationImagePrepared: null,
     });
     expect(port.discardCalls).toEqual([handle]);
+  });
+
+  it('succeeds with barcode national code when OCR text is missing', async () => {
+    const port = createPort(async () => ({
+      outcome: 'recognized',
+      rawText: '',
+      barcodeReadings: [
+        {
+          format: 'ean_13',
+          rawValue: '8470007289791',
+        },
+      ],
+      metrics: MEDICINE_BOX_RECOGNITION_METRICS_FIXTURE,
+    }));
+
+    const result = await recognizeMedicineBox(
+      {
+        consent: createFakeConsentRepository(grantedConsent(PRIVACY_PURPOSE_VERSION)),
+        medicineBoxImage: port,
+        clock: () => new Date(1_000),
+      },
+      { handle },
+    );
+
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.value.label.nationalCode).toBe('728979');
+      expect(result.value.label.lines).toEqual([]);
+    }
   });
 
   it('preserves evaluationImagePrepared when recognition fails', async () => {

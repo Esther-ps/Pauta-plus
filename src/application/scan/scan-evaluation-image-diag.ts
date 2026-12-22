@@ -34,6 +34,10 @@ export type ScanEvaluationDiagReason =
   | 'record_controller_reject'
   | 'record_enqueued';
 
+export function isScanLocalDiagEnabled(): boolean {
+  return diagEnabled();
+}
+
 function diagEnabled(): boolean {
   const viteEnv = (import.meta as ImportMeta & { env?: { PROD?: boolean } & Record<string, unknown> }).env;
   if (viteEnv?.PROD === true && readAppReleaseChannelFromVite() === 'production') {

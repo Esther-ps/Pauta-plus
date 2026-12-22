@@ -17,7 +17,7 @@ const SIMPLE_CONCENTRATION_PATTERN = new RegExp(
 );
 
 const PACK_QUANTITY_LINE =
-  /^\d+(?:[.,]\d+)?\s+(?:comprimidos?|capsulas?|cápsulas?|gotas|grageas|sobres|unidades?|tabletas?|ampollas?|viales?|inhalaciones?|parches?|supositorios?)\b/iu;
+  /^(?:envase\s+de\s+)?\d+(?:[.,]\d+)?\s+(?:comprimidos?|capsulas?|cápsulas?|gotas|grageas|sobres|unidades?|tabletas?|ampollas?|viales?|inhalaciones?|parches?|supositorios?|perlas?|gominolas?)\b/iu;
 
 function normalizeForMatch(text: string): string {
   return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
@@ -32,7 +32,30 @@ function matchesOnLine(line: string, pattern: RegExp): string[] {
   return [...line.matchAll(cloned)].map((match) => match[0].trim());
 }
 
-function concentrationCandidatesOnLine(line: string): string[] {
+/** Formato canónico para comparar `500 mg` y `500mg` sin inventar una dosis distinta. */
+export function canonicalConcentrationToken(raw: string): string {
+  const trimmed = raw.trim().replace(/\s+/g, ' ');
+  const compound = trimmed.match(
+    /^(\d+(?:[.,]\d+)?)\s*(mg|mcg|µg|ui|iu|g|%)\s*\/\s*(?:(\d+(?:[.,]\d+)?)\s*)?(ml|l|g|dosis)$/iu,
+  );
+  if (compound) {
+    const num1 = compound[1]?.replace(',', '.') ?? '';
+    const unit1 = compound[2]?.toLowerCase() ?? '';
+    const num2 = compound[3]?.replace(',', '.') ?? '';
+    const unit2 = compound[4]?.toLowerCase() ?? '';
+    if (num2.length > 0) {
+      return `${num1} ${unit1}/${num2} ${unit2}`;
+    }
+    return `${num1} ${unit1}/${unit2}`;
+  }
+  const simple = trimmed.match(/^(\d+(?:[.,]\d+)?)\s*(mg|mcg|µg|ui|iu|ml|g|%)$/iu);
+  if (simple) {
+    return `${simple[1]?.replace(',', '.')} ${simple[2]?.toLowerCase()}`;
+  }
+  return trimmed;
+}
+
+export function concentrationCandidatesOnLine(line: string): string[] {
   if (lineLooksLikePackQuantity(line)) {
     return [];
   }
@@ -48,9 +71,10 @@ export function resolveMedicineBoxConcentration(lines: readonly string[]): strin
   for (const line of lines) {
     matches.push(...concentrationCandidatesOnLine(line));
   }
-  const unique = [...new Set(matches)];
+  const unique = [...new Set(matches.map((match) => canonicalConcentrationToken(match)))];
   if (unique.length === 1) {
-    return unique[0] ?? null;
+    const raw = matches[0];
+    return raw !== undefined ? canonicalConcentrationToken(raw) : null;
   }
   return null;
 }
