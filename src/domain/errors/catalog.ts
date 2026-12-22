@@ -148,6 +148,10 @@ export function scanTextMissing(): DomainError {
   return { kind: 'VALIDATION', code: `${SCAN_LABEL}.text_missing` };
 }
 
+export function scanNationalCodeUnresolved(): DomainError {
+  return { kind: 'VALIDATION', code: `${SCAN_LABEL}.national_code_unresolved` };
+}
+
 export function scanBusy(): DomainError {
   return { kind: 'CONFLICT', code: `${SCAN_LABEL}.busy` };
 }

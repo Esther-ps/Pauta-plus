@@ -5,6 +5,8 @@ const SCAN_MESSAGES: Record<string, string> = {
     'El reconocimiento de envases no está disponible en este dispositivo. Usa el vademécum o el registro manual.',
   'scan.text_missing':
     'No se detectó texto legible en la imagen. Repite la foto o registra el medicamento manualmente.',
+  'scan.national_code_unresolved':
+    'Confirma el código nacional leyendo los candidatos detectados antes de buscar en CIMA-AEMPS.',
   'scan.busy':
     'Ya hay un reconocimiento en curso. Espera a que termine antes de intentarlo de nuevo.',
   'scan.image_too_large':

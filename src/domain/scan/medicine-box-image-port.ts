@@ -1,4 +1,6 @@
 import type { DomainError } from '../errors/domain-error.js';
+import type { MedicineBoxBarcodeNativeScanDiag } from './medicine-box-barcode-scan-diag.js';
+import type { MedicineBoxBarcodeReading } from './medicine-box-barcode-reading.js';
 import type { MedicineBoxRecognitionAttemptMetrics } from './medicine-box-image-quality.js';
 import type { PreparedMedicineBoxEvaluationImage } from './medicine-box-scan-evaluation-image.js';
 
@@ -22,6 +24,8 @@ export type MedicineBoxRecognizeResult =
   | {
       outcome: 'recognized';
       rawText: string;
+      barcodeReadings: readonly MedicineBoxBarcodeReading[];
+      barcodeNativeDiag?: MedicineBoxBarcodeNativeScanDiag | null;
       metrics: MedicineBoxRecognitionAttemptMetrics;
       evaluationImagePrepared?: PreparedMedicineBoxEvaluationImage | null;
     }
