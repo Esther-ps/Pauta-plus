@@ -6,11 +6,11 @@ def coreSplashScreenVersion = rootProject.ext.coreSplashScreenVersion
 def junitVersion = rootProject.ext.junitVersion
 def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
+def pautaInternalScanEval = System.getenv('PAUTA_INTERNAL_SCAN_EVAL') == 'true'
 
 android {
     namespace = "plus.pauta.app"
     compileSdk = rootProject.ext.compileSdkVersion
-    def pautaInternalScanEval = System.getenv('PAUTA_INTERNAL_SCAN_EVAL') == 'true'
     defaultConfig {
         applicationId "plus.pauta.app"
         minSdkVersion rootProject.ext.minSdkVersion
@@ -56,6 +56,40 @@ dependencies {
 }
 
 apply from: 'capacitor.build.gradle'
+
+tasks.register("validatePautaReleaseChannel") {
+    doLast {
+        def manifestFile = file("src/main/assets/public/release-build-manifest.json")
+        if (!manifestFile.exists()) {
+            throw new GradleException(
+                "Missing release-build-manifest.json in assets. Run pnpm run build (or build:scan-evaluation) and pnpm run cap:sync before assembling the APK."
+            )
+        }
+        def parsed = new groovy.json.JsonSlurper().parse(manifestFile)
+        def channel = parsed.releaseChannel?.toString()
+        def scanEvalRequested = parsed.scanEvaluationImagesRequested == true
+        if (channel != "production" && channel != "internal_evaluation") {
+            throw new GradleException("Invalid releaseChannel in release-build-manifest.json: " + channel)
+        }
+        if (channel == "internal_evaluation" && !pautaInternalScanEval) {
+            throw new GradleException(
+                "Internal evaluation web bundle cannot use applicationId plus.pauta.app. Set PAUTA_INTERNAL_SCAN_EVAL=true so Gradle applies applicationIdSuffix .scaneval (see docs/COMMANDS.md)."
+            )
+        }
+        if (channel == "production" && pautaInternalScanEval) {
+            throw new GradleException(
+                "PAUTA_INTERNAL_SCAN_EVAL=true is only allowed with build:scan-evaluation (releaseChannel internal_evaluation)."
+            )
+        }
+        if (channel == "internal_evaluation" && !scanEvalRequested) {
+            throw new GradleException(
+                "internal_evaluation manifest must declare scanEvaluationImagesRequested=true (use pnpm run build:scan-evaluation)."
+            )
+        }
+    }
+}
+
+tasks.named("preBuild").configure { dependsOn("validatePautaReleaseChannel") }
 
 try {
     def servicesJSON = file('google-services.json')
