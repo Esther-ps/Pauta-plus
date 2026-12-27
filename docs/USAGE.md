@@ -24,6 +24,10 @@ Algunas pantallas secundarias (p. ej. editor de pautas) muestran **volver** haci
 - **Validación pendiente:** comprobación sistemática en **dispositivo Android físico** (recordatorios en background, OCR, modo avión, etc.).
 - **Escritorio:** fuera de alcance como producto.
 
+## Arranque en Android
+
+En el emulador, el arranque en frío muestra el isotipo nativo y, mientras la aplicación carga, la pantalla con el logotipo completo y la frase «Tú decides cuándo registrar cada toma.», sobre el mismo lienzo `#070F1F`. Abrir de nuevo con un proceso nuevo repite ese arranque. Con la aplicación ya cargada, volver a primer plano no muestra la inicialización. Este procedimiento está descrito para contrastarlo; el contraste en emulador de esta entrega no consta como ejecutado.
+
 ## Estado del MVP (v1.0.0)
 
 | Estado | Ámbito |
