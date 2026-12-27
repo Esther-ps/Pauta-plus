@@ -24,7 +24,7 @@ Normas del proyecto, stack aprobado, límites sanitarios y datos personales: [do
 Tabla completa del cliente en [docs/COMMANDS.md](docs/COMMANDS.md).
 
 - **APM:** `apm install`, `apm update` (skills delivery-workflow desde `apm.yml`).
-- **Cliente (pnpm):** `pnpm install --frozen-lockfile`, `pnpm run dev`, `pnpm run build`, `pnpm test`, `pnpm run check:boundaries`, `pnpm audit`, `pnpm run cap:sync`. Android Studio para ejecutar `android/`. No añadir dependencias del stack sin validar compatibilidad.
+- **Cliente (pnpm):** `pnpm install --frozen-lockfile`, `pnpm run dev`, `pnpm run build`, `pnpm test`, `pnpm run check:boundaries`, `pnpm audit`, `pnpm run cap:sync`. `cap:sync` sigue en Android; Android Studio ejecuta `android/`. El sync iOS (`pnpm run cap:sync:ios`) es un paso de macOS con Xcode, no una comprobación de CI. No añadir dependencias del stack sin validar compatibilidad.
 
 Comprueba el entorno con la skill `check-status` del paquete (rama, modo simple, token, Node 24+).
 

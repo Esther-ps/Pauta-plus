@@ -14,7 +14,7 @@ Objetivo, visión, alcance funcional del MVP y presentación del producto: [READ
 
 1.3. Existe un único rol funcional: **usuario particular autónomo**.
 
-1.4. La entrega del cliente está orientada a **Android** (navegador para desarrollo y pruebas funcionales). **iOS** queda **fuera del alcance** de esta entrega (sin build ni pruebas en esta fase). No se desarrolla aplicación de escritorio.
+1.4. El cliente de esta fase vive en un solo repositorio. **Android** concentra las funciones nativas ya terminadas. **iOS** entra como plataforma del cliente compartido para el arranque, la SQLite local y los flujos compartidos (`plus.pauta.app`, `@capacitor/ios` 9.1.1). El navegador sirve para desarrollo y pruebas funcionales. En iOS quedan fuera de esta fase el OCR, los códigos de barras, los recordatorios, el PDF nativo y la publicación en App Store. En Windows se instala, se prueba y se compila la web, y `cap:sync` sigue en Android. Abrir y ejecutar iOS exige macOS y Xcode. No se desarrolla aplicación de escritorio. Los datos de desarrollo son ficticios.
 
 1.5. El MVP no incluye servidor propio, autenticación externa ni sincronización en la nube.
 
@@ -28,7 +28,7 @@ Objetivo, visión, alcance funcional del MVP y presentación del producto: [READ
 
 | Tecnología | Responsabilidad |
 | --- | --- |
-| **Capacitor** | Empaquetado móvil y acceso a APIs nativas del dispositivo |
+| **Capacitor** | Empaquetado del cliente compartido en Android e iOS (`@capacitor/ios` 9.1.1) y acceso a APIs nativas del dispositivo |
 | **React** | Pantallas y componentes de interfaz |
 | **TypeScript** | Lenguaje principal del código de aplicación |
 | **Vite** | Entorno de desarrollo y compilación web consumida por Capacitor |
@@ -48,6 +48,7 @@ Objetivo, visión, alcance funcional del MVP y presentación del producto: [READ
 | **@capacitor/share** | Selector del sistema para compartir o guardar el informe PDF en Android |
 | **Vitest** | Pruebas automatizadas |
 | **Android Studio** | Compilación y pruebas del proyecto Android |
+| **Xcode** | Abrir y ejecutar el proyecto iOS en macOS |
 
 2.3. Las versiones de dependencias deben ser **compatibles entre sí**. Se fijan en la inicialización del proyecto y quedan en el manifiesto y el archivo de bloqueo. Al añadir o actualizar dependencias del stack, se validan Capacitor, Vite, Tailwind, daisyUI y el plugin SQLite elegido según documentación vigente.
 
@@ -140,7 +141,7 @@ La privacidad y la seguridad se contemplan desde el diseño.
 - **Base jurídica prevista en dispositivo:** consentimiento explícito de la persona adulta (RGPD 6.1.a) con excepción 9.2.a para los datos de medicación y suplementación que registra. El consentimiento en la app no sustituye asesoramiento legal ni garantiza por sí solo el cumplimiento normativo.
 - **Interesados previstos:** usuarios adultos que gestionan su propia medicación o suplementación.
 - **Categorías especiales de datos:** medicamentos, suplementos, pautas y registros de tomas, con dosis, horarios previstos, estado y hora real de las tomas confirmadas.
-- **Persistencia:** almacenamiento local en el dispositivo durante el MVP. En Android, `android:allowBackup="false"` para no incluir los datos de la app en las copias de seguridad automáticas del sistema. **Desinstalar** la aplicación puede **borrar** los datos locales; ver [README.md](../README.md).
+- **Persistencia:** almacenamiento local en el dispositivo durante el MVP. En Android, `android:allowBackup="false"` para no incluir los datos de la app en las copias de seguridad automáticas del sistema. En iOS la base queda fuera de la copia automática (`iosDatabaseLocation` `Library/CapacitorDatabase`, sin cifrado). **Desinstalar** la aplicación puede **borrar** los datos locales. No hay copia restaurable de SQLite. Ver [README.md](../README.md).
 - **Minimización:** únicamente se recopilan los datos necesarios para las funcionalidades previstas.
 - **Datos de desarrollo:** datos ficticios en desarrollo, pruebas automatizadas y demostraciones; el uso personal con datos reales es objetivo del producto, no del entorno de desarrollo.
 - **Derechos en el MVP:** consulta, edición, eliminación de productos y borrado global local desde la app; retirada del consentimiento en Ajustes; **informe PDF local** del historial para uso organizativo (implementado en el cliente vigente; **no** sustituye el derecho de **portabilidad** del art. 20 del RGPD, **no** es copia de seguridad restaurable de SQLite ni un volcado estructurado reimportable); sin sistema de tickets ARSOPL en esta fase.
@@ -176,9 +177,9 @@ Un envío de datos personales a un servicio externo exige finalidad definida y d
 
 10.1. El entorno principal de desarrollo acordado es **Windows** (requisitos y herramientas en [CONTRIBUTING.md](CONTRIBUTING.md)).
 
-10.2. El **navegador** (Vite) sirve para desarrollar y comprobar interfaz y flujos funcionales. **Android Studio** y el emulador Android validan funcionalidades nativas. Los adaptadores o mocks del navegador deben diferenciarse de comportamiento nativo real.
+10.2. El **navegador** (Vite) sirve para desarrollar y comprobar interfaz y flujos funcionales. **Android Studio** y el emulador Android validan funcionalidades nativas de Android. Los adaptadores o mocks del navegador deben diferenciarse de comportamiento nativo real. Windows no abre ni ejecuta el proyecto iOS: eso corresponde a macOS con Xcode.
 
-10.3. **iOS** queda **fuera del alcance de la versión actual** del cliente. La **validación sistemática en dispositivo Android físico** sigue **pendiente** como actividad de producto; no se documentan como garantizados comportamientos nativos no contrastados en hardware real.
+10.3. El proyecto iOS forma parte de esta fase con el alcance del apartado 1.4. La validación en simulador no consta. La **validación sistemática en dispositivo Android físico** sigue **pendiente** como actividad de producto; no se documentan como garantizados comportamientos nativos no contrastados en hardware real.
 
 10.4. **Vitest** cubre pruebas automatizadas de dominio y casos de uso. Las reglas de negocio deben poder probarse sin dispositivo móvil, base de datos de producción ni API externa real.
 

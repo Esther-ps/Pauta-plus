@@ -189,6 +189,9 @@ importers:
       '@capacitor/filesystem':
         specifier: ^9.0.0
         version: 9.0.0(@capacitor/core@9.1.1)
+      '@capacitor/ios':
+        specifier: 9.1.1
+        version: 9.1.1(@capacitor/core@9.1.1)
       '@capacitor/local-notifications':
         specifier: ^9.0.0
         version: 9.0.0(@capacitor/core@9.1.1)
@@ -391,6 +394,11 @@ packages:
     resolution: {integrity: sha512-+vyUuzuWFpBAhzOUF1AbfX4BqnUhRZBRrIDyYsBMjwoW9Y9PgJ/4RXDVQTm8pADasdvpGV6qF9jMJgSV+/GXCg==}
     peerDependencies:
       '@capacitor/core': '>=9.0.0'
+
+  '@capacitor/ios@9.1.1':
+    resolution: {integrity: sha512-fg4ylRnk52MsxcHdwZrXqw8+TT1oULDXX+eowHIwu68aUahBuz+Wgj1WzM/T+SHc0k6gEsKMNBNLnyeZQ+F2xg==}
+    peerDependencies:
+      '@capacitor/core': ^9.1.0
 
   '@capacitor/local-notifications@9.0.0':
     resolution: {integrity: sha512-yWewzHPjC/RK6Uw/plFL94p5mUCS9is3SdEhBXnqBnq7VPyzzTq+IhUR28iFeEWNpQFMuvuN0rQF4WKBuMTeNw==}
@@ -2043,6 +2051,10 @@ snapshots:
     dependencies:
       '@capacitor/core': 9.1.1
       '@capacitor/synapse': 1.0.4
+
+  '@capacitor/ios@9.1.1(@capacitor/core@9.1.1)':
+    dependencies:
+      '@capacitor/core': 9.1.1
 
   '@capacitor/local-notifications@9.0.0(@capacitor/core@9.1.1)':
     dependencies:

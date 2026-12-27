@@ -26,7 +26,7 @@ Fuente: README.md; docs/ARCHITECTURE.md; docs/CONSTITUTION.md (§8)
 
 ## 2. Necesidad y proporcionalidad
 
-Base jurídica prevista: consentimiento explícito (RGPD 6.1.a) con excepción 9.2.a para categorías de salud registradas por la persona. Minimización y almacenamiento local en MVP; `allowBackup=false` en Android.
+Base jurídica prevista: consentimiento explícito (RGPD 6.1.a) con excepción 9.2.a para categorías de salud registradas por la persona. Minimización y almacenamiento local en MVP; `allowBackup=false` en Android. En iOS la copia automática también queda excluida (`Library/CapacitorDatabase`) y no hay restauración de SQLite. El estado de esta DPIA sigue pendiente de evaluar. No hay un registro de accesos.
 
 El envío a PostHog se apoya en un consentimiento independiente del de los datos locales (RGPD 6.1.a y 7; LOPDGDD 6). Orientación preventiva (CL-01): las métricas no incluyen directamente información sanitaria, pero el contexto de la app y los metadatos posibles del SDK impiden descartar de antemano el art. 9 y declarar un cumplimiento jurídico definitivo. El diseño minimiza el payload y aplica medidas del art. 25 (RGPD 4, 5, 6, 7, 9 y 25).
 
@@ -51,7 +51,7 @@ Fuente: docs/CONSTITUTION.md; docs/THIRD_PARTY.md; docs/security.md; `.agents/sk
 
 | Riesgo | Medida | Estado |
 | --- | --- | --- |
-| Pérdida local | Aviso en README (incl. desinstalación); informe PDF como archivo personal, sin restauración SQLite; `allowBackup=false` | Implementado en cliente (MVP) |
+| Pérdida local | Aviso en README (incl. desinstalación); informe PDF como archivo personal, sin restauración SQLite; `allowBackup=false` en Android; en iOS la base queda fuera de la copia automática | Implementado en cliente (MVP) |
 | Notificaciones / logs | Constitución exige minimizar exposición; registros sin datos sanitarios innecesarios | Parcial; revisar en despliegue |
 | Categorías especiales | Consentimiento y borrado en app; sin backend en MVP | Implementado |
 | CIMA | Solo parámetros públicos de búsqueda; sin pautas ni historial | Documentado en constitución |

@@ -23,6 +23,7 @@ vi.mock('@capacitor/share', () => ({
 import {
   downloadMedicationReportPdf,
   MEDICATION_REPORT_SHARE_TEMP_CLEANUP_MS,
+  medicationReportNativeDeliveryAvailable,
   saveMedicationReportPdf,
   scheduleShareTempCleanup,
   shareMedicationReportPdf,
@@ -51,6 +52,19 @@ describe('medication-report-delivery', () => {
     expect(link.download).toBe('informe-pauta-plus-2026-03-01.pdf');
     expect(click).toHaveBeenCalledOnce();
     expect(revokeObjectURL).toHaveBeenCalledWith('blob:informe');
+  });
+
+  it('keeps native pdf delivery on android', async () => {
+    getPlatform.mockReturnValue('android');
+    expect(medicationReportNativeDeliveryAvailable()).toBe(true);
+
+    getPlatform.mockReturnValue('ios');
+    expect(medicationReportNativeDeliveryAvailable()).toBe(false);
+    const bytes = new Uint8Array([1, 2, 3]);
+    await expect(saveMedicationReportPdf(bytes, 'informe.pdf')).rejects.toThrow('save unavailable');
+    await expect(shareMedicationReportPdf(bytes, 'informe.pdf')).rejects.toThrow('share unavailable');
+    expect(writeFile).not.toHaveBeenCalled();
+    expect(share).not.toHaveBeenCalled();
   });
 
   it('rechaza guardar y compartir fuera de Android', async () => {

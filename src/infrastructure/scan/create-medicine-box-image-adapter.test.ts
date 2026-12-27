@@ -74,6 +74,24 @@ describe('createMedicineBoxImageAdapter', () => {
     vi.useRealTimers();
   });
 
+  it('en iOS deja el reconocimiento no disponible y no abre la cámara', async () => {
+    getPlatform.mockReturnValue('ios');
+    const adapter = createMedicineBoxImageAdapter();
+
+    expect(adapter.recognitionAvailable()).toBe(false);
+    await expect(adapter.capture('camera')).resolves.toEqual({
+      outcome: 'denied',
+      error: { kind: 'UNAVAILABLE', code: 'scan.unavailable' },
+    });
+    expect(captureMedicineBoxPhoto).not.toHaveBeenCalled();
+
+    await expect(adapter.recognize({ id: 'ausente' })).resolves.toEqual({
+      outcome: 'failed',
+      error: { kind: 'UNAVAILABLE', code: 'scan.unavailable' },
+    });
+    expect(recognize).not.toHaveBeenCalled();
+  });
+
   it('maps a native failure to scan.unavailable without the path', async () => {
     captureMedicineBoxPhoto.mockResolvedValue({
       outcome: 'captured',

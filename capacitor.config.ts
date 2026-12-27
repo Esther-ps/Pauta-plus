@@ -7,6 +7,14 @@ const config: CapacitorConfig = {
   android: {
     backgroundColor: '#070F1F',
   },
+  ios: {
+    backgroundColor: '#070F1F',
+  },
+  plugins: {
+    CapacitorSQLite: {
+      iosDatabaseLocation: 'Library/CapacitorDatabase',
+    },
+  },
 };
 
 export default config;

@@ -22,6 +22,15 @@ android/**/build/
 android/**/*.iml
 android/capacitor-cordova-android-plugins/build/
 
+# Capacitor / iOS local
+ios/App/Pods/
+ios/App/build/
+ios/App/output/
+ios/DerivedData/
+ios/**/xcuserdata/
+ios/App/App/public/
+ios/capacitor-cordova-ios-plugins/
+
 # Visor OCR: no versionar pegados locales ni capturas de evaluación
 tools/ocr-viewer/.local/
 

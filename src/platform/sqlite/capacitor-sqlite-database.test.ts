@@ -1,12 +1,21 @@
-import { expect, it, vi } from 'vitest';
-import { openCapacitorSqlite } from './capacitor-sqlite-database.js';
+import { beforeEach, expect, it, vi } from 'vitest';
+import { PAUTA_DB_NAME, openCapacitorSqlite } from './capacitor-sqlite-database.js';
 
-const { run, beginTransaction, commitTransaction, rollbackTransaction } = vi.hoisted(() => ({
-  run: vi.fn().mockResolvedValue({ changes: 1 }),
-  beginTransaction: vi.fn(),
-  commitTransaction: vi.fn(),
-  rollbackTransaction: vi.fn(),
-}));
+const { run, beginTransaction, commitTransaction, rollbackTransaction, createConnection } = vi.hoisted(() => {
+  const run = vi.fn().mockResolvedValue({ changes: 1 });
+  const beginTransaction = vi.fn();
+  const commitTransaction = vi.fn();
+  const rollbackTransaction = vi.fn();
+  const createConnection = vi.fn(async () => ({
+    open: vi.fn(),
+    close: vi.fn(),
+    run,
+    beginTransaction,
+    commitTransaction,
+    rollbackTransaction,
+  }));
+  return { run, beginTransaction, commitTransaction, rollbackTransaction, createConnection };
+});
 
 vi.mock('@capacitor-community/sqlite', () => ({
   CapacitorSQLite: {},
@@ -19,8 +28,14 @@ vi.mock('@capacitor-community/sqlite', () => ({
       return { result: false };
     }
 
-    async createConnection() {
-      return { open: vi.fn(), close: vi.fn(), run, beginTransaction, commitTransaction, rollbackTransaction };
+    async createConnection(
+      database: string,
+      encrypted: boolean,
+      mode: string,
+      version: number,
+      readonly: boolean,
+    ) {
+      return createConnection(database, encrypted, mode, version, readonly);
     }
 
     async saveToStore() {
@@ -28,6 +43,24 @@ vi.mock('@capacitor-community/sqlite', () => ({
     }
   },
 }));
+
+beforeEach(() => {
+  run.mockClear();
+  beginTransaction.mockClear();
+  commitTransaction.mockClear();
+  rollbackTransaction.mockClear();
+  createConnection.mockClear();
+});
+
+it('abre la base pauta sin cifrado', async () => {
+  const { close } = await openCapacitorSqlite();
+  try {
+    expect(PAUTA_DB_NAME).toBe('pauta');
+    expect(createConnection).toHaveBeenCalledExactlyOnceWith('pauta', false, 'no-encryption', 1, false);
+  } finally {
+    await close();
+  }
+});
 
 it('completa una escritura nativa sin guardar una copia en el almacén web', async () => {
   const { close, executor } = await openCapacitorSqlite();
