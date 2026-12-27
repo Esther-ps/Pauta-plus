@@ -292,12 +292,12 @@ export function AppRoot(props: AppRootProps) {
     );
   }
 
-  function withMainShell(page: ReactNode, options?: { showHeaderLogo?: boolean }) {
+  function withMainShell(page: ReactNode) {
     return (
       <AppShell
         activeTab={activeTab()}
         onSelectTab={openTab}
-        header={<AppHeader compactLogo showLogo={options?.showHeaderLogo ?? true} />}
+        header={<AppHeader compactLogo />}
       >
         {reminderRefreshBanner()}
         {page}
@@ -379,7 +379,6 @@ export function AppRoot(props: AppRootProps) {
         scan={scanSessionProps}
         onOpenVademecumWithNregistro={openVademecumWithNregistro}
       />,
-      { showHeaderLogo: false },
     );
   }
 
@@ -408,7 +407,6 @@ export function AppRoot(props: AppRootProps) {
         onDeleteSchedule={props.onDeleteSchedule}
         onFinalizeSchedule={props.onFinalizeSchedule}
       />,
-      { showHeaderLogo: false },
     );
   }
 
