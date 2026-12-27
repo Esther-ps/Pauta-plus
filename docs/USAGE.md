@@ -20,7 +20,7 @@ Algunas pantallas secundarias (p. ej. editor de pautas) muestran **volver** haci
 
 - **Mobile first:** diseño orientado al móvil; cliente empaquetado con Capacitor.
 - **Cliente objetivo:** **Android** en producción; **navegador** para desarrollo y pruebas funcionales.
-- **iOS:** proyecto en el mismo repositorio (`@capacitor/ios` 9.1.1, `plus.pauta.app`). Abrir y ejecutar exige macOS y Xcode. En Windows se instala, se prueba, se compila la web y se sincroniza Android. El recorrido manual de esta fase, con **datos ficticios**, es: consentimiento, una pauta, cierre y reapertura, y la barra inferior. OCR, códigos de barras, aplazamiento de recordatorios y PDF nativo no forman parte de ese recorrido. Este procedimiento describe el recorrido; la validación en simulador no consta. Desinstalar puede borrar la base. La base iOS queda fuera de la copia automática y no hay copia restaurable de SQLite.
+- **iOS:** proyecto en el mismo repositorio (`@capacitor/ios` 9.1.1, `plus.pauta.app`). Abrir y ejecutar exige macOS y Xcode. Preparar el proyecto exige CocoaPods. En Windows se instala, se prueba, se compila la web y se sincroniza Android. El recorrido manual de esta fase, con **datos ficticios**, es: consentimiento, una pauta, cierre y reapertura, y la barra inferior. OCR, códigos de barras, aplazamiento de recordatorios y PDF nativo no forman parte de ese recorrido. Este procedimiento describe el recorrido; la validación en simulador no consta. Desinstalar puede borrar la base. La base iOS queda fuera de la copia automática y no hay copia restaurable de SQLite.
 - **Validación pendiente:** comprobación sistemática en **dispositivo Android físico** (recordatorios en background, OCR, modo avión, etc.).
 - **Escritorio:** fuera de alcance como producto.
 

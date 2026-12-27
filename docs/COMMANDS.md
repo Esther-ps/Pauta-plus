@@ -22,8 +22,8 @@ Ejecuta estos comandos en la **raíz del repositorio** (carpeta con `package.jso
 | `pnpm run check:boundaries` | dependency-cruiser (reglas en `.dependency-cruiser.cjs`) |
 | `pnpm audit` | Auditoría de vulnerabilidades conocidas |
 | `pnpm run cap:sync` | Copia `dist/` a `android/` (`cap sync android`) y actualiza plugins Capacitor |
-| `pnpm run cap:sync:ios` | `cap sync ios`. Exige macOS y Xcode. CI no lo ejecuta |
-| `pnpm run ios:prepare` | `build` + `cap:sync:ios` (antes de abrir `ios/` en Xcode) |
+| `pnpm run cap:sync:ios` | `cap sync ios`. Exige macOS, Xcode y CocoaPods. CI no lo ejecuta |
+| `pnpm run ios:prepare` | `build` + `cap:sync:ios`. Exige macOS, Xcode y CocoaPods antes de abrir `ios/` |
 | `pnpm run android:prepare` | `build` + `cap:sync` (antes de Run en Android Studio) |
 | `pnpm run android:assemble:debug` | `android:prepare` + Gradle `assembleDebug` (APK pública `plus.pauta.app`) |
 | `pnpm run build:scan-evaluation` | Bundle Vite modo `scan-evaluation` (`.env.scan-evaluation`; escribe `dist/release-build-manifest.json`) |
@@ -68,7 +68,7 @@ No hay script `pnpm open android`. Usa el ejecutable del proyecto:
 
 `pnpm run cap:sync` equivale a `pnpm exec cap sync android` y **requiere** un `pnpm run build` previo con `dist/` actualizado.
 
-`pnpm run cap:sync:ios` equivale a `pnpm exec cap sync ios`. `pnpm run ios:prepare` hace antes el build web. Los dos exigen **macOS y Xcode** (`@capacitor/ios` 9.1.1, identificador `plus.pauta.app`). En Windows se instala, se prueba y se compila la web, y el sync que corresponde es `cap:sync` de Android. **GitHub Actions no ejecuta** `cap:sync:ios`. Para abrir el proyecto: `pnpm exec cap open ios`.
+`pnpm run cap:sync:ios` equivale a `pnpm exec cap sync ios`. `pnpm run ios:prepare` hace antes el build web. Los dos exigen **macOS, Xcode y CocoaPods**: `cap sync ios` instala los pods de `ios/`. (`@capacitor/ios` 9.1.1, identificador `plus.pauta.app`). En Windows se instala, se prueba y se compila la web, y el sync que corresponde es `cap:sync` de Android. **GitHub Actions no ejecuta** `cap:sync:ios`. Para abrir el proyecto: `pnpm exec cap open ios`.
 
 Tras cambiar la marca nativa, regenera recursos Android (PowerShell, desde la raíz). El script de splash regenera el isotipo del icono nativo:
 
@@ -121,7 +121,7 @@ pnpm run cap:sync
 | `pnpm run build` | Tipos TypeScript y bundle de producción web hacia `dist/` |
 | `pnpm audit` | Vulnerabilidades conocidas en dependencias npm del cliente |
 | `pnpm run cap:sync` | Copia del build web al proyecto Android antes de Gradle o Android Studio |
-| `pnpm run cap:sync:ios` | Copia del build web al proyecto iOS; solo macOS con Xcode; fuera de CI |
+| `pnpm run cap:sync:ios` | Copia del build web al proyecto iOS e instalación de pods; macOS con Xcode y CocoaPods; fuera de CI |
 
 Una salida sin error en test, fronteras y build indica que el cliente web cumple la comprobación automatizada previa al empaquetado Android. **GitHub Actions** ([CONTRIBUTING.md](CONTRIBUTING.md#integración-continua-github-actions)) ejecuta `pnpm test`, `check:boundaries`, `pnpm run build` y auditorías npm; **no** ejecuta `cap:sync`, `cap:sync:ios` ni Gradle. Los pasos `cap:sync`, `assembleDebug` o release y el contraste de recordatorios, OCR y modo avión en emulador o dispositivo son **locales** (véase [ARCHITECTURE.md](ARCHITECTURE.md)). No fijes en documentación matrices fechadas ni recuentos históricos de una sesión: la constitución (§10.6) reserva esa evidencia puntual fuera del control de versiones del código.
 

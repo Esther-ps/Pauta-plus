@@ -34,13 +34,13 @@ Uso paso a paso, plataformas y pruebas manuales: [docs/USAGE.md](docs/USAGE.md).
 | **pnpm 12.15.0** | Misma major que `packageManager`. |
 | [Git for Windows](https://git-scm.com/download/win) | Bash para scripts del flujo en Windows. |
 | [Android Studio](https://developer.android.com/studio) | SDK, licencias y **AVD** Android 13+ para build y notificaciones. |
-| **macOS y Xcode** | Abrir y ejecutar el proyecto iOS. Windows instala, prueba, compila la web y sincroniza Android. |
+| **macOS, Xcode y CocoaPods** | Preparar, abrir y ejecutar el proyecto iOS. Windows instala, prueba, compila la web y sincroniza Android. |
 
 Opcional (forge y agentes): APM, GitHub CLI y `FORGE_TOKEN` en `.env` — [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md).
 
 ## Arranque
 
-Ejecuta los comandos en la **raíz del repositorio**. En **Windows** el arranque es instalar, ejecutar `pnpm test`, compilar la web (`pnpm run build`) y sincronizar Android (`pnpm run cap:sync` sigue siendo `cap sync android`). Abrir y ejecutar iOS es otro paso: **macOS y Xcode**.
+Ejecuta los comandos en la **raíz del repositorio**. En **Windows** el arranque es instalar, ejecutar `pnpm test`, compilar la web (`pnpm run build`) y sincronizar Android (`pnpm run cap:sync` sigue siendo `cap sync android`). Abrir y ejecutar iOS es otro paso: **macOS, Xcode y CocoaPods**.
 
 ### 1. Clonar e instalar
 
@@ -87,7 +87,7 @@ cd android
 
 ### 5. iOS (macOS y Xcode)
 
-`@capacitor/ios` 9.1.1. Identificador `plus.pauta.app`. Usa datos ficticios. `pnpm run ios:prepare` compila la web y ejecuta `cap:sync:ios`; después abre `ios/` en Xcode (`pnpm exec cap open ios`). OCR, códigos de barras, recordatorios con aplazamiento y PDF nativo siguen siendo de Android en esta fase. La validación en simulador no consta.
+`@capacitor/ios` 9.1.1. Identificador `plus.pauta.app`. Usa datos ficticios. `pnpm run ios:prepare` compila la web y ejecuta `cap:sync:ios`. El Mac necesita Xcode y CocoaPods: ese sync instala los pods de `ios/`. Después se abre el proyecto en Xcode (`pnpm exec cap open ios`). OCR, códigos de barras, recordatorios con aplazamiento y PDF nativo siguen siendo de Android en esta fase. La validación en simulador no consta.
 
 Más comandos (`test`, `audit`, comprobación completa): [docs/COMMANDS.md](docs/COMMANDS.md).
 

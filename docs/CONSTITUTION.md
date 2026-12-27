@@ -14,7 +14,7 @@ Objetivo, visión, alcance funcional del MVP y presentación del producto: [READ
 
 1.3. Existe un único rol funcional: **usuario particular autónomo**.
 
-1.4. El cliente de esta fase vive en un solo repositorio. **Android** concentra las funciones nativas ya terminadas. **iOS** entra como plataforma del cliente compartido para el arranque, la SQLite local y los flujos compartidos (`plus.pauta.app`, `@capacitor/ios` 9.1.1). El navegador sirve para desarrollo y pruebas funcionales. En iOS quedan fuera de esta fase el OCR, los códigos de barras, los recordatorios, el PDF nativo y la publicación en App Store. En Windows se instala, se prueba y se compila la web, y `cap:sync` sigue en Android. Abrir y ejecutar iOS exige macOS y Xcode. No se desarrolla aplicación de escritorio. Los datos de desarrollo son ficticios.
+1.4. El cliente de esta fase vive en un solo repositorio. **Android** concentra las funciones nativas ya terminadas. **iOS** entra como plataforma del cliente compartido para el arranque, la SQLite local y los flujos compartidos (`plus.pauta.app`, `@capacitor/ios` 9.1.1). El navegador sirve para desarrollo y pruebas funcionales. En iOS quedan fuera de esta fase el OCR, los códigos de barras, los recordatorios, el PDF nativo y la publicación en App Store. En Windows se instala, se prueba y se compila la web, y `cap:sync` sigue en Android. Abrir y ejecutar iOS exige macOS y Xcode. Preparar el proyecto exige además CocoaPods. No se desarrolla aplicación de escritorio. Los datos de desarrollo son ficticios.
 
 1.5. El MVP no incluye servidor propio, autenticación externa ni sincronización en la nube.
 
@@ -49,6 +49,7 @@ Objetivo, visión, alcance funcional del MVP y presentación del producto: [READ
 | **Vitest** | Pruebas automatizadas |
 | **Android Studio** | Compilación y pruebas del proyecto Android |
 | **Xcode** | Abrir y ejecutar el proyecto iOS en macOS |
+| **CocoaPods** | Instalar las dependencias nativas al preparar el proyecto iOS en macOS |
 
 2.3. Las versiones de dependencias deben ser **compatibles entre sí**. Se fijan en la inicialización del proyecto y quedan en el manifiesto y el archivo de bloqueo. Al añadir o actualizar dependencias del stack, se validan Capacitor, Vite, Tailwind, daisyUI y el plugin SQLite elegido según documentación vigente.
 
@@ -177,7 +178,7 @@ Un envío de datos personales a un servicio externo exige finalidad definida y d
 
 10.1. El entorno principal de desarrollo acordado es **Windows** (requisitos y herramientas en [CONTRIBUTING.md](CONTRIBUTING.md)).
 
-10.2. El **navegador** (Vite) sirve para desarrollar y comprobar interfaz y flujos funcionales. **Android Studio** y el emulador Android validan funcionalidades nativas de Android. Los adaptadores o mocks del navegador deben diferenciarse de comportamiento nativo real. Windows no abre ni ejecuta el proyecto iOS: eso corresponde a macOS con Xcode.
+10.2. El **navegador** (Vite) sirve para desarrollar y comprobar interfaz y flujos funcionales. **Android Studio** y el emulador Android validan funcionalidades nativas de Android. Los adaptadores o mocks del navegador deben diferenciarse de comportamiento nativo real. Windows no abre ni ejecuta el proyecto iOS: eso corresponde a macOS con Xcode. Preparar `ios/` exige CocoaPods.
 
 10.3. El proyecto iOS forma parte de esta fase con el alcance del apartado 1.4. La validación en simulador no consta. La **validación sistemática en dispositivo Android físico** sigue **pendiente** como actividad de producto; no se documentan como garantizados comportamientos nativos no contrastados en hardware real.
 

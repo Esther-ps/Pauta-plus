@@ -21,7 +21,7 @@ Carta funcional para usuarios y tabla resumida: [USAGE.md](USAGE.md#estado-del-m
 | Cliente UI | React + TypeScript + Tailwind CSS + daisyUI | Componentes y páginas en `src/presentation/`; sin lógica de negocio |
 | Build / dev server | Vite | `pnpm run dev` para pruebas en **navegador**; build hacia carpeta web de Capacitor (`dist` o la que fije el scaffold) |
 | Gestor del cliente | pnpm | Versión en `packageManager`; lockfile `pnpm-lock.yaml`; `.npmrc` con `package-manager-strict` |
-| Nativo | Capacitor (`android/` e `ios/`) | `pnpm run cap:sync` sigue en Android. `cap:sync:ios` es de macOS con Xcode. `@capacitor/ios` 9.1.1. Identificador `plus.pauta.app` |
+| Nativo | Capacitor (`android/` e `ios/`) | `pnpm run cap:sync` sigue en Android. `cap:sync:ios` es de macOS con Xcode y CocoaPods. `@capacitor/ios` 9.1.1. Identificador `plus.pauta.app` |
 | Estado | Zustand | Stores de UI o capa acordada por tarea; dominio sin Zustand |
 | Estilos | Tailwind + daisyUI | Tema `pauta` en `src/presentation/theme/pauta-daisyui.css`; guía [STYLE.md](STYLE.md); mobile first |
 | Persistencia | SQLite | Plugin de comunidad (p. ej. `@capacitor-community/sqlite`); no usar Preferences para el modelo principal |
@@ -48,7 +48,7 @@ Carta funcional para usuarios y tabla resumida: [USAGE.md](USAGE.md#estado-del-m
 - **Navegador:** desarrollo y pruebas funcionales de UI y flujos sin APIs nativas (o con mocks). El reconocimiento del envase no está disponible.
 - **Emulador Android:** pruebas Capacitor, SQLite nativo, notificaciones y lectura del envase en la medida que el emulador lo permita.
 - **Dispositivo Android físico:** validación sistemática **pendiente**; el emulador cubre parte del contraste nativo (metodología en «Sistema de recordatorios» y [CONSTITUTION.md](CONSTITUTION.md) §10.6).
-- **iOS:** proyecto presente en el mismo repositorio. Abrir y ejecutar exige macOS y Xcode. La persistencia nativa es `openCapacitorSqlite`, con `iosDatabaseLocation` `Library/CapacitorDatabase` y sin cifrado. La validación en simulador no consta. OCR, códigos de barras, recordatorios con aplazamiento y PDF nativo siguen en Android. Datos ficticios en desarrollo.
+- **iOS:** proyecto presente en el mismo repositorio. Abrir y ejecutar exige macOS y Xcode. Preparar el proyecto exige CocoaPods. La persistencia nativa es `openCapacitorSqlite`, con `iosDatabaseLocation` `Library/CapacitorDatabase` y sin cifrado. La validación en simulador no consta. OCR, códigos de barras, recordatorios con aplazamiento y PDF nativo siguen en Android. Datos ficticios en desarrollo.
 
 ## Contexto de arquitectura
 
@@ -253,7 +253,7 @@ Puerto en dominio; adaptador en infraestructura; orquestación en aplicación; r
 - El proyecto `ios/` está en el repositorio. En esta fase cubre arranque, SQLite local (`openCapacitorSqlite`, `Library/CapacitorDatabase`, sin cifrado) y flujos compartidos.
 - OCR, códigos de barras, recordatorios con aplazamiento y PDF nativo siguen en Android. Sin publicación en App Store.
 - La base queda fuera de la copia automática. Desinstalar puede borrarla. No hay SQLCipher ni copia restaurable.
-- Abrir y ejecutar exige macOS y Xcode. La validación en simulador no consta. Datos ficticios en desarrollo.
+- Abrir y ejecutar exige macOS y Xcode. Preparar el proyecto exige CocoaPods. La validación en simulador no consta. Datos ficticios en desarrollo.
 
 ## Intensidad y organización
 
