@@ -6,7 +6,13 @@ const { run, beginTransaction, commitTransaction, rollbackTransaction, createCon
   const beginTransaction = vi.fn();
   const commitTransaction = vi.fn();
   const rollbackTransaction = vi.fn();
-  const createConnection = vi.fn(async () => ({
+  const createConnection = vi.fn(async (
+    _database: string,
+    _encrypted: boolean,
+    _mode: string,
+    _version: number,
+    _readonly: boolean,
+  ) => ({
     open: vi.fn(),
     close: vi.fn(),
     run,
