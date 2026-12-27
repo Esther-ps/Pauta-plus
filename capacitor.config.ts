@@ -4,6 +4,9 @@ const config: CapacitorConfig = {
   appId: 'plus.pauta.app',
   appName: 'pauta+',
   webDir: 'dist',
+  android: {
+    backgroundColor: '#070F1F',
+  },
 };
 
 export default config;

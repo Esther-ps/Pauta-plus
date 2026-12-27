@@ -66,7 +66,7 @@ No hay script `pnpm open android`. Usa el ejecutable del proyecto:
 
 `pnpm run cap:sync` equivale a `pnpm exec cap sync android` y **requiere** un `pnpm run build` previo con `dist/` actualizado.
 
-Tras cambiar la marca nativa, regenera recursos Android (PowerShell, desde la raíz):
+Tras cambiar la marca nativa, regenera recursos Android (PowerShell, desde la raíz). El script de splash regenera el isotipo del icono nativo:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/generate-android-launcher-png.ps1

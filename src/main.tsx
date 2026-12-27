@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { createAppRootProps, openAppPersistence } from './app-bootstrap.js';
 import type { AppRootProps } from './presentation/app/AppRoot.js';
 import { AppRoot } from './presentation/app/AppRoot.js';
+import { AppStartupScreen } from './presentation/app/AppStartupScreen.js';
 import './index.css';
 
 function BootstrapGate() {
@@ -34,11 +35,7 @@ function BootstrapGate() {
   }
 
   if (!props) {
-    return (
-      <main className="min-h-dvh bg-base-200 flex items-center justify-center p-6">
-        <p className="text-base-content/80">Cargando…</p>
-      </main>
-    );
+    return <AppStartupScreen />;
   }
 
   return <AppRoot {...props} />;

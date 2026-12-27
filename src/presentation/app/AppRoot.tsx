@@ -23,6 +23,7 @@ import type { IntakeSummary, SummaryPeriod } from '../../domain/intakes/intake-s
 import type { MedicationReport } from '../../domain/intakes/medication-report.js';
 import type { IntakeHistoryQuery } from '../../application/intakes/find-intake-history.js';
 import { useAppScreenStore } from '../navigation/app-screen-store.js';
+import { AppStartupScreen } from './AppStartupScreen.js';
 import { AppShell } from '../shell/AppShell.js';
 import { AppHeader } from '../shell/AppHeader.js';
 import { PrivacyConsentScreen } from '../privacy/PrivacyConsentScreen.js';
@@ -265,11 +266,7 @@ export function AppRoot(props: AppRootProps) {
   }
 
   if (!bootstrapped) {
-    return (
-      <main className="min-h-dvh bg-base-200 flex items-center justify-center p-6">
-        <p className="text-base-content/80">Cargando…</p>
-      </main>
-    );
+    return <AppStartupScreen />;
   }
 
   function reminderRefreshBanner(): ReactNode {
