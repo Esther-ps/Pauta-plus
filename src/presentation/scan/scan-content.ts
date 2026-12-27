@@ -3,7 +3,7 @@ export const SCAN_MEDICINE_LABEL = 'Escanear medicamento';
 export const SCAN_FLOW_TITLE = 'Escanear envase';
 
 export const SCAN_INTRO_PURPOSE =
-  'Reconoceremos el texto legible del envase para ayudarte a registrar el medicamento en tu catálogo personal.';
+  'Reconoceremos el texto y, cuando sea posible, el código de barras del envase para ayudarte a registrar el medicamento en tu catálogo personal.';
 
 export const SCAN_INTRO_LOCAL_PROCESSING =
   'La imagen se procesa solo en este dispositivo y se descarta al repetir, cancelar, terminar el reconocimiento o cerrar este flujo.';
@@ -28,9 +28,32 @@ export const SCAN_RETAKE_LABEL = 'Repetir foto';
 
 export const SCAN_CANCEL_CAPTURE_LABEL = 'Cancelar';
 
-export const SCAN_CONFIRM_PREVIEW_LABEL = 'Reconocer texto';
+export const SCAN_CONFIRM_PREVIEW_LABEL = 'Escanear envase';
 
-export const SCAN_PROCESSING_LABEL = 'Reconociendo texto del envase…';
+export const SCAN_PROCESSING_LABEL = 'Reconociendo envase…';
+
+export const SCAN_BARCODE_CN_CONFLICT_NOTICE =
+  'El código de barras y el texto leído proponen códigos nacionales distintos. Elige un candidato para confirmar antes de buscar en CIMA.';
+
+export const SCAN_BARCODE_CN_AMBIGUOUS_NOTICE =
+  'Se detectaron varios códigos nacionales en los códigos de barras. Elige uno para confirmar antes de buscar en CIMA.';
+
+export const SCAN_USE_OCR_NATIONAL_CODE_LABEL = 'Usar del texto leído';
+
+export const SCAN_USE_BARCODE_NATIONAL_CODE_LABEL = 'Usar del código de barras';
+
+/** Diagnóstico local (VITE_SCAN_EVALUATION_DIAG=true); no muestra contenido del código. */
+export const SCAN_BARCODE_DIAG_TITLE = 'Diagnóstico de códigos (solo desarrollo)';
+
+export const SCAN_BARCODE_DIAG_DETECTED = 'Data Matrix detectado';
+
+export const SCAN_BARCODE_DIAG_DECODED = 'Data Matrix decodificado';
+
+export const SCAN_BARCODE_DIAG_GS1 = 'GS1 interpretado';
+
+export const SCAN_BARCODE_DIAG_NATIONAL_CODE = 'CN válido extraído';
+
+export const SCAN_BARCODE_DIAG_REGION_CROP = 'Reescaneo por recortes';
 
 export const SCAN_REVIEW_TITLE = 'Revisa los datos leídos';
 

@@ -28,6 +28,13 @@ function baseProps(overrides: Partial<MedicineBoxScanFlowProps> = {}): MedicineB
     cimaResults: [],
     cimaHasMore: false,
     busy: false,
+    nationalCodeResolutionRequired: false,
+    nationalCodeConflict: false,
+    nationalCodeAmbiguous: false,
+    ocrNationalCode: null,
+    barcodeNationalCode: null,
+    barcodeNationalCodeCandidates: [],
+    barcodeScanDiag: null,
     onClose: vi.fn(),
     onOpenPrivacyInfo: vi.fn(),
     onCaptureCamera: vi.fn(),
@@ -36,6 +43,7 @@ function baseProps(overrides: Partial<MedicineBoxScanFlowProps> = {}): MedicineB
     onCancelCapture: vi.fn(),
     onConfirmPreview: vi.fn(),
     onReviewFieldChange: vi.fn(),
+    onConfirmNationalCodeCandidate: vi.fn(),
     onSearchCima: vi.fn(),
     onManualRegister: vi.fn(),
     onBackToReview: vi.fn(),
@@ -59,6 +67,37 @@ describe('MedicineBoxScanFlow', () => {
     );
     expect(html).toContain(SCAN_UNAVAILABLE_NOTICE);
     expect(html).not.toContain(SCAN_INTRO_PURPOSE);
+  });
+
+  it('shows national code candidates when resolution is required', () => {
+    const html = renderToStaticMarkup(
+      <MedicineBoxScanFlow
+        {...baseProps({
+          phase: 'review',
+          label: {
+            lines: [],
+            commercialName: null,
+            activeIngredient: null,
+            concentration: null,
+            presentation: null,
+            nationalCode: '111111',
+          },
+          reviewFields: {
+            commercialName: '',
+            activeIngredient: '',
+            concentration: '',
+            presentation: '',
+            nationalCode: '111111',
+          },
+          nationalCodeResolutionRequired: true,
+          nationalCodeConflict: true,
+          ocrNationalCode: '111111',
+          barcodeNationalCode: '222222',
+        })}
+      />,
+    );
+    expect(html).toContain('111111');
+    expect(html).toContain('222222');
   });
 
   it('shows purpose and privacy link before capture', () => {

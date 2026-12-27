@@ -254,6 +254,55 @@ describe('createMedicineBoxImageAdapter', () => {
     expect(cancelActiveRecognition).not.toHaveBeenCalled();
   });
 
+  it('returns recognized when OCR text is empty but pharma barcode is valid', async () => {
+    captureMedicineBoxPhoto.mockResolvedValue({
+      outcome: 'captured',
+      filePath: '/cache/barcode-only.jpg',
+      previewUri: 'file://barcode-only',
+    });
+    recognize.mockResolvedValueOnce({
+      rawText: '',
+      barcodes: [{ format: 'ean_13', rawValue: '8470007289791' }],
+    });
+
+    const adapter = createMedicineBoxImageAdapter();
+    const captured = await adapter.capture('camera');
+    if (captured.outcome !== 'captured') {
+      throw new Error('expected capture');
+    }
+
+    const result = await adapter.recognize(captured.value.handle);
+    expect(result).toMatchObject({
+      outcome: 'recognized',
+      rawText: '',
+      barcodeReadings: [{ format: 'ean_13', rawValue: '8470007289791' }],
+    });
+  });
+
+  it('fails scan.text_missing when OCR and barcode lack pharma national code', async () => {
+    captureMedicineBoxPhoto.mockResolvedValue({
+      outcome: 'captured',
+      filePath: '/cache/empty.jpg',
+      previewUri: 'file://empty',
+    });
+    recognize.mockResolvedValueOnce({
+      rawText: '',
+      barcodes: [{ format: 'ean_13', rawValue: '8437001234561' }],
+    });
+
+    const adapter = createMedicineBoxImageAdapter();
+    const captured = await adapter.capture('camera');
+    if (captured.outcome !== 'captured') {
+      throw new Error('expected capture');
+    }
+
+    const result = await adapter.recognize(captured.value.handle);
+    expect(result).toMatchObject({
+      outcome: 'failed',
+      error: { kind: 'VALIDATION', code: 'scan.text_missing' },
+    });
+  });
+
   it('continues OCR when quality measurement fails and releases the in-flight lock', async () => {
     captureMedicineBoxPhoto.mockResolvedValue({
       outcome: 'captured',

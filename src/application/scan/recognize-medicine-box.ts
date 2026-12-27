@@ -1,5 +1,13 @@
 import type { DomainError } from '../../domain/errors/domain-error.js';
 import { buildMedicineBoxLabel } from '../../domain/scan/build-medicine-box-label.js';
+import { emptyMedicineBoxLabel } from '../../domain/scan/medicine-box-label.js';
+import { mergeMedicineBoxLabelFromSources } from '../../domain/scan/merge-medicine-box-label-from-sources.js';
+import {
+  buildMedicineBoxBarcodeScanDiag,
+  type MedicineBoxBarcodeScanDiag,
+} from '../../domain/scan/medicine-box-barcode-scan-diag.js';
+import { parseMedicineBoxBarcodes } from '../../domain/scan/parse-medicine-box-barcodes.js';
+import { logScanEvaluationDiag } from './scan-evaluation-image-diag.js';
 import type { MedicineBoxRecognitionAttemptMetrics } from '../../domain/scan/medicine-box-image-quality.js';
 import type { MedicineBoxImageHandle } from '../../domain/scan/medicine-box-image-port.js';
 import type { MedicineBoxLabel } from '../../domain/scan/medicine-box-label.js';
@@ -18,6 +26,12 @@ export type RecognizeMedicineBoxDeps = MedicineBoxScanDeps & {
 
 export type RecognizeMedicineBoxSuccess = Readonly<{
   label: MedicineBoxLabel;
+  nationalCodeConflict: boolean;
+  nationalCodeResolutionRequired: boolean;
+  ocrNationalCode: string | null;
+  barcodeNationalCode: string | null;
+  barcodeNationalCodeCandidates: readonly string[];
+  barcodeScanDiag: MedicineBoxBarcodeScanDiag | null;
   ocrDurationMs: number;
   recognitionMetrics: MedicineBoxRecognitionAttemptMetrics;
   evaluationImagePrepared?: PreparedMedicineBoxEvaluationImage | null;
@@ -54,20 +68,50 @@ export async function recognizeMedicineBox(
         };
       }
 
-      const label = buildMedicineBoxLabel(result.rawText);
-      if (isDomainError(label)) {
-        return {
-          ok: false,
-          kind: label.kind,
-          code: label.code,
-          recognitionMetrics: result.metrics,
-          evaluationImagePrepared: result.evaluationImagePrepared ?? null,
-        };
+      const barcodeParse = parseMedicineBoxBarcodes(result.barcodeReadings);
+      let ocrLabel = buildMedicineBoxLabel(result.rawText);
+      if (isDomainError(ocrLabel)) {
+        const barcodeCanSustainRecognition =
+          barcodeParse.nationalCodeCandidates.length > 0 || barcodeParse.ambiguousNationalCodes;
+        if (ocrLabel.code === 'scan.text_missing' && barcodeCanSustainRecognition) {
+          ocrLabel = emptyMedicineBoxLabel();
+        } else {
+          return {
+            ok: false,
+            kind: ocrLabel.kind,
+            code: ocrLabel.code,
+            recognitionMetrics: result.metrics,
+            evaluationImagePrepared: result.evaluationImagePrepared ?? null,
+          };
+        }
       }
+      const merged = mergeMedicineBoxLabelFromSources(ocrLabel, barcodeParse);
+      const barcodeScanDiag = buildMedicineBoxBarcodeScanDiag(
+        result.barcodeReadings,
+        barcodeParse,
+        result.barcodeNativeDiag,
+      );
+      logScanEvaluationDiag('barcode_scan', {
+        dataMatrixDetected: barcodeScanDiag.dataMatrixDetected,
+        dataMatrixDecoded: barcodeScanDiag.dataMatrixDecoded,
+        gs1Parsed: barcodeScanDiag.gs1Parsed,
+        nationalCodeExtracted: barcodeScanDiag.nationalCodeExtracted,
+        regionCropAttempted: barcodeScanDiag.regionCropAttempted,
+        regionCropDataMatrix: barcodeScanDiag.regionCropDataMatrix,
+        ean13ReadingCount: barcodeScanDiag.ean13ReadingCount,
+        dataMatrixReadingCount: barcodeScanDiag.dataMatrixReadingCount,
+        ambiguousNationalCodes: barcodeScanDiag.ambiguousNationalCodes,
+      });
       return {
         ok: true,
         value: {
-          label,
+          label: merged.label,
+          nationalCodeConflict: merged.nationalCodeConflict,
+          nationalCodeResolutionRequired: merged.nationalCodeResolutionRequired,
+          ocrNationalCode: merged.ocrNationalCode,
+          barcodeNationalCode: merged.barcodeNationalCode,
+          barcodeNationalCodeCandidates: merged.barcodeNationalCodeCandidates,
+          barcodeScanDiag,
           ocrDurationMs: result.metrics.ocrDurationMs,
           recognitionMetrics: result.metrics,
           evaluationImagePrepared: result.evaluationImagePrepared ?? null,

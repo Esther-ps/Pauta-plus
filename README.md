@@ -16,8 +16,8 @@ Herramienta de **organización personal e información documental**: no diagnost
 
 | | |
 | --- | --- |
-| **Implementado (cliente)** | Catálogo, pautas (incl. tipos crónico, temporal, única, a demanda y cíclico), panel **Hoy**, historial, resumen, PDF local, consentimiento y borrado, vademécum CIMA-AEMPS, recordatorios Android con aplazamiento, OCR de envase (ML Kit) en Android, observabilidad opcional del escaneo en PostHog (UE): métricas técnicas y, en builds internos, evaluación visual con doble consentimiento. Comprobación automatizada: [COMMANDS.md](docs/COMMANDS.md). |
-| **Validación pendiente** | Contraste sistemático en **dispositivo Android físico** (recordatorios en background, modo avión, OCR) y validación nativa de OCR y CIMA. |
+| **Implementado (cliente)** | Catálogo, pautas (incl. tipos crónico, temporal, única, a demanda y cíclico), panel **Hoy**, historial, resumen, PDF local, consentimiento y borrado, vademécum CIMA-AEMPS, recordatorios Android con aplazamiento, lectura de envase en Android (OCR y códigos EAN-13 / Data Matrix con ML Kit on-device), observabilidad opcional del escaneo en PostHog (UE): métricas técnicas y, en builds internos, evaluación visual con doble consentimiento. Comprobación automatizada: [COMMANDS.md](docs/COMMANDS.md). |
+| **Validación pendiente** | Decodificación directa **Data Matrix** en Android físico ([#84](https://github.com/Esther-ps/Pauta-plus/issues/84)); **GTIN sin CN** embebido ([#83](https://github.com/Esther-ps/Pauta-plus/issues/83)); matriz emulador Pautaplus (BC-MAN-01); recordatorios en background y modo avión. EAN-13 farmacéutico, NTIN/OCR, CIMA y casos superados en [barcode-scan-matrix.md](docs/validation/barcode-scan-matrix.md). Suplementos: [#80](https://github.com/Esther-ps/Pauta-plus/issues/80). |
 | **Publicación pendiente** | **Google Play** (AAB release firmado, ficha, política de privacidad, Data safety). Distinto del APK de instalación directa o de la demo. Detalle: [system-card.md](docs/system-card.md). |
 | **Fuera de alcance** | Cliente iOS en esta entrega; backend, nube, auth; diario de síntomas; escritorio. |
 
@@ -87,7 +87,7 @@ Más comandos (`test`, `audit`, comprobación completa): [docs/COMMANDS.md](docs
 
 ## Android: disponibilidad e instalación
 
-El cliente **completo** (SQLite, recordatorios, OCR con ML Kit) está pensado para **Android**. El navegador sirve para desarrollo y pruebas funcionales sin reconocimiento de envase.
+El cliente **completo** (SQLite, recordatorios, escaneo de envase con ML Kit) está pensado para **Android**. El navegador sirve para desarrollo y pruebas funcionales sin reconocimiento de envase.
 
 | Origen | Uso |
 | --- | --- |

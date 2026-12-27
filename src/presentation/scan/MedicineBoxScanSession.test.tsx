@@ -321,6 +321,23 @@ const threeFieldLabel: MedicineBoxLabel = {
   nationalCode: null,
 };
 
+function recognitionSuccess(label: MedicineBoxLabel, ocrDurationMs: number): RecognizeMedicineBoxResult {
+  return {
+    ok: true,
+    value: {
+      label,
+      nationalCodeConflict: false,
+      nationalCodeResolutionRequired: false,
+      ocrNationalCode: label.nationalCode,
+      barcodeNationalCode: null,
+      barcodeNationalCodeCandidates: [],
+      barcodeScanDiag: null,
+      ocrDurationMs,
+      recognitionMetrics: MEDICINE_BOX_RECOGNITION_METRICS_FIXTURE,
+    },
+  };
+}
+
 function clickButton(root: TestNode, label: string): void {
   const button = findButton(root, label);
   const event = new Event('click', { bubbles: true, cancelable: true });
@@ -496,14 +513,7 @@ describe('MedicineBoxScanSession', () => {
       clickButton(harness.container, SCAN_CAMERA_LABEL);
       await Promise.resolve();
     });
-    harness.recognitions.push({
-      ok: true,
-      value: {
-        label: threeFieldLabel,
-        ocrDurationMs: 40,
-        recognitionMetrics: MEDICINE_BOX_RECOGNITION_METRICS_FIXTURE,
-      },
-    });
+    harness.recognitions.push(recognitionSuccess(threeFieldLabel, 40));
     await act(async () => {
       clickButton(harness.container, SCAN_CONFIRM_PREVIEW_LABEL);
       await Promise.resolve();
@@ -579,14 +589,7 @@ describe('MedicineBoxScanSession', () => {
       clickButton(harness.container, SCAN_CAMERA_LABEL);
       await Promise.resolve();
     });
-    harness.recognitions.push({
-      ok: true,
-      value: {
-        label: threeFieldLabel,
-        ocrDurationMs: 12,
-        recognitionMetrics: MEDICINE_BOX_RECOGNITION_METRICS_FIXTURE,
-      },
-    });
+    harness.recognitions.push(recognitionSuccess(threeFieldLabel, 12));
     await act(async () => {
       clickButton(harness.container, SCAN_CONFIRM_PREVIEW_LABEL);
       await Promise.resolve();
@@ -628,14 +631,7 @@ describe('MedicineBoxScanSession', () => {
       clickButton(harness.container, SCAN_CAMERA_LABEL);
       await Promise.resolve();
     });
-    harness.recognitions.push({
-      ok: true,
-      value: {
-        label: threeFieldLabel,
-        ocrDurationMs: 20,
-        recognitionMetrics: MEDICINE_BOX_RECOGNITION_METRICS_FIXTURE,
-      },
-    });
+    harness.recognitions.push(recognitionSuccess(threeFieldLabel, 20));
     await act(async () => {
       clickButton(harness.container, SCAN_CONFIRM_PREVIEW_LABEL);
       await Promise.resolve();

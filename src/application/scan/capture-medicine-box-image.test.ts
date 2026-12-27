@@ -17,7 +17,12 @@ function createPort(overrides: Partial<MedicineBoxImagePort> = {}): MedicineBoxI
       })),
     recognize:
       overrides.recognize ??
-      (async () => ({ outcome: 'recognized', rawText: 'text', metrics: MEDICINE_BOX_RECOGNITION_METRICS_FIXTURE })),
+      (async () => ({
+        outcome: 'recognized',
+        rawText: 'text',
+        barcodeReadings: [],
+        metrics: MEDICINE_BOX_RECOGNITION_METRICS_FIXTURE,
+      })),
     discard: overrides.discard ?? vi.fn(async () => undefined),
   };
 }

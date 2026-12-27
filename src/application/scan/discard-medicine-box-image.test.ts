@@ -26,6 +26,7 @@ function createTrackingPort(): MedicineBoxImagePort & { discardCalls: MedicineBo
       return {
         outcome: 'recognized',
         rawText: 'ASPIRINA C\n400 mg\n30 comprimidos',
+        barcodeReadings: [],
         metrics: { ...MEDICINE_BOX_RECOGNITION_METRICS_FIXTURE, ocrLineCount: 3 },
       };
     },
