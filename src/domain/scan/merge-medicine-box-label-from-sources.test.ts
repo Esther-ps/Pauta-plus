@@ -36,7 +36,9 @@ describe('mergeMedicineBoxLabelFromSources', () => {
     );
     expect(merged.nationalCodeConflict).toBe(true);
     expect(merged.nationalCodeResolutionRequired).toBe(true);
-    expect(merged.label.nationalCode).toBe('111111');
+    expect(merged.label.nationalCode).toBeNull();
+    expect(merged.nationalCodeProvenance).toBe('none');
+    expect(merged.ocrNationalCode).toBe('111111');
     expect(merged.barcodeNationalCode).toBe('222222');
   });
 
@@ -47,6 +49,7 @@ describe('mergeMedicineBoxLabelFromSources', () => {
       ambiguousNationalCodes: true,
     });
     expect(merged.nationalCodeResolutionRequired).toBe(true);
+    expect(merged.label.nationalCode).toBeNull();
     expect(merged.barcodeNationalCode).toBeNull();
     expect(merged.barcodeNationalCodeCandidates).toEqual(['111111', '222222']);
   });

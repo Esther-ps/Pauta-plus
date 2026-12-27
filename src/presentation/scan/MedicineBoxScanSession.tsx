@@ -481,7 +481,9 @@ export function MedicineBoxScanSession({
   }
 
   function submitManualRegister(): void {
-    const draft = productDraftFromMedicineBoxLabel(currentLabel());
+    const draft = productDraftFromMedicineBoxLabel(currentLabel(), {
+      nationalCodeResolutionRequired,
+    });
     void discardActiveHandle();
     onManualRegister(draft);
   }

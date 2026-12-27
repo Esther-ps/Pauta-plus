@@ -435,7 +435,57 @@ SN.9988776655`);
     expect(result.nationalCode).toBeNull();
   });
 
-  it('does not join a third header line into the commercial name', () => {
+  it('joins three consecutive commercial header lines when the extras are subtitles', () => {
+    const result = buildMedicineBoxLabel(`VITAMARIN COMPLEX
+Complejo multivitaminico
+Suplemento alimenticio
+Principio activo: acido ascorbico
+vitamina c
+zinc
+500 mg
+30 capsulas
+Lote
+998877
+Cad. 12/2028
+SN
+ABC123456`);
+    if ('code' in result) {
+      throw new Error('expected label');
+    }
+    expect(result.commercialName).toBe(
+      'VITAMARIN COMPLEX Complejo multivitaminico Suplemento alimenticio',
+    );
+    expect(result.activeIngredient).toBe('acido ascorbico vitamina c zinc');
+    expect(result.concentration).toBe('500 mg');
+    expect(result.presentation?.toLowerCase()).toContain('capsula');
+    expect(result.commercialName).not.toMatch(/lote|cad|abc123/i);
+    expect(result.activeIngredient).not.toMatch(/lote|cad|abc123/i);
+  });
+
+  it('leaves concentration empty when two different strengths appear', () => {
+    const result = buildMedicineBoxLabel(`ANALGESIN
+500 mg
+400 mg
+30 comprimidos`);
+    if ('code' in result) {
+      throw new Error('expected label');
+    }
+    expect(result.concentration).toBeNull();
+    expect(result.commercialName).toBe('ANALGESIN');
+  });
+
+  it('leaves the commercial name empty when another product line remains in the body', () => {
+    const result = buildMedicineBoxLabel(`ANALGESIN
+500 mg
+OTRO PRODUCTO
+30 comprimidos`);
+    if ('code' in result) {
+      throw new Error('expected label');
+    }
+    expect(result.commercialName).toBeNull();
+  });
+
+  it('does not join a third header line that is another product candidate', () => {
     const result = buildMedicineBoxLabel(`MARCA UNO
 Linea comercial breve
 Tercera linea extra

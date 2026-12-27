@@ -52,9 +52,9 @@ export function mergeMedicineBoxLabelFromSources(
   let nationalCodeProvenance: MedicineBoxNationalCodeProvenance =
     ocrNationalCode !== null ? 'ocr' : 'none';
 
-  if (nationalCodeConflict) {
-    nationalCode = ocrNationalCode;
-    nationalCodeProvenance = 'ocr';
+  if (nationalCodeResolutionRequired) {
+    nationalCode = null;
+    nationalCodeProvenance = 'none';
   } else if (barcodeNationalCode !== null) {
     nationalCode = barcodeNationalCode;
     nationalCodeProvenance = 'barcode';

@@ -41,7 +41,7 @@ const NATIONAL_CODE_LABEL_ONLY =
 const ACTIVE_INGREDIENT_LINE =
   /^(?:principio\s+activo|composici[oó]n|ingredientes?|contiene)\s*:?\s*(.*)$/i;
 
-const MAX_COMMERCIAL_HEADER_LINES = 2;
+const MAX_COMMERCIAL_HEADER_LINES = 3;
 const MAX_COMMERCIAL_HEADER_CHARS = 80;
 
 function normalizeForMatch(text: string): string {
@@ -434,9 +434,6 @@ function isOnlyNationalCodeLine(line: string, nationalCode: string | null): bool
 }
 
 function lineIsOnlyConcentration(line: string, concentration: string | null): boolean {
-  if (concentration === null) {
-    return false;
-  }
   const onLine = concentrationCandidatesOnLine(line);
   if (onLine.length !== 1) {
     return false;
@@ -444,6 +441,9 @@ function lineIsOnlyConcentration(line: string, concentration: string | null): bo
   const dose = onLine[0] ?? '';
   if (line.replace(dose, '').trim().length > 0) {
     return false;
+  }
+  if (concentration === null) {
+    return true;
   }
   return canonicalConcentrationToken(dose) === canonicalConcentrationToken(concentration);
 }
@@ -568,25 +568,31 @@ function resolveCommercialName(
   }
 
   const headerParts = [firstLine.trim()];
-  const secondIndex = startIndex + 1;
-  const secondLine = lines[secondIndex];
-  if (
-    secondLine !== undefined &&
-    headerParts.length < MAX_COMMERCIAL_HEADER_LINES &&
-    !lineLooksLikeActiveIngredientUnlabeled(secondLine) &&
-    lineLooksLikeCommercialSubtitle(firstLine, secondLine) &&
-    isCommercialNameCandidate(
-      secondLine,
-      secondIndex,
-      excludedLines,
-      nationalCode,
-      concentration,
-      logistics,
-      firstLine,
-      startIndex,
-    )
-  ) {
-    headerParts.push(secondLine.trim());
+  while (headerParts.length < MAX_COMMERCIAL_HEADER_LINES) {
+    const nextIndex = startIndex + headerParts.length;
+    const nextLine = lines[nextIndex];
+    const previousHeader = headerParts[headerParts.length - 1] ?? firstLine;
+    if (nextLine === undefined) {
+      break;
+    }
+    const requireHint = headerParts.length >= 2;
+    if (
+      lineLooksLikeActiveIngredientUnlabeled(nextLine) ||
+      !lineLooksLikeCommercialSubtitle(previousHeader, nextLine, { requireHint }) ||
+      !isCommercialNameCandidate(
+        nextLine,
+        nextIndex,
+        excludedLines,
+        nationalCode,
+        concentration,
+        logistics,
+        previousHeader,
+        startIndex,
+      )
+    ) {
+      break;
+    }
+    headerParts.push(nextLine.trim());
   }
 
   const headerEndIndex = startIndex + headerParts.length;

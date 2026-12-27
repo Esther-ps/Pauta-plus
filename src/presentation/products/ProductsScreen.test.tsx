@@ -71,4 +71,25 @@ describe('ProductsScreen', () => {
       notes: 'ACETILSALICILICO ACIDO · 712729',
     });
   });
+
+  it('omits an unresolved national code from the manual register draft', () => {
+    const label = {
+      lines: ['MARCA'],
+      commercialName: 'MARCA',
+      activeIngredient: 'IBUPROFENO',
+      concentration: '400 mg',
+      presentation: '30 comprimidos',
+      nationalCode: '111111',
+    };
+    const unresolved = productDraftFromMedicineBoxLabel(label, {
+      nationalCodeResolutionRequired: true,
+    });
+    const resolved = productDraftFromMedicineBoxLabel(label, {
+      nationalCodeResolutionRequired: false,
+    });
+
+    expect(unresolved.notes).toBe('IBUPROFENO');
+    expect(unresolved.notes).not.toContain('111111');
+    expect(resolved.notes).toBe('IBUPROFENO · 111111');
+  });
 });

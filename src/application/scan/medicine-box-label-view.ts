@@ -45,12 +45,17 @@ function manualRegisterNotes(label: MedicineBoxLabel): string | null {
   return parts.length === 0 ? null : parts.join(' · ');
 }
 
-export function productDraftFromMedicineBoxLabel(label: MedicineBoxLabel): MedicineBoxProductDraft {
+export function productDraftFromMedicineBoxLabel(
+  label: MedicineBoxLabel,
+  options?: { nationalCodeResolutionRequired?: boolean },
+): MedicineBoxProductDraft {
+  const source =
+    options?.nationalCodeResolutionRequired === true ? { ...label, nationalCode: null } : label;
   return {
-    name: trimmedOrEmpty(label.commercialName),
+    name: trimmedOrEmpty(source.commercialName),
     productType: 'medication',
-    presentation: trimmedOrEmpty(label.presentation),
-    concentration: trimmedOrEmpty(label.concentration) || null,
-    notes: manualRegisterNotes(label),
+    presentation: trimmedOrEmpty(source.presentation),
+    concentration: trimmedOrEmpty(source.concentration) || null,
+    notes: manualRegisterNotes(source),
   };
 }

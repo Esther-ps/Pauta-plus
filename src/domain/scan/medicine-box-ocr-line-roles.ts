@@ -320,7 +320,11 @@ export function lineLooksLikeInnStrengthLine(line: string): boolean {
   return /^[\p{L}][\p{L}\s\-+]{1,48}$/u.test(rest);
 }
 
-export function lineLooksLikeCommercialSubtitle(firstLine: string, secondLine: string): boolean {
+export function lineLooksLikeCommercialSubtitle(
+  firstLine: string,
+  secondLine: string,
+  options?: { requireHint?: boolean },
+): boolean {
   if (lineLooksLikeAdministrativeLine(secondLine)) {
     return false;
   }
@@ -345,6 +349,9 @@ export function lineLooksLikeCommercialSubtitle(firstLine: string, secondLine: s
   const second = normalizeOcrLineForMatch(secondLine);
   if (COMMERCIAL_SUBTITLE_HINT.test(second)) {
     return true;
+  }
+  if (options?.requireHint === true) {
+    return false;
   }
   if (secondLine.length > 52) {
     return false;
