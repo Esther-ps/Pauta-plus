@@ -68,6 +68,13 @@ describe('IntakesScreen', () => {
     expect(intakePanelErrorMessage('report.range_too_long')).toContain('366');
   });
 
+  it('explica que el navegador no aplaza el aviso', () => {
+    const message = intakePanelErrorMessage('notification.unavailable');
+    expect(message).toContain('navegador');
+    expect(message).not.toMatch(/solo está disponible en la app Android/i);
+    expect(message).not.toMatch(/solo existe en Android/i);
+  });
+
   it('muestra la vista previa con aviso y acciones web o Android', () => {
     const summary = {
       fromDate: '2026-03-01',
@@ -123,7 +130,7 @@ describe('IntakesScreen', () => {
     expect(android).toContain('Compartir PDF');
   });
 
-  it('ofrece posponer en Android con intervalos fijos', () => {
+  it('ofrece posponer con intervalos fijos cuando el aviso está disponible', () => {
     const html = renderToStaticMarkup(
       <PendingIntakePostponeActions busy={false} reminderPostponeAvailable onPostpone={vi.fn()} />,
     );
@@ -133,7 +140,7 @@ describe('IntakesScreen', () => {
     expect(html).toContain('Intervalos para posponer el aviso');
   });
 
-  it('oculta posponer fuera de Android', () => {
+  it('oculta posponer cuando el aviso no está disponible', () => {
     const html = renderToStaticMarkup(
       <PendingIntakePostponeActions busy={false} reminderPostponeAvailable={false} onPostpone={vi.fn()} />,
     );

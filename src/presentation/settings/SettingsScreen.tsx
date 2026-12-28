@@ -34,6 +34,7 @@ export type SettingsScreenProps = {
   reminders?: {
     status: Result<ReminderStatus> | null;
     onRequest: () => Promise<void>;
+    platform?: 'android' | 'ios' | 'web';
   };
   scanTelemetry: {
     granted: boolean;
@@ -61,6 +62,7 @@ export function SettingsScreen({
 }: SettingsScreenProps) {
   const [requestingPermission, setRequestingPermission] = useState(false);
   const reminderStatus = reminders?.status?.ok ? reminders.status.value : null;
+  const reminderPlatform = reminders?.platform ?? 'android';
 
   return (
     <main className="w-full min-h-0 bg-base-200">
@@ -80,7 +82,7 @@ export function SettingsScreen({
               <div className="pauta-text-support space-y-2" role="status">
                 {!reminders.status && <p>Comprobando los permisos de notificaciones…</p>}
                 {reminderStatus?.availability === 'unsupported' && (
-                  <p>Los recordatorios de pauta+ están disponibles en Android.</p>
+                  <p>El navegador no programa estos avisos.</p>
                 )}
                 {reminderStatus?.availability === 'consent-required' && (
                   <p>Activa el consentimiento en pauta+ para programar los recordatorios.</p>
@@ -88,7 +90,13 @@ export function SettingsScreen({
                 {reminderStatus?.availability === 'prompt' && (
                   <p>Permite las notificaciones para recibir avisos a las horas de tus pautas activas.</p>
                 )}
-                {reminderStatus?.availability === 'denied' && (
+                {reminderStatus?.availability === 'denied' && reminderPlatform === 'ios' && (
+                  <p>
+                    Las notificaciones están desactivadas. No queda ningún aviso de pauta programado. Puedes activarlas
+                    en Ajustes del iPhone, en Notificaciones, pauta+.
+                  </p>
+                )}
+                {reminderStatus?.availability === 'denied' && reminderPlatform !== 'ios' && (
                   <p>
                     Las notificaciones están desactivadas. Puedes activarlas en Ajustes de Android, en Aplicaciones →
                     pauta+ → Notificaciones.
@@ -97,7 +105,12 @@ export function SettingsScreen({
                 {reminderStatus?.availability === 'enabled' ? (
                   <>
                     <p>Notificaciones permitidas.</p>
-                    {!reminderStatus.exact ? (
+                    {reminderStatus.limited ? (
+                      <p>
+                        No caben más avisos en este momento. El resto se intentará al volver a abrir la aplicación.
+                      </p>
+                    ) : null}
+                    {reminderPlatform === 'android' && !reminderStatus.exact ? (
                       <p>
                         Android puede retrasar los avisos. Puedes comprobar el permiso de alarmas exactas en Ajustes de
                         Android.

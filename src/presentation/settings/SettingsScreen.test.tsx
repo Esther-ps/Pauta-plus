@@ -91,6 +91,41 @@ describe('SettingsScreen', () => {
     expect(html).not.toContain('Permitir notificaciones');
   });
 
+  it('explica la denegación de iOS sin la ruta de Android', () => {
+    const html = renderSettings({
+      status: { ok: true, value: { availability: 'denied' } },
+      onRequest: async () => undefined,
+      platform: 'ios',
+    });
+
+    expect(html).toMatch(/no queda ningún aviso/i);
+    expect(html).toContain('Ajustes del iPhone');
+    expect(html).not.toContain('Ajustes de Android');
+  });
+
+  it('explica el tope sin productos ni dosis', () => {
+    const html = renderSettings({
+      status: { ok: true, value: { availability: 'enabled', exact: true, limited: true } },
+      onRequest: async () => undefined,
+      platform: 'ios',
+    });
+
+    expect(html).toMatch(/no caben más avisos/i);
+    expect(html).toMatch(/volver a abrir/i);
+    expect(html).not.toContain('Android puede retrasar');
+    expect(html).not.toMatch(/mg|dosis|comprimido/i);
+  });
+
+  it('dice que el navegador no programa avisos', () => {
+    const html = renderSettings({
+      status: { ok: true, value: { availability: 'unsupported' } },
+      onRequest: async () => undefined,
+      platform: 'web',
+    });
+
+    expect(html).toContain('El navegador no programa estos avisos.');
+  });
+
   it('advierte del retraso posible exclusivamente si faltan las alarmas exactas', () => {
     const onRequest = async () => undefined;
     for (const exact of [true, false]) {

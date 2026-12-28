@@ -5,7 +5,7 @@ Fecha: 2026-12-14.
 
 ## Descripción del sistema
 
-pauta+ es una aplicación **mobile first** (Vite + React + TypeScript, **Capacitor 9** — `@capacitor/core` ^9.1.1 y `@capacitor/ios` 9.1.1 en `package.json`, identificador `plus.pauta.app`, SQLite local) para catálogo, pautas, panel diario, historial, recordatorios Android, consulta CIMA-AEMPS y escaneo de envase en Android (OCR y códigos EAN-13 / Data Matrix) vía plugin nativo y **ML Kit** empaquetado (text-recognition 16.0.1, barcode-scanning 17.3.0). Despliegue: build web, sincronización Capacitor, APK Android y el proyecto iOS del mismo repositorio. En esta fase iOS cubre arranque, SQLite local y flujos compartidos: sin App Store, sin OCR, sin códigos de barras, sin recordatorios iOS y sin PDF nativo. La base iOS queda fuera de la copia automática y desinstalar puede borrarla. **Sin contenedores Docker** ni backend en el MVP. Datos de desarrollo ficticios.
+pauta+ es una aplicación **mobile first** (Vite + React + TypeScript, **Capacitor 9** — `@capacitor/core` ^9.1.1 y `@capacitor/ios` 9.1.1 en `package.json`, identificador `plus.pauta.app`, SQLite local) para catálogo, pautas, panel diario, historial, recordatorios locales en Android e iOS, consulta CIMA-AEMPS y escaneo de envase en Android (OCR y códigos EAN-13 / Data Matrix) vía plugin nativo y **ML Kit** empaquetado (text-recognition 16.0.1, barcode-scanning 17.3.0). Despliegue: build web, sincronización Capacitor, APK Android y el proyecto iOS del mismo repositorio. En esta fase iOS cubre arranque, SQLite local, flujos compartidos y recordatorios locales: sin App Store, sin OCR, sin códigos de barras y sin PDF nativo. La prueba en iPhone no consta. La base iOS queda fuera de la copia automática y desinstalar puede borrarla. **Sin contenedores Docker** ni backend en el MVP. Datos de desarrollo ficticios.
 
 Fuente: package.json; docs/ARCHITECTURE.md; docs/CONSTITUTION.md (stack)
 
@@ -56,7 +56,7 @@ Fuente: docs/CONSTITUTION.md (§8 y §10.6); docs/ARCHITECTURE.md; .env.example;
 | Cliente Android funcional | Implementado; APK debug local y [release demo v1.0.0-demo](https://github.com/Esther-ps/Pauta-plus/releases/tag/v1.0.0-demo) (instalación directa; no es canal Play) |
 | Pruebas automatizadas del cliente web | Vitest, fronteras y `pnpm run build` en **GitHub Actions** ([CONTRIBUTING.md](CONTRIBUTING.md)); `cap:sync`/Gradle solo en local |
 | Validación en dispositivo físico | Pendiente: recordatorios background, escaneo real (OCR y códigos), modo avión, validación nativa CIMA |
-| Cliente iOS | Proyecto en el repositorio (`@capacitor/ios` 9.1.1, `plus.pauta.app`): arranque, SQLite local y flujos compartidos. Sin App Store, sin OCR, sin códigos de barras, sin recordatorios iOS y sin PDF nativo. La base queda fuera de la copia automática; desinstalar puede borrarla. Validación en simulador: no consta |
+| Cliente iOS | Proyecto en el repositorio (`@capacitor/ios` 9.1.1, `plus.pauta.app`): arranque, SQLite local, flujos compartidos y recordatorios locales. Sin App Store, sin OCR, sin códigos de barras y sin PDF nativo. La base queda fuera de la copia automática; desinstalar puede borrarla. La prueba en iPhone no consta |
 | Google Play | Pendiente: **AAB** release firmado (distinto del APK debug o demo), ficha de Play Console, política de privacidad enlazada, **Data safety**, pruebas en dispositivos objetivo y permisos (`CAMERA`, notificaciones, alarmas exactas si aplica) |
 
 Ninguna fila anterior implica homologación sanitaria, certificación RGPD ni garantía de comportamiento nativo no contrastado en hardware.
@@ -65,7 +65,7 @@ Fuente: README.md; docs/USAGE.md; docs/CONSTITUTION.md §10.5–10.6
 
 ## Limitaciones y riesgos
 
-MVP local sin sync en nube; DPIA formal pendiente; posible telemetría ML Kit; telemetría PostHog del escaneo opcional, con copias ya recibidas fuera del borrado local. El cliente iOS de esta fase se limita al arranque, la SQLite local y los flujos compartidos (sin App Store, sin OCR, sin códigos de barras, sin recordatorios iOS y sin PDF nativo); la base queda fuera de la copia automática y desinstalar puede borrarla. Detalle normativo y de datos: `docs/ai-act.md`, `docs/dpia.md`, `docs/security.md`, `docs/CONSTITUTION.md`, `docs/THIRD_PARTY.md`.
+MVP local sin sync en nube; DPIA formal pendiente; posible telemetría ML Kit; telemetría PostHog del escaneo opcional, con copias ya recibidas fuera del borrado local. El cliente iOS incluye recordatorios locales, además del arranque, la SQLite local y los flujos compartidos (sin App Store, sin OCR, sin códigos de barras y sin PDF nativo); la prueba en iPhone no consta. La base queda fuera de la copia automática y desinstalar puede borrarla. Detalle normativo y de datos: `docs/ai-act.md`, `docs/dpia.md`, `docs/security.md`, `docs/CONSTITUTION.md`, `docs/THIRD_PARTY.md`.
 
 Fuente: README.md; docs/CONSTITUTION.md
 

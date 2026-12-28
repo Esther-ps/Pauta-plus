@@ -14,6 +14,9 @@ const config: CapacitorConfig = {
     CapacitorSQLite: {
       iosDatabaseLocation: 'Library/CapacitorDatabase',
     },
+    LocalNotifications: {
+      presentationOptions: ['banner', 'list', 'sound'],
+    },
   },
 };
 

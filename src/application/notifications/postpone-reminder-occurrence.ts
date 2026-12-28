@@ -23,7 +23,8 @@ export async function postponeReminderOccurrence(
   deps: ReconcileScheduleRemindersDeps,
   input: PostponeReminderOccurrenceInput,
 ): Promise<Result<ReminderPostponement>> {
-  if (deps.notifications.platform() !== 'android') {
+  const platform = deps.notifications.platform();
+  if (platform !== 'android' && platform !== 'ios') {
     return { ok: false, ...notificationUnavailable() };
   }
   if (!isAllowedPostponeInterval(input.intervalMinutes)) {

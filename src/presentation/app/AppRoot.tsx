@@ -60,6 +60,7 @@ export type AppRootProps = ScheduleActions & {
     input: IntakeOccurrenceKey & { intervalMinutes: ReminderPostponeIntervalMinutes },
   ) => Promise<Result<ReminderPostponement>>;
   reminderPostponeAvailable?: boolean;
+  notificationPlatform?: 'android' | 'ios' | 'web';
   onFindReminderIntakeByToken?: (token: string) => Promise<Result<Intake>>;
   onFindIntakeHistory?: (query: { fromDate: string; throughDate: string; productId?: string }) => Promise<Result<Intake[]>>;
   onFindIntakeSummary?: (date: string, period: SummaryPeriod) => Promise<Result<IntakeSummary>>;
@@ -421,7 +422,11 @@ export function AppRoot(props: AppRootProps) {
             onDataWiped={finishLocalWipe}
             scanTelemetry={scanTelemetry}
         scanEvaluationImage={scanEvaluationImage}
-            reminders={{ status: reminderStatus, onRequest: props.onRequestReminderPermission }}
+            reminders={{
+              status: reminderStatus,
+              onRequest: props.onRequestReminderPermission,
+              platform: props.notificationPlatform ?? 'android',
+            }}
           />,
         )
       : withReminderStatus(

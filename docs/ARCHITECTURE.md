@@ -8,9 +8,9 @@ Estas rutas son la referencia válida para ubicar archivos. El stack del cliente
 
 | Estado | Ámbito |
 | --- | --- |
-| **Implementado** | Desarrollo **funcional** del MVP acordado y **acabado visual** (tema `pauta`, barra inferior Hoy / Medicación / Vademécum / Historial / Ajustes); capas bajo `src/`; SQLite/SQL.js; CIMA REST; ML Kit en Android (OCR + códigos EAN-13 y Data Matrix); recordatorios con aplazamiento; consentimiento `privacy-v2`; revisión humana del borrador del envase; **informe PDF** local; observabilidad opcional del escaneo en PostHog (métricas `scan-telemetry-v2`; imágenes de evaluación `scan-evaluation-image-v1` si el build lo habilita). Proyecto `ios/` en el mismo repositorio: arranque, SQLite local y flujos compartidos. |
+| **Implementado** | Desarrollo **funcional** del MVP acordado y **acabado visual** (tema `pauta`, barra inferior Hoy / Medicación / Vademécum / Historial / Ajustes); capas bajo `src/`; SQLite/SQL.js; CIMA REST; ML Kit en Android (OCR + códigos EAN-13 y Data Matrix); recordatorios con aplazamiento; consentimiento `privacy-v2`; revisión humana del borrador del envase; **informe PDF** local; observabilidad opcional del escaneo en PostHog (métricas `scan-telemetry-v2`; imágenes de evaluación `scan-evaluation-image-v1` si el build lo habilita). Proyecto `ios/` en el mismo repositorio: arranque, SQLite local, flujos compartidos y avisos locales. |
 | **Pendiente** | Validación en **dispositivo Android físico** (OCR con cámara, recordatorios en background prolongados). Emulador **Pautaplus** (galería): medicamentos y CIMA contrastados en muestra; suplementos mejorables. Validación del proyecto iOS en simulador: no consta. |
-| **Fuera de alcance** | Backend/sincronización; diario de síntomas; OCR, códigos de barras, recordatorios y PDF nativo en iOS; publicación en App Store. |
+| **Fuera de alcance** | Backend/sincronización; diario de síntomas; OCR, códigos de barras y PDF nativo en iOS; publicación en App Store. |
 
 Carta funcional para usuarios y tabla resumida: [USAGE.md](USAGE.md#estado-del-mvp-v100).
 
@@ -25,7 +25,7 @@ Carta funcional para usuarios y tabla resumida: [USAGE.md](USAGE.md#estado-del-m
 | Estado | Zustand | Stores de UI o capa acordada por tarea; dominio sin Zustand |
 | Estilos | Tailwind + daisyUI | Tema `pauta` en `src/presentation/theme/pauta-daisyui.css`; guía [STYLE.md](STYLE.md); mobile first |
 | Persistencia | SQLite | Plugin de comunidad (p. ej. `@capacitor-community/sqlite`); no usar Preferences para el modelo principal |
-| Recordatorios | `@capacitor/local-notifications` + scheduler nativo Android | Avisos locales offline en Android; en esta fase iOS no los programa |
+| Recordatorios | `@capacitor/local-notifications` + scheduler nativo Android | iOS programa avisos locales con `@capacitor/local-notifications` y la reconciliación compartida. Android conserva el scheduler nativo. La web no programa. El tope es el del sistema. |
 | Ciclo de vida | `@capacitor/app` | Reconciliar schedules al volver al primer plano |
 | Cámara | `@capacitor/camera` | Foto del envase en Android |
 | Reconocimiento de texto | `com.google.mlkit:text-recognition` 16.0.1 | Modelo latino empaquetado en el APK; solo Android |
@@ -48,7 +48,7 @@ Carta funcional para usuarios y tabla resumida: [USAGE.md](USAGE.md#estado-del-m
 - **Navegador:** desarrollo y pruebas funcionales de UI y flujos sin APIs nativas (o con mocks). El reconocimiento del envase no está disponible.
 - **Emulador Android:** pruebas Capacitor, SQLite nativo, notificaciones y lectura del envase en la medida que el emulador lo permita.
 - **Dispositivo Android físico:** validación sistemática **pendiente**; el emulador cubre parte del contraste nativo (metodología en «Sistema de recordatorios» y [CONSTITUTION.md](CONSTITUTION.md) §10.6).
-- **iOS:** proyecto presente en el mismo repositorio. Abrir y ejecutar exige macOS y Xcode. Preparar el proyecto exige CocoaPods. La persistencia nativa es `openCapacitorSqlite`, con `iosDatabaseLocation` `Library/CapacitorDatabase` y sin cifrado. La validación en simulador no consta. OCR, códigos de barras, recordatorios con aplazamiento y PDF nativo siguen en Android. Datos ficticios en desarrollo.
+- **iOS:** proyecto presente en el mismo repositorio. Abrir y ejecutar exige macOS y Xcode. Preparar el proyecto exige CocoaPods. La persistencia nativa es `openCapacitorSqlite`, con `iosDatabaseLocation` `Library/CapacitorDatabase` y sin cifrado. La validación en iPhone no consta hecha. OCR, códigos de barras y PDF nativo siguen en Android. iOS programa avisos locales con `@capacitor/local-notifications`. Datos ficticios en desarrollo.
 
 ## Contexto de arquitectura
 
@@ -215,13 +215,13 @@ Desde **Historial**, con consentimiento activo `privacy-v2` y el mismo intervalo
 | Ruta impuesta | Rol | Restricción |
 | --- | --- | --- |
 | `android/**` | Proyecto Capacitor Android | Permisos de notificaciones y de cámara; plugin `MedicineBoxRecognizerPlugin` |
-| `ios/**` | Proyecto Capacitor iOS | Mismo cliente web; persistencia `openCapacitorSqlite` sin cifrado en `Library/CapacitorDatabase`. OCR, códigos de barras, recordatorios y PDF nativo siguen en Android |
+| `ios/**` | Proyecto Capacitor iOS | Mismo cliente web; persistencia `openCapacitorSqlite` sin cifrado en `Library/CapacitorDatabase`. Los avisos locales los programa `@capacitor/local-notifications`. OCR, códigos de barras y PDF nativo siguen en Android |
 | `vite.config.ts`, `index.html`, `tsconfig*.json` | Vite, Tailwind y TypeScript | `webDir` `dist`; `@tailwindcss/vite`; tipos Node en tests (`tsconfig.vitest.json`, `@types/node`) |
 | `src/presentation/**` | React | Sin imports de dominio, infraestructura ni SQLite |
 
 ## Sistema de recordatorios
 
-Puerto en dominio; adaptador en infraestructura; orquestación en aplicación; reglas e ids en dominio. La implementación actual programa avisos locales en Android según las pautas activas guardadas en SQLite. El adaptador reutiliza Capacitor Local Notifications para permisos, publicación y navegación al aviso; un plugin Android pequeño mantiene las alarmas pendientes y restaura la programación al reiniciar el dispositivo.
+Puerto en dominio; adaptador en infraestructura; orquestación en aplicación; reglas e ids en dominio. La implementación programa avisos locales en Android y en iOS según las pautas activas guardadas en SQLite. El adaptador reutiliza Capacitor Local Notifications para permisos, publicación y navegación al aviso; un plugin Android pequeño mantiene las alarmas pendientes y restaura la programación al reiniciar el dispositivo.
 
 ### Comportamiento implementado
 
@@ -230,16 +230,16 @@ Puerto en dominio; adaptador en infraestructura; orquestación en aplicación; r
 - La reconciliación se ejecuta al iniciar y al volver la aplicación al primer plano. El panel vuelve a consultar el día, el historial y los resúmenes al reanudarse. Los avisos y alarmas pendientes se mantienen en el dispositivo y funcionan sin internet.
 - El aviso en pantalla bloqueada muestra texto genérico. Su único dato de navegación es un UUID opaco generado en el dispositivo. La correspondencia con la ocurrencia se guarda en SQLite y se retira al cancelar, reemplazar o finalizar el aviso y al borrar los datos. El receptor Android y la aplicación exigen consentimiento activo para la finalidad `privacy-v2`. La aplicación abre Privacidad si falta esa aceptación. Cuando está vigente, resuelve el identificador localmente y abre el día de la toma, incluso si el panel ya estaba abierto en otro día. Una referencia desconocida o eliminada conduce al panel con un mensaje neutro.
 - Si no se concede el permiso de notificaciones, la app informa en Ajustes y no programa avisos. Cuando Android no concede alarmas exactas, el scheduler usa alarmas no exactas.
-- La programación evita duplicar el mismo horario y el receptor nativo restaura alarmas válidas después del reinicio del dispositivo.
+- La programación evita duplicar el mismo horario y el receptor Android restaura alarmas válidas después del reinicio del dispositivo.
 - La entrega y la apertura del aviso conservan el estado de la toma. La confirmación, omisión y rectificación se realizan mediante acciones explícitas en el panel o el historial.
-- **Aplazamiento por ocurrencia (Android):** clave `scheduleId`, `plannedDate`, `plannedTime` e instante `postponedUntil` en SQLite; intervalos fijos 5, 10, 15 y 30 minutos. `postponeReminderOccurrence` y acciones de notificación (`postpone_*`) persisten o reemplazan un único aplazamiento activo; `reconcileScheduleReminders` programa el disparo puntual, evita duplicados con la programación recurrente, elimina aplazamientos caducados o inválidos y cancela avisos al retirar consentimiento o perder permisos. El panel expone la hora aplazada sin alterar `plannedTime` ni el estado `pending`. Registrar o rectificar la toma a realizada u omitida borra el aplazamiento. Alarmas nativas (`PostponedReminderAlarms`, `ReminderPostponementsDb`) mantienen además una copia auxiliar en `postponed-reminders.json` para disparos puntuales hasta la entrega; el puente Capacitor y la reconciliación restauran aplazamientos tras cierre o reinicio.
+- **Aplazamiento por ocurrencia (Android e iOS):** clave `scheduleId`, `plannedDate`, `plannedTime` e instante `postponedUntil` en SQLite; intervalos fijos 5, 10, 15 y 30 minutos. En iOS el aplazamiento sale del panel y de `reconcileScheduleReminders`. El aviso local de iOS no registra acciones `postpone_*` ni escribe `postponed-reminders.json`. Esas acciones y ese fichero son de Android. `postponeReminderOccurrence` persiste o reemplaza un único aplazamiento activo; `reconcileScheduleReminders` programa el disparo puntual, evita duplicados con la programación recurrente, elimina aplazamientos caducados o inválidos y cancela avisos al retirar consentimiento o perder permisos. El panel expone la hora aplazada sin alterar `plannedTime` ni el estado `pending`. Registrar o rectificar la toma a realizada u omitida borra el aplazamiento. En Android, las acciones `postpone_*` y las alarmas nativas (`PostponedReminderAlarms`, `ReminderPostponementsDb`) mantienen además la copia auxiliar en `postponed-reminders.json` para disparos puntuales hasta la entrega; el puente Capacitor y la reconciliación restauran aplazamientos tras cierre o reinicio.
 
 ### Metodología de validación
 
 1. Las reglas de calendario y reconciliación se comprueban con Vitest; el navegador no entrega notificaciones nativas.
 2. En **emulador Android** se contrastan, según el plan de cada tarea, programación y cancelación de avisos de pauta, privacidad del texto del aviso, entrega sin conexión, recuperación tras reinicio y apertura de la toma desde la notificación en sesiones manuales. La validación sistemática en **dispositivo físico** (incluidas alarmas exactas y ciclo de vida en hardware) sigue pendiente de prepublicación.
 3. La programación de recordatorios de pauta se valida con pruebas automatizadas y sesiones manuales en emulador; no hay herramientas de prueba expuestas en la UI de producción.
-4. Los recordatorios de iOS quedan fuera de esta fase. La validación en **dispositivo Android físico** sigue pendiente; no se garantiza comportamiento en hardware real hasta probarlo.
+4. iOS programa avisos locales con `@capacitor/local-notifications`. La validación en iPhone no consta hecha. La validación en **dispositivo Android físico** sigue pendiente; no se garantiza comportamiento en hardware real hasta probarlo.
 5. No documentar como garantizado un comportamiento nativo no contrastado en la plataforma usada.
 
 ### Restricciones conocidas (Android)
@@ -250,10 +250,10 @@ Puerto en dominio; adaptador en infraestructura; orquestación en aplicación; r
 
 ### Restricciones conocidas (iOS)
 
-- El proyecto `ios/` está en el repositorio. En esta fase cubre arranque, SQLite local (`openCapacitorSqlite`, `Library/CapacitorDatabase`, sin cifrado) y flujos compartidos.
-- OCR, códigos de barras, recordatorios con aplazamiento y PDF nativo siguen en Android. Sin publicación en App Store.
+- El proyecto `ios/` está en el repositorio. En esta fase cubre arranque, SQLite local (`openCapacitorSqlite`, `Library/CapacitorDatabase`, sin cifrado), flujos compartidos y recordatorios locales de pauta.
+- OCR, códigos de barras y PDF nativo siguen en Android. Los recordatorios locales de pauta, con aplazamiento, también están en iOS. Sin publicación en App Store.
 - La base queda fuera de la copia automática. Desinstalar puede borrarla. No hay SQLCipher ni copia restaurable.
-- Abrir y ejecutar exige macOS y Xcode. Preparar el proyecto exige CocoaPods. La validación en simulador no consta. Datos ficticios en desarrollo.
+- Abrir y ejecutar exige macOS y Xcode. Preparar el proyecto exige CocoaPods. La validación en iPhone no consta hecha. Datos ficticios en desarrollo.
 
 ## Intensidad y organización
 
@@ -299,3 +299,4 @@ Funciones async. Reciben sus dependencias en un argumento y devuelven `Promise<R
 | 2026-12-19 | — | `scheduleKind` y origen histórico en intakes | Cinco tipos en el mismo formulario; PK de intakes con `occurrence_seq`; a demanda sin avisos ni cumplimiento; ver [USAGE.md](USAGE.md) |
 | 2026-12-22 | — | Códigos de barras del envase | ML Kit barcode 17.3.0 bundled (EAN-13, Data Matrix); fusión con OCR y conflicto de CN en revisión; matriz [validation/barcode-scan-matrix.md](validation/barcode-scan-matrix.md) |
 | 2026-12-27 | — | Plataforma iOS en el cliente compartido | `ios/**` presente; organización solo por capa, sin cambio. Persistencia `openCapacitorSqlite` sin cifrado y `iosDatabaseLocation` `Library/CapacitorDatabase`. Compuertas de escaneo, avisos y PDF siguen en Android |
+| 2026-12-28 | — | Avisos locales en iOS | iOS programa con `@capacitor/local-notifications` y la reconciliación compartida. Android conserva el scheduler nativo. La web no programa. El tope es el del sistema. La validación en iPhone no consta hecha |

@@ -88,7 +88,7 @@ export function intakePanelErrorMessage(code: string): string {
   if (code === 'intake.actual_time_invalid' || code === 'local.actual_time_invalid') return 'La fecha y hora real deben ser válidas y no pueden estar en el futuro. El registro anterior se conserva.';
   if (code === 'reminder.postpone_not_allowed') return 'Esta toma ya no admite aplazar el recordatorio.';
   if (code === 'reminder.postpone_interval_invalid') return 'Elige uno de los intervalos permitidos para posponer el aviso.';
-  if (code === 'notification.unavailable') return 'Posponer el aviso solo está disponible en la app Android.';
+  if (code === 'notification.unavailable') return 'Posponer el aviso no está disponible en el navegador.';
   return 'No se pudo completar la operación. Vuelve a intentarlo.';
 }
 

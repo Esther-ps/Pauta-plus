@@ -8,13 +8,13 @@ Objetivo, visión, alcance funcional del MVP y presentación del producto: [READ
 
 1.1. pauta+ es una aplicación **móvil**, **mobile first**, de organización y seguimiento de medicación y suplementación personal. Finalidad exclusivamente organizativa y documental.
 
-1.2. El ciclo de valor principal del producto abarca registro de productos, configuración de pautas, recordatorios, confirmación u omisión de tomas e historial. En el cliente de **esta entrega** están **terminados** el desarrollo funcional del MVP acordado y el **acabado visual** (identidad `pauta+`, tema daisyUI `pauta`, navegación inferior y pantallas del flujo principal). Incluye catálogo, pautas, seguimiento de tomas, recordatorios locales en Android **con aplazamiento por toma**, vademécum CIMA-AEMPS, reconocimiento del envase en Android y **exportación local en PDF** del historial. El detalle funcional está en [README.md](../README.md) y [USAGE.md](USAGE.md).
+1.2. El ciclo de valor principal del producto abarca registro de productos, configuración de pautas, recordatorios, confirmación u omisión de tomas e historial. En el cliente de **esta entrega** están **terminados** el desarrollo funcional del MVP acordado y el **acabado visual** (identidad `pauta+`, tema daisyUI `pauta`, navegación inferior y pantallas del flujo principal). Incluye catálogo, pautas, seguimiento de tomas, recordatorios locales en Android y en iOS **con aplazamiento por toma**, vademécum CIMA-AEMPS, reconocimiento del envase en Android y **exportación local en PDF** del historial. El detalle funcional está en [README.md](../README.md) y [USAGE.md](USAGE.md).
 
 1.2.1. Quedan **excluidos** de esta fase, salvo issue y aprobación explícitas: diario de síntomas, registro de efectos secundarios y cualquier interpretación clínica de síntomas o tomas.
 
 1.3. Existe un único rol funcional: **usuario particular autónomo**.
 
-1.4. El cliente de esta fase vive en un solo repositorio. **Android** concentra las funciones nativas ya terminadas. **iOS** entra como plataforma del cliente compartido para el arranque, la SQLite local y los flujos compartidos (`plus.pauta.app`, `@capacitor/ios` 9.1.1). El navegador sirve para desarrollo y pruebas funcionales. En iOS quedan fuera de esta fase el OCR, los códigos de barras, los recordatorios, el PDF nativo y la publicación en App Store. En Windows se instala, se prueba y se compila la web, y `cap:sync` sigue en Android. Abrir y ejecutar iOS exige macOS y Xcode. Preparar el proyecto exige además CocoaPods. No se desarrolla aplicación de escritorio. Los datos de desarrollo son ficticios.
+1.4. El cliente de esta fase vive en un solo repositorio. **Android** concentra las funciones nativas ya terminadas. **iOS** entra como plataforma del cliente compartido para el arranque, la SQLite local, los flujos compartidos y los recordatorios locales de pauta (`plus.pauta.app`, `@capacitor/ios` 9.1.1). El navegador sirve para desarrollo y pruebas funcionales. En iOS quedan fuera de esta fase el OCR, los códigos de barras, el PDF nativo y la publicación en App Store. En Windows se instala, se prueba y se compila la web, y `cap:sync` sigue en Android. Abrir y ejecutar iOS exige macOS y Xcode. Preparar el proyecto exige además CocoaPods. No se desarrolla aplicación de escritorio. Los datos de desarrollo son ficticios.
 
 1.5. El MVP no incluye servidor propio, autenticación externa ni sincronización en la nube.
 
@@ -93,11 +93,11 @@ Objetivo, visión, alcance funcional del MVP y presentación del producto: [READ
 
 5.5. Estados de una toma: **pendiente**, **realizada**, **omitida**, **no registrada**.
 
-5.6. El **aplazamiento de recordatorios** está implementado en el cliente **Android** (intervalos fijos desde el aviso o el panel; ver [ARCHITECTURE.md](ARCHITECTURE.md)). Posponer un aviso **no** modifica por sí solo el estado de la toma ni la hora prevista de la pauta en panel o historial.
+5.6. El **aplazamiento de recordatorios** está implementado en **Android** y en **iOS** (intervalos fijos desde el aviso o el panel; ver [ARCHITECTURE.md](ARCHITECTURE.md)). Posponer un aviso **no** modifica por sí solo el estado de la toma ni la hora prevista de la pauta en panel o historial.
 
 5.7. La aplicación no debe interpretar una toma no registrada como confirmación de incumplimiento del tratamiento.
 
-5.8. El cliente incluye recordatorios locales de pauta en Android. La validación en emulador, en dispositivo físico pendiente y las limitaciones por plataforma están en [ARCHITECTURE.md](ARCHITECTURE.md) y en el apartado 10.5 de esta constitución; no se garantiza comportamiento no contrastado. No se exponen en la UI herramientas de prueba de notificación para la persona usuaria final.
+5.8. El cliente incluye recordatorios locales de pauta en Android y en iOS. La recepción no se garantiza. Una notificación no es una toma. La validación en emulador Android está en [ARCHITECTURE.md](ARCHITECTURE.md). La validación en dispositivo Android físico sigue pendiente. La validación en iPhone no consta hecha. Las limitaciones por plataforma están en ese documento y en el apartado 10.5 de esta constitución; no se garantiza comportamiento no contrastado. No se exponen en la UI herramientas de prueba de notificación para la persona usuaria final.
 
 ## 6. Información farmacológica
 

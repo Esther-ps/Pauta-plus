@@ -52,4 +52,5 @@ export type ScheduleReminderScheduler = NotificationScheduler & {
   schedulePostponedReminder(reminder: PostponedScheduleReminder): Promise<void>;
   cancelPostponedReminder(key: IntakeOccurrenceKey): Promise<void>;
   listenForReminderOpen(listener: (reminder: OpenedScheduleReminder) => void): Promise<() => Promise<void>>;
+  scheduleLimitReached(): boolean;
 };

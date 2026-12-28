@@ -57,7 +57,7 @@ export type ReconcileScheduleRemindersDeps = ScheduleReminderData & {
 
 export type ReminderStatus =
   | { availability: 'unsupported' | 'consent-required' | 'prompt' | 'denied' }
-  | { availability: 'enabled'; exact: boolean };
+  | { availability: 'enabled'; exact: boolean; limited?: true };
 
 function slotKey(slot: ScheduleReminderSlot): string {
   return JSON.stringify([slot.scheduleId, slot.time]);
@@ -125,7 +125,8 @@ export async function reconcileScheduleReminders(
 ): Promise<Result<ReminderStatus>> {
   const { notifications } = deps;
   try {
-    if (notifications.platform() !== 'android') {
+    const platform = notifications.platform();
+    if (platform !== 'android' && platform !== 'ios') {
       return { ok: true, value: { availability: 'unsupported' } };
     }
     const granted = hasCurrentPrivacyConsent(await deps.consent.findCurrent());
@@ -154,7 +155,7 @@ export async function reconcileScheduleReminders(
       const key = slotKey(reminder);
       const target = desired.get(key);
       if (target && sameRule(reminder, target.reminder)) {
-        desired.delete(key);
+        if (platform !== 'ios') desired.delete(key);
       } else {
         obsolete.push(reminder);
       }
@@ -162,22 +163,49 @@ export async function reconcileScheduleReminders(
     await cancelReminders(notifications, obsolete);
 
     let schedulingFailed = false;
-    for (const target of desired.values()) {
-      if (!target.future) continue;
+    let hitLimit = false;
+    if (platform === 'ios') {
+      const queued: Promise<void>[] = [];
+      for (const target of desired.values()) {
+        queued.push(notifications.scheduleReminder(target.reminder));
+      }
       try {
-        await notifications.scheduleReminder(target.reminder);
+        await Promise.all(queued);
       } catch {
-        schedulingFailed = true;
+        if (notifications.scheduleLimitReached()) hitLimit = true;
+        else schedulingFailed = true;
+      }
+    } else {
+      for (const target of desired.values()) {
+        if (!target.future) continue;
+        try {
+          await notifications.scheduleReminder(target.reminder);
+        } catch {
+          schedulingFailed = true;
+        }
       }
     }
-    if (schedulingFailed) return technicalUnexpected();
+    if (schedulingFailed && !hitLimit) return technicalUnexpected();
     try {
       await reconcilePostponedReminders(deps);
     } catch {
-      return technicalUnexpected();
+      if (notifications.scheduleLimitReached()) hitLimit = true;
+      else return technicalUnexpected();
+    }
+    if (hitLimit) {
+      const [rules, postponed] = await Promise.all([
+        notifications.listScheduleReminders(),
+        notifications.listPostponedReminders(),
+      ]);
+      if (rules.length === 0 && postponed.length === 0) return technicalUnexpected();
     }
     const exact = (await notifications.checkExactPermission()) === 'granted';
-    return { ok: true, value: { availability: 'enabled', exact } };
+    return {
+      ok: true,
+      value: hitLimit
+        ? { availability: 'enabled', exact, limited: true }
+        : { availability: 'enabled', exact },
+    };
   } catch {
     return technicalUnexpected();
   }

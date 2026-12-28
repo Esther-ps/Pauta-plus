@@ -36,7 +36,7 @@ const first: Schedule = {
 };
 const second: Schedule = { ...first, id: 'second', productId: supplement.id, times: ['09:00'] };
 
-function setup() {
+function setup(platform: 'android' | 'ios' = 'android') {
   const rows = new Map([[first.id, first], [second.id, second]]);
   const schedules: ScheduleRepository = {
     async findAll() { return [...rows.values()]; },
@@ -51,8 +51,10 @@ function setup() {
   const intakeKey = (key: IntakeOccurrenceKey) => `${key.scheduleId}/${key.plannedDate}/${key.plannedTime}`;
   let display: ScheduleReminderPermission = 'granted';
   let exact = false;
+  let limitReached = false;
+  let limitAt: number | null = null;
   const notifications = {
-    platform: () => 'android',
+    platform: () => platform,
     requestPermission: vi.fn(async () => { display = 'granted'; return 'granted' as const; }),
     checkPermission: async () => display,
     checkExactPermission: async () => exact ? 'granted' : 'denied',
@@ -61,7 +63,14 @@ function setup() {
     cancel: async () => undefined,
     listScheduleReminders: async () => [...inventory],
     scheduleReminder: vi.fn<ScheduleReminderScheduler['scheduleReminder']>(async (reminder) => {
-      inventory.push(reminder);
+      const index = inventory.findIndex((entry) => entry.scheduleId === reminder.scheduleId && entry.time === reminder.time);
+      if (limitAt !== null && index < 0 && inventory.length >= limitAt) {
+        limitReached = true;
+        throw new Error('limit');
+      }
+      if (index >= 0 && platform === 'ios') inventory[index] = reminder;
+      else inventory.push(reminder);
+      limitReached = false;
     }),
     cancelScheduleReminder: vi.fn<ScheduleReminderScheduler['cancelScheduleReminder']>(async (slot) => {
       const index = inventory.findIndex((entry) => entry.scheduleId === slot.scheduleId && entry.time === slot.time);
@@ -75,6 +84,7 @@ function setup() {
       postponedInventory.delete(intakeKey(key));
     }),
     listenForReminderOpen: async () => async () => undefined,
+    scheduleLimitReached: () => limitReached,
   } satisfies ScheduleReminderScheduler;
   const deps = {
     consent: createFakeConsentRepository(grantedConsent(PRIVACY_PURPOSE_VERSION)),
@@ -102,22 +112,157 @@ function setup() {
     deps, inventory, slots, notifications, postponements, postponedInventory, intakeRows,
     setDisplay: (value: ScheduleReminderPermission) => { display = value; },
     setExact: (value: boolean) => { exact = value; },
+    setLimitAt: (value: number) => { limitAt = value; },
     reconcile: (options?: { requestPermission?: boolean }) => reconcileScheduleReminders(deps, options),
   };
 }
 
 describe('recordatorios de pautas', () => {
-  it('en iOS responde no soportado y no pide permiso', async () => {
+  it('no programa recordatorios en la web', async () => {
     const { deps, notifications } = setup();
-    const iosNotifications = { ...notifications, platform: () => 'ios' as const };
+    const webNotifications = { ...notifications, platform: () => 'web' as const };
     const result = await reconcileScheduleReminders(
-      { ...deps, notifications: iosNotifications },
+      { ...deps, notifications: webNotifications },
       { requestPermission: true },
     );
 
     expect(result).toEqual({ ok: true, value: { availability: 'unsupported' } });
     expect(notifications.requestPermission).not.toHaveBeenCalled();
     expect(notifications.scheduleReminder).not.toHaveBeenCalled();
+  });
+
+  it('en iOS programa con consentimiento y permiso, y no duplica al reabrir', async () => {
+    const { reconcile, slots, notifications } = setup('ios');
+
+    expect(await reconcile()).toEqual({ ok: true, value: { availability: 'enabled', exact: false } });
+    await reconcile();
+
+    expect(slots()).toEqual([['first', '09:00'], ['first', '10:00'], ['second', '09:00']]);
+    expect(notifications.scheduleReminder).toHaveBeenCalledTimes(6);
+  });
+
+  it('programa la próxima toma única en iOS', async () => {
+    const { deps, reconcile, slots } = setup('ios');
+    await deps.schedules.deleteById(first.id);
+    await deps.schedules.deleteById(second.id);
+    await deps.schedules.save({
+      ...first,
+      id: 'once',
+      times: ['09:00'],
+      frequency: 'once',
+      scheduleKind: 'single_dose',
+      startDate: '2026-12-10',
+      endDate: null,
+    });
+
+    expect(await reconcile()).toEqual({ ok: true, value: { availability: 'enabled', exact: false } });
+    await reconcile();
+
+    expect(slots()).toEqual([['once', '09:00']]);
+  });
+
+  it('programa la ocurrencia siguiente de una pauta repetida en iOS', async () => {
+    const { deps, reconcile, slots } = setup('ios');
+    await deps.schedules.deleteById(second.id);
+    await deps.schedules.save({
+      ...first,
+      times: ['09:00'],
+      frequency: 'daily',
+      scheduleKind: 'temporary',
+      startDate: '2026-12-10',
+      endDate: '2026-12-12',
+    });
+    let now = new Date(2026, 11, 10, 8, 0, 0);
+    deps.clock = () => now;
+
+    expect(await reconcile()).toMatchObject({ ok: true, value: { availability: 'enabled' } });
+    expect(slots()).toEqual([['first', '09:00']]);
+
+    now = new Date(2026, 11, 10, 10, 0, 0);
+    expect(await reconcile()).toMatchObject({ ok: true, value: { availability: 'enabled' } });
+    expect(slots()).toEqual([['first', '09:00']]);
+
+    now = new Date(2026, 11, 13, 8, 0, 0);
+    expect(await reconcile()).toMatchObject({ ok: true, value: { availability: 'enabled' } });
+    expect(slots()).toEqual([]);
+  });
+
+  it('cancela los avisos de iOS con el permiso denegado', async () => {
+    const { reconcile, slots, notifications, setDisplay } = setup('ios');
+    await reconcile();
+    expect(slots().length).toBeGreaterThan(0);
+    setDisplay('denied');
+
+    expect(await reconcile({ requestPermission: true })).toEqual({ ok: true, value: { availability: 'denied' } });
+    expect(notifications.requestPermission).not.toHaveBeenCalled();
+    expect(slots()).toEqual([]);
+  });
+
+  it('en iOS responde prompt y cancela los avisos hasta que se pide el permiso', async () => {
+    const { reconcile, slots, notifications, setDisplay } = setup('ios');
+    await reconcile();
+    setDisplay('prompt');
+
+    expect(await reconcile()).toEqual({ ok: true, value: { availability: 'prompt' } });
+    expect(notifications.requestPermission).not.toHaveBeenCalled();
+    expect(slots()).toEqual([]);
+
+    expect(await reconcile({ requestPermission: true })).toEqual({
+      ok: true, value: { availability: 'enabled', exact: false },
+    });
+    expect(notifications.requestPermission).toHaveBeenCalledTimes(1);
+    expect(slots().length).toBeGreaterThan(0);
+  });
+
+  it('conserva el aviso vigente de iOS', async () => {
+    const { deps, reconcile, slots } = setup('ios');
+    await deps.schedules.deleteById(second.id);
+    await deps.schedules.save({ ...first, times: ['09:00'] });
+
+    expect(await reconcile()).toMatchObject({ ok: true, value: { availability: 'enabled' } });
+    expect(slots()).toEqual([['first', '09:00']]);
+    expect(await reconcile()).toMatchObject({ ok: true, value: { availability: 'enabled' } });
+    expect(slots()).toEqual([['first', '09:00']]);
+  });
+
+  it('señala el tope de iOS y conserva los avisos aceptados', async () => {
+    const accepted = setup('ios');
+    accepted.setLimitAt(1);
+    expect(await accepted.reconcile()).toEqual({
+      ok: true, value: { availability: 'enabled', exact: false, limited: true },
+    });
+    expect(accepted.slots()).toHaveLength(1);
+    const scheduledBeforeRetry = accepted.notifications.scheduleReminder.mock.calls.length;
+    expect(await accepted.reconcile()).toMatchObject({
+      ok: true, value: { availability: 'enabled', limited: true },
+    });
+    expect(accepted.notifications.scheduleReminder.mock.calls.length).toBeGreaterThan(scheduledBeforeRetry);
+    expect(accepted.slots()).toHaveLength(1);
+
+    accepted.setLimitAt(8);
+    expect(await accepted.reconcile()).toEqual({ ok: true, value: { availability: 'enabled', exact: false } });
+    expect(accepted.slots()).toEqual([['first', '09:00'], ['first', '10:00'], ['second', '09:00']]);
+
+    const none = setup('ios');
+    none.setLimitAt(0);
+    expect(await none.reconcile()).toMatchObject({ ok: false, code: 'technical.unexpected' });
+    expect(none.slots()).toEqual([]);
+  });
+
+  it('cancela los avisos de iOS sin consentimiento', async () => {
+    const { deps, reconcile, slots } = setup('ios');
+    await reconcile();
+    deps.consent.current = null;
+
+    expect(await reconcile()).toEqual({ ok: true, value: { availability: 'consent-required' } });
+    expect(slots()).toEqual([]);
+  });
+
+  it('en iOS un fallo distinto del tope sigue siendo técnico', async () => {
+    const { reconcile, notifications } = setup('ios');
+    notifications.scheduleReminder.mockRejectedValueOnce(new Error('fallo de programación'));
+
+    expect(await reconcile()).toMatchObject({ ok: false, code: 'technical.unexpected' });
   });
 
   it('conserva horarios simultáneos de pautas distintas, sin duplicarlos al reconciliar', async () => {
