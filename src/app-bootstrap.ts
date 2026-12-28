@@ -303,6 +303,7 @@ export function createAppRootProps(persistence: AppPersistence): AppRootProps {
     onWithdrawConsent: () => reconcileAfter(() => withdrawConsent(consentDeps)),
     onWipeLocalData: () =>
       reconcileAfter(async () => {
+        await notifications.dismissPautaNotifications();
         const wiped = await wipeLocalData({ wiper: persistence.wiper });
         if (wiped.ok) {
           await medicineBoxScanTelemetry.optOut();

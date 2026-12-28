@@ -76,13 +76,21 @@ function setup(platform: 'android' | 'ios' | 'web' = 'android') {
       postponed.delete(`${key.scheduleId}/${key.plannedDate}/${key.plannedTime}`);
     },
     listenForReminderOpen: async () => async () => undefined,
+    dismissPautaNotifications: async () => undefined,
     scheduleLimitReached: () => false,
   } satisfies ScheduleReminderScheduler;
   nativeScheduler = notifications;
   const postponements = createFakePostponementRepository();
   const app = createAppRootProps({
     products, schedules, consent, optionalConsent, intakes, intakeSchedules, postponements, wiper,
-    reminderOpenings: { async save() {}, async deleteOccurrence() {}, async deleteSlot() {} },
+    reminderOpenings: {
+      async save() {},
+      async list() { return []; },
+      async deleteOccurrence() {},
+      async deleteSlot() {},
+      async deleteByNotificationId() {},
+      async deleteAll() {},
+    },
     close: async () => undefined,
   });
 

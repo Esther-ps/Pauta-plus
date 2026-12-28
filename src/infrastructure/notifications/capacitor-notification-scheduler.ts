@@ -1,4 +1,4 @@
-import { civilDateAt, plannedIntakeInstant } from '../../domain/intakes/intake.js';
+import { civilDateAt } from '../../domain/intakes/intake.js';
 import type { IntakeOccurrenceKey } from '../../domain/intakes/intake.js';
 import { findNextReminder } from '../../domain/notifications/find-next-reminder.js';
 import type {
@@ -10,8 +10,6 @@ import type {
   ScheduleReminderScheduler,
   ScheduleReminderSlot,
 } from '../../domain/notifications/notification-scheduler.js';
-import { isScheduleKind, parseCyclePattern } from '../../domain/schedules/schedule-kind.js';
-import type { ScheduleFrequency, ScheduleWeekday } from '../../domain/schedules/schedule.js';
 import type { CapacitorHostPlatform } from '../../platform/notifications/capacitor-host-platform.js';
 import {
   cancelAndroidReminder,
@@ -20,32 +18,28 @@ import {
   checkExactLocalNotificationPermission,
   checkLocalNotificationPermission,
   listAndroidScheduleReminders,
+  listDeliveredLocalNotifications,
   listPendingLocalNotificationIds,
   listPendingLocalNotifications,
   listPostponedAndroidReminders,
   listenForAndroidReminderOpen,
   readCapacitorPlatform,
+  removeDeliveredLocalNotifications,
   requestLocalNotificationPermission,
   scheduleAndroidReminder,
   scheduleLocalNotification,
   schedulePostponedAndroidReminder,
 } from '../../platform/notifications/capacitor-local-notifications.js';
-import type { ReminderOpeningOccurrence, ReminderOpeningStore } from './sqlite-reminder-opening-store.js';
+import type { PendingLocalNotification } from '../../platform/notifications/capacitor-local-notifications.js';
+import type { ReminderOpeningRecord, ReminderOpeningStore } from './sqlite-reminder-opening-store.js';
 
 export const SCHEDULE_REMINDER_TITLE = 'Recordatorio de pauta+';
 export const SCHEDULE_REMINDER_BODY = 'Abre la aplicación para consultar el detalle.';
+export const IOS_PENDING_NOTIFICATION_CAP = 64;
 
 const TOKEN_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 type IosReminderKind = 'schedule' | 'postponed';
-
-type ParsedIosReminder = {
-  kind: IosReminderKind;
-  reminder: ScheduleReminder;
-  plannedDate: string;
-  plannedTime: string;
-  postponedUntil?: string;
-};
 
 function toNotificationPlatform(host: CapacitorHostPlatform): NotificationPlatform {
   return host;
@@ -88,179 +82,187 @@ function reminderCalendar(reminder: ScheduleReminder) {
   };
 }
 
-function isFrequency(value: unknown): value is ScheduleFrequency {
-  return value === 'daily' || value === 'weekly' || value === 'once';
-}
-
-function isWeekday(value: unknown): value is ScheduleWeekday {
-  return value === 1 || value === 2 || value === 3 || value === 4 || value === 5 || value === 6 || value === 7;
-}
-
-function readWeekdays(value: unknown): readonly ScheduleWeekday[] | null {
-  if (!Array.isArray(value) || value.length > 7) return null;
-  const days: ScheduleWeekday[] = [];
-  for (const day of value) {
-    if (!isWeekday(day) || days.includes(day)) return null;
-    days.push(day);
-  }
-  return days;
-}
-
-function readCivilDate(value: unknown): string | null {
-  return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null;
-}
-
-function readCivilTime(value: unknown): string | null {
-  return typeof value === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value) ? value : null;
-}
-
-export function readIosReminderExtra(extra: unknown): ParsedIosReminder | null {
+function readReminderToken(extra: unknown): string | null {
   if (typeof extra !== 'object' || extra === null) return null;
-  const record = extra as Record<string, unknown>;
-  if (record.kind !== 'schedule' && record.kind !== 'postponed') return null;
-  if (typeof record.scheduleReminderToken !== 'string' || !TOKEN_PATTERN.test(record.scheduleReminderToken)) return null;
-  const scheduleId = typeof record.scheduleId === 'string' && record.scheduleId.length > 0 ? record.scheduleId : null;
-  const time = readCivilTime(record.time);
-  const plannedDate = readCivilDate(record.plannedDate);
-  const plannedTime = readCivilTime(record.plannedTime);
-  const startDate = readCivilDate(record.startDate);
-  const endDate = record.endDate === null ? null : readCivilDate(record.endDate);
-  const weekdays = readWeekdays(record.weekdays);
-  const endDateInvalid = record.endDate !== null && endDate === null;
-  if (
-    scheduleId === null || time === null || plannedDate === null || plannedTime === null ||
-    startDate === null || endDateInvalid || weekdays === null ||
-    !isFrequency(record.frequency) || typeof record.scheduleKind !== 'string' || !isScheduleKind(record.scheduleKind)
-  ) {
-    return null;
-  }
-  const scheduleKind = record.scheduleKind;
-  const cyclePattern = parseCyclePattern(record.cyclePattern);
-  if (record.cyclePattern !== null && record.cyclePattern !== undefined && cyclePattern === null) return null;
-  const postponedUntil = typeof record.postponedUntil === 'string' ? record.postponedUntil : undefined;
-  if (record.kind === 'postponed' && postponedUntil === undefined) return null;
+  const token = (extra as Record<string, unknown>).scheduleReminderToken;
+  return typeof token === 'string' && TOKEN_PATTERN.test(token) ? token : null;
+}
+
+function isCapacityError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error);
+  return /limit|too many|maximum|quota|exceed/i.test(message);
+}
+
+function openingRecord(input: {
+  token: string;
+  kind: IosReminderKind;
+  notificationId: number;
+  firesAt: Date;
+  plannedDate: string;
+  plannedTime: string;
+  reminder: ScheduleReminder;
+  postponedUntil: string | null;
+}): ReminderOpeningRecord {
   return {
-    kind: record.kind,
-    plannedDate,
-    plannedTime,
-    postponedUntil,
-    reminder: {
-      scheduleId,
-      time,
-      scheduleKind,
-      cyclePattern,
-      frequency: record.frequency,
-      weekdays,
-      startDate,
-      endDate,
+    token: input.token,
+    kind: input.kind,
+    notificationId: input.notificationId,
+    firesAt: input.firesAt.toISOString(),
+    occurrence: {
+      scheduleId: input.reminder.scheduleId,
+      plannedDate: input.plannedDate,
+      plannedTime: input.plannedTime,
     },
+    slotTime: input.reminder.time,
+    reminder: input.reminder,
+    postponedUntil: input.postponedUntil,
   };
-}
-
-function reminderExtra(
-  reminder: ScheduleReminder,
-  occurrence: { kind: IosReminderKind; plannedDate: string; plannedTime: string; token: string; postponedUntil?: string },
-): Record<string, unknown> {
-  return {
-    scheduleReminderToken: occurrence.token,
-    kind: occurrence.kind,
-    scheduleId: reminder.scheduleId,
-    time: reminder.time,
-    plannedDate: occurrence.plannedDate,
-    plannedTime: occurrence.plannedTime,
-    scheduleKind: reminder.scheduleKind,
-    cyclePattern: reminder.cyclePattern,
-    frequency: reminder.frequency,
-    weekdays: [...reminder.weekdays],
-    startDate: reminder.startDate,
-    endDate: reminder.endDate,
-    postponedUntil: occurrence.postponedUntil ?? null,
-  };
-}
-
-async function acceptIosNotification(input: {
-  id: number;
-  at: Date;
-  extra: Record<string, unknown>;
-}): Promise<'accepted' | 'limit'> {
-  try {
-    await scheduleLocalNotification({
-      id: input.id,
-      title: SCHEDULE_REMINDER_TITLE,
-      body: SCHEDULE_REMINDER_BODY,
-      at: input.at,
-      extra: input.extra,
-    });
-  } catch {
-    return 'limit';
-  }
-  const pending = await listPendingLocalNotificationIds();
-  return pending.includes(input.id) ? 'accepted' : 'limit';
-}
-
-async function idsForSlot(slot: ScheduleReminderSlot): Promise<number[]> {
-  const pending = await listPendingLocalNotifications();
-  const ids = new Set<number>();
-  for (const item of pending) {
-    const parsed = readIosReminderExtra(item.extra);
-    if (parsed !== null && parsed.reminder.scheduleId === slot.scheduleId && parsed.reminder.time === slot.time) {
-      ids.add(item.id);
-    }
-  }
-  return [...ids];
 }
 
 export function createCapacitorNotificationScheduler(options?: {
   clock?: () => Date;
   openings?: ReminderOpeningStore;
+  pendingCapacity?: number;
 }): ScheduleReminderScheduler {
   const clock = options?.clock ?? (() => new Date());
   const openings = options?.openings;
+  const capacity = options?.pendingCapacity ?? IOS_PENDING_NOTIFICATION_CAP;
   let iosScheduleLimitReached = false;
+  let iosTechnicalFailure = false;
   let batch: ScheduleReminder[] = [];
   let flushPromise: Promise<void> | null = null;
 
+  async function trackedPending(): Promise<{ id: number; firesAt: number }[]> {
+    const [pending, rows] = await Promise.all([
+      listPendingLocalNotifications(),
+      openings?.list() ?? Promise.resolve([]),
+    ]);
+    const byId = new Map(rows.map((row) => [row.notificationId, row]));
+    const byToken = new Map(rows.map((row) => [row.token, row]));
+    const tracked: { id: number; firesAt: number }[] = [];
+    for (const item of pending) {
+      const token = readReminderToken(item.extra);
+      const row = byId.get(item.id) ?? (token === null ? undefined : byToken.get(token));
+      if (row === undefined) continue;
+      const firesAt = Date.parse(row.firesAt);
+      if (Number.isNaN(firesAt)) continue;
+      tracked.push({ id: item.id, firesAt });
+    }
+    return tracked;
+  }
+
+  async function dropNotifications(ids: readonly number[]): Promise<void> {
+    await cancelLocalNotifications(ids);
+    if (readCapacitorPlatform() === 'ios') await removeDeliveredLocalNotifications(ids);
+  }
+
+  async function persistOpening(record: ReminderOpeningRecord): Promise<void> {
+    try {
+      await openings?.save(record);
+    } catch {
+      await cancelLocalNotifications([record.notificationId]);
+      iosTechnicalFailure = true;
+      throw new Error('schedule-failed');
+    }
+  }
+
+  async function evictFarthestIfSooner(at: Date): Promise<boolean> {
+    const tracked = await trackedPending();
+    if (tracked.length === 0) return false;
+    const farthest = tracked.reduce((best, item) => (item.firesAt > best.firesAt ? item : best));
+    if (at.getTime() >= farthest.firesAt) return false;
+    await dropNotifications([farthest.id]);
+    await openings?.deleteByNotificationId(farthest.id);
+    iosScheduleLimitReached = true;
+    return true;
+  }
+
+  async function acceptIosNotification(input: {
+    id: number;
+    at: Date;
+    token: string;
+  }): Promise<'accepted' | 'limit' | 'failed'> {
+    try {
+      await scheduleLocalNotification({
+        id: input.id,
+        title: SCHEDULE_REMINDER_TITLE,
+        body: SCHEDULE_REMINDER_BODY,
+        at: input.at,
+        extra: { scheduleReminderToken: input.token },
+      });
+    } catch (error) {
+      const pending = await listPendingLocalNotificationIds();
+      if (pending.length >= capacity || isCapacityError(error)) return 'limit';
+      return 'failed';
+    }
+    const pending = await listPendingLocalNotificationIds();
+    if (pending.includes(input.id)) return 'accepted';
+    if (pending.length >= capacity) return 'limit';
+    return 'failed';
+  }
+
+  async function placeIosNotification(record: ReminderOpeningRecord, at: Date): Promise<'accepted' | 'limit'> {
+    const pending = await listPendingLocalNotificationIds();
+    if (!pending.includes(record.notificationId)) {
+      if (pending.length >= capacity) {
+        const evicted = await evictFarthestIfSooner(at);
+        if (!evicted) {
+          iosScheduleLimitReached = true;
+          return 'limit';
+        }
+      }
+      const outcome = await acceptIosNotification({ id: record.notificationId, at, token: record.token });
+      if (outcome === 'failed') {
+        iosTechnicalFailure = true;
+        throw new Error('schedule-failed');
+      }
+      if (outcome === 'limit') {
+        const evicted = await evictFarthestIfSooner(at);
+        if (!evicted) {
+          iosScheduleLimitReached = true;
+          return 'limit';
+        }
+        const retry = await acceptIosNotification({ id: record.notificationId, at, token: record.token });
+        if (retry === 'failed') {
+          iosTechnicalFailure = true;
+          throw new Error('schedule-failed');
+        }
+        if (retry !== 'accepted') {
+          iosScheduleLimitReached = true;
+          return 'limit';
+        }
+      }
+    }
+    await persistOpening(record);
+    return 'accepted';
+  }
+
   async function expandIosReminders(rules: readonly ScheduleReminder[]): Promise<void> {
     iosScheduleLimitReached = false;
+    iosTechnicalFailure = false;
     if (rules.length === 0) return;
     const now = clock();
     const wanted = new Map<string, ScheduleReminder>();
     for (const reminder of rules) wanted.set(slotKey(reminder), reminder);
     const pending = await listPendingLocalNotifications();
-    const postponedKeys = new Set<string>();
-    const pendingIds = new Set<number>();
-    const past: { id: number; occurrence: ReminderOpeningOccurrence }[] = [];
+    const pendingIds = new Set(pending.map((item) => item.id));
+    const tokenById = new Map<number, string>();
     for (const item of pending) {
-      pendingIds.add(item.id);
-      const parsed = readIosReminderExtra(item.extra);
-      if (parsed === null) continue;
-      if (parsed.kind === 'postponed') {
-        postponedKeys.add(occurrenceKey({
-          scheduleId: parsed.reminder.scheduleId,
-          plannedDate: parsed.plannedDate,
-          plannedTime: parsed.plannedTime,
-        }));
-        continue;
-      }
-      if (!wanted.has(slotKey(parsed.reminder))) continue;
-      const at = plannedIntakeInstant(parsed.plannedDate, parsed.plannedTime);
-      if (at === null || at <= now) {
-        past.push({
-          id: item.id,
-          occurrence: {
-            scheduleId: parsed.reminder.scheduleId,
-            plannedDate: parsed.plannedDate,
-            plannedTime: parsed.plannedTime,
-          },
-        });
-      }
+      const token = readReminderToken(item.extra);
+      if (token !== null) tokenById.set(item.id, token);
     }
-    if (past.length > 0) {
-      const ids = past.map((item) => item.id);
-      await cancelLocalNotifications(ids);
-      for (const item of past) {
-        pendingIds.delete(item.id);
-        await openings?.deleteOccurrence(item.occurrence);
+    const stored = await openings?.list() ?? [];
+    const postponedKeys = new Set<string>();
+    for (const row of stored) {
+      if (row.kind === 'postponed' && pendingIds.has(row.notificationId)) {
+        postponedKeys.add(occurrenceKey(row.occurrence));
+      }
+      if (row.kind !== 'schedule' || !pendingIds.has(row.notificationId) || !wanted.has(slotKey(row.reminder))) continue;
+      const at = Date.parse(row.firesAt);
+      if (!Number.isNaN(at) && at <= now.getTime()) {
+        await dropNotifications([row.notificationId]);
+        pendingIds.delete(row.notificationId);
+        await openings?.deleteOccurrence(row.occurrence);
       }
     }
 
@@ -288,24 +290,26 @@ export function createCapacitorNotificationScheduler(options?: {
       const plannedTime = reminder.time;
       const key = occurrenceKey({ scheduleId: reminder.scheduleId, plannedDate: bestDate, plannedTime });
       const id = reminderNotificationId('schedule', reminder.scheduleId, bestDate, plannedTime);
-      if (postponedKeys.has(key) || pendingIds.has(id)) continue;
-      const token = crypto.randomUUID();
-      const outcome = await acceptIosNotification({
-        id,
-        at: bestAt,
-        extra: reminderExtra(reminder, { kind: 'schedule', plannedDate: bestDate, plannedTime, token }),
+      if (postponedKeys.has(key)) {
+        const postponedId = reminderNotificationId('postponed', reminder.scheduleId, bestDate, plannedTime);
+        if ((await listPendingLocalNotificationIds()).includes(postponedId)) continue;
+        postponedKeys.delete(key);
+      }
+      const token = tokenById.get(id) ?? crypto.randomUUID();
+      const record = openingRecord({
+        token,
+        kind: 'schedule',
+        notificationId: id,
+        firesAt: bestAt,
+        plannedDate: bestDate,
+        plannedTime,
+        reminder,
+        postponedUntil: null,
       });
-      if (outcome === 'limit') {
-        iosScheduleLimitReached = true;
-        throw new Error('schedule-limit');
-      }
-      try {
-        await openings?.save(token, { scheduleId: reminder.scheduleId, plannedDate: bestDate, plannedTime });
-      } catch {
-        await cancelLocalNotifications([id]);
-        throw new Error('schedule-failed');
-      }
+      const outcome = await placeIosNotification(record, bestAt);
+      if (outcome === 'limit') throw new Error('schedule-limit');
       pendingIds.add(id);
+      tokenById.set(id, token);
     }
   }
 
@@ -322,20 +326,43 @@ export function createCapacitorNotificationScheduler(options?: {
   }
 
   async function scheduleIosPostponed(reminder: PostponedScheduleReminder): Promise<void> {
+    iosTechnicalFailure = false;
     const at = new Date(reminder.postponedUntil);
-    if (Number.isNaN(at.getTime())) throw new Error('schedule-failed');
+    if (Number.isNaN(at.getTime())) {
+      iosTechnicalFailure = true;
+      throw new Error('schedule-failed');
+    }
     const scheduleNotificationId = reminderNotificationId(
       'schedule', reminder.scheduleId, reminder.plannedDate, reminder.plannedTime,
     );
     const id = reminderNotificationId('postponed', reminder.scheduleId, reminder.plannedDate, reminder.plannedTime);
+    const stored = await openings?.list() ?? [];
+    const existing = stored.find((row) =>
+      row.occurrence.scheduleId === reminder.scheduleId &&
+      row.occurrence.plannedDate === reminder.plannedDate &&
+      row.occurrence.plannedTime === reminder.plannedTime);
+    const pendingIds = await listPendingLocalNotificationIds();
+    const blocking = pendingIds.filter((pendingId) => pendingId !== scheduleNotificationId && pendingId !== id);
+    if (blocking.length >= capacity) {
+      const farthest = (await trackedPending())
+        .filter((item) => item.id !== scheduleNotificationId && item.id !== id)
+        .reduce<{ id: number; firesAt: number } | null>((best, item) => (
+          best === null || item.firesAt > best.firesAt ? item : best
+        ), null);
+      if (farthest === null || at.getTime() >= farthest.firesAt) {
+        iosScheduleLimitReached = true;
+        throw new Error('schedule-limit');
+      }
+      await dropNotifications([farthest.id]);
+      await openings?.deleteByNotificationId(farthest.id);
+      iosScheduleLimitReached = true;
+    }
+    const released = existing?.kind === 'schedule' && pendingIds.includes(scheduleNotificationId) ? existing : null;
+    if (pendingIds.includes(scheduleNotificationId)) await dropNotifications([scheduleNotificationId]);
     const pending = await listPendingLocalNotifications();
-    const existingSchedule = pending.find((item) => item.id === scheduleNotificationId);
-    const existingPostponed = pending.find((item) => item.id === id);
-    const parsedSchedule = existingSchedule === undefined ? null : readIosReminderExtra(existingSchedule.extra);
-    const parsedPostponed = existingPostponed === undefined ? null : readIosReminderExtra(existingPostponed.extra);
-    await cancelLocalNotifications([scheduleNotificationId]);
-    const token = crypto.randomUUID();
-    const rule = parsedSchedule?.reminder ?? parsedPostponed?.reminder ?? {
+    const current = pending.find((item) => item.id === id);
+    const token = (current === undefined ? null : readReminderToken(current.extra)) ?? crypto.randomUUID();
+    const rule = existing?.reminder ?? {
       scheduleId: reminder.scheduleId,
       time: reminder.plannedTime,
       scheduleKind: 'temporary' as const,
@@ -345,22 +372,45 @@ export function createCapacitorNotificationScheduler(options?: {
       startDate: reminder.plannedDate,
       endDate: null,
     };
-    const outcome = await acceptIosNotification({
-      id,
-      at,
-      extra: reminderExtra(rule, {
+    try {
+      const outcome = await placeIosNotification(openingRecord({
+        token,
         kind: 'postponed',
+        notificationId: id,
+        firesAt: at,
         plannedDate: reminder.plannedDate,
         plannedTime: reminder.plannedTime,
-        token,
+        reminder: rule,
         postponedUntil: reminder.postponedUntil,
-      }),
-    });
-    if (outcome === 'limit') {
-      iosScheduleLimitReached = true;
-      throw new Error('schedule-limit');
+      }), at);
+      if (outcome === 'limit') {
+        iosScheduleLimitReached = true;
+        throw new Error('schedule-limit');
+      }
+    } catch (error) {
+      if (released !== null) {
+        try {
+          await placeIosNotification(released, new Date(released.firesAt));
+        } catch {
+          // The postponed notice was not accepted; restoring the original is best-effort.
+        }
+      }
+      throw error;
     }
-    await openings?.save(token, reminder);
+  }
+
+  async function pautaNotificationIds(items: readonly PendingLocalNotification[]): Promise<number[]> {
+    const ids = new Set<number>();
+    for (const item of items) {
+      if (readReminderToken(item.extra) !== null) ids.add(item.id);
+    }
+    return [...ids];
+  }
+
+  async function remindersFromStore(kind: IosReminderKind): Promise<ReminderOpeningRecord[]> {
+    const pending = new Set(await listPendingLocalNotificationIds());
+    const rows = await openings?.list() ?? [];
+    return rows.filter((row) => row.kind === kind && pending.has(row.notificationId));
   }
 
   return {
@@ -368,18 +418,13 @@ export function createCapacitorNotificationScheduler(options?: {
     requestPermission: async (): Promise<NotificationPermission> => requestLocalNotificationPermission(),
     schedule: async (input: ScheduleNotificationInput): Promise<void> => scheduleLocalNotification(input),
     pendingIds: async (): Promise<number[]> => listPendingLocalNotificationIds(),
-    cancel: async (id: number): Promise<void> => cancelLocalNotifications([id]),
+    cancel: async (id: number): Promise<void> => dropNotifications([id]),
     checkPermission: checkLocalNotificationPermission,
     checkExactPermission: checkExactLocalNotificationPermission,
     listScheduleReminders: async () => {
       if (readCapacitorPlatform() !== 'ios') return listAndroidScheduleReminders();
-      const pending = await listPendingLocalNotifications();
       const rules = new Map<string, ScheduleReminder>();
-      for (const item of pending) {
-        const parsed = readIosReminderExtra(item.extra);
-        if (parsed === null || parsed.kind !== 'schedule') continue;
-        rules.set(slotKey(parsed.reminder), parsed.reminder);
-      }
+      for (const row of await remindersFromStore('schedule')) rules.set(slotKey(row.reminder), row.reminder);
       return [...rules.values()];
     },
     scheduleReminder: (reminder) => {
@@ -391,25 +436,21 @@ export function createCapacitorNotificationScheduler(options?: {
         await cancelAndroidReminder(slot);
         return;
       }
-      const ids = await idsForSlot(slot);
-      await cancelLocalNotifications(ids);
+      const rows = (await openings?.list() ?? []).filter((row) =>
+        row.reminder.scheduleId === slot.scheduleId && row.slotTime === slot.time);
+      await dropNotifications(rows.map((row) => row.notificationId));
       await openings?.deleteSlot(slot);
     },
     listPostponedReminders: async () => {
       if (readCapacitorPlatform() !== 'ios') return listPostponedAndroidReminders();
-      const pending = await listPendingLocalNotifications();
-      const reminders: PostponedScheduleReminder[] = [];
-      for (const item of pending) {
-        const parsed = readIosReminderExtra(item.extra);
-        if (parsed === null || parsed.kind !== 'postponed' || parsed.postponedUntil === undefined) continue;
-        reminders.push({
-          scheduleId: parsed.reminder.scheduleId,
-          plannedDate: parsed.plannedDate,
-          plannedTime: parsed.plannedTime,
-          postponedUntil: parsed.postponedUntil,
-        });
-      }
-      return reminders;
+      return (await remindersFromStore('postponed')).flatMap((row) => (
+        row.postponedUntil === null ? [] : [{
+          scheduleId: row.occurrence.scheduleId,
+          plannedDate: row.occurrence.plannedDate,
+          plannedTime: row.occurrence.plannedTime,
+          postponedUntil: row.postponedUntil,
+        }]
+      ));
     },
     schedulePostponedReminder: async (reminder) => {
       if (readCapacitorPlatform() !== 'ios') {
@@ -424,10 +465,21 @@ export function createCapacitorNotificationScheduler(options?: {
         return;
       }
       const id = reminderNotificationId('postponed', key.scheduleId, key.plannedDate, key.plannedTime);
-      await cancelLocalNotifications([id]);
+      await dropNotifications([id]);
       await openings?.deleteOccurrence(key);
     },
     listenForReminderOpen: listenForAndroidReminderOpen,
-    scheduleLimitReached: () => readCapacitorPlatform() === 'ios' && iosScheduleLimitReached,
+    dismissPautaNotifications: async () => {
+      if (readCapacitorPlatform() !== 'ios') return;
+      const [pending, delivered] = await Promise.all([
+        listPendingLocalNotifications(),
+        listDeliveredLocalNotifications(),
+      ]);
+      await cancelLocalNotifications(await pautaNotificationIds(pending));
+      await removeDeliveredLocalNotifications(await pautaNotificationIds(delivered));
+      await openings?.deleteAll();
+    },
+    scheduleLimitReached: () =>
+      readCapacitorPlatform() === 'ios' && iosScheduleLimitReached && !iosTechnicalFailure,
   };
 }

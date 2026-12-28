@@ -13,6 +13,11 @@ const deviceRows = [
   'IOS-REOPEN-01',
   'IOS-TEXT-01',
   'IOS-OFFLINE-01',
+  'IOS-LIMIT-01',
+  'IOS-TECH-01',
+  'IOS-POST-02',
+  'IOS-PAYLOAD-01',
+  'IOS-WINDOW-01',
 ];
 
 describe('matriz de recordatorios locales en iPhone', () => {

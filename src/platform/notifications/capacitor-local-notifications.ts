@@ -95,6 +95,21 @@ export async function cancelLocalNotifications(ids: readonly number[]): Promise<
   await LocalNotifications.cancel({ notifications: ids.map((id) => ({ id })) });
 }
 
+export async function listDeliveredLocalNotifications(): Promise<PendingLocalNotification[]> {
+  const delivered = await LocalNotifications.getDeliveredNotifications();
+  return delivered.notifications.map((notification) => ({
+    id: notification.id,
+    title: notification.title,
+    body: notification.body,
+    extra: notification.extra,
+  }));
+}
+
+export async function removeDeliveredLocalNotifications(ids: readonly number[]): Promise<void> {
+  if (ids.length === 0) return;
+  await LocalNotifications.removeDeliveredNotificationsById({ ids: [...ids] });
+}
+
 export async function checkLocalNotificationPermission() {
   const platform = readCapacitorPlatform();
   if (platform === 'web') return 'denied';

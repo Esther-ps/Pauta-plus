@@ -84,6 +84,7 @@ function setup(platform: 'android' | 'ios' = 'android') {
       postponedInventory.delete(intakeKey(key));
     }),
     listenForReminderOpen: async () => async () => undefined,
+    dismissPautaNotifications: vi.fn(async () => undefined),
     scheduleLimitReached: () => limitReached,
   } satisfies ScheduleReminderScheduler;
   const deps = {
@@ -194,6 +195,7 @@ describe('recordatorios de pautas', () => {
     setDisplay('denied');
 
     expect(await reconcile({ requestPermission: true })).toEqual({ ok: true, value: { availability: 'denied' } });
+    expect(notifications.dismissPautaNotifications).toHaveBeenCalled();
     expect(notifications.requestPermission).not.toHaveBeenCalled();
     expect(slots()).toEqual([]);
   });
@@ -250,11 +252,12 @@ describe('recordatorios de pautas', () => {
   });
 
   it('cancela los avisos de iOS sin consentimiento', async () => {
-    const { deps, reconcile, slots } = setup('ios');
+    const { deps, reconcile, slots, notifications } = setup('ios');
     await reconcile();
     deps.consent.current = null;
 
     expect(await reconcile()).toEqual({ ok: true, value: { availability: 'consent-required' } });
+    expect(notifications.dismissPautaNotifications).toHaveBeenCalled();
     expect(slots()).toEqual([]);
   });
 

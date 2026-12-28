@@ -25,7 +25,7 @@ Carta funcional para usuarios y tabla resumida: [USAGE.md](USAGE.md#estado-del-m
 | Estado | Zustand | Stores de UI o capa acordada por tarea; dominio sin Zustand |
 | Estilos | Tailwind + daisyUI | Tema `pauta` en `src/presentation/theme/pauta-daisyui.css`; guía [STYLE.md](STYLE.md); mobile first |
 | Persistencia | SQLite | Plugin de comunidad (p. ej. `@capacitor-community/sqlite`); no usar Preferences para el modelo principal |
-| Recordatorios | `@capacitor/local-notifications` + scheduler nativo Android | iOS programa avisos locales con `@capacitor/local-notifications` y la reconciliación compartida. Android conserva el scheduler nativo. La web no programa. El tope es el del sistema. |
+| Recordatorios | `@capacitor/local-notifications` + scheduler nativo Android | iOS programa avisos locales con `@capacitor/local-notifications` y la reconciliación compartida. La cola pendiente admite 64 avisos y se queda con las ocurrencias más próximas. Android conserva el scheduler nativo. La web no programa. |
 | Ciclo de vida | `@capacitor/app` | Reconciliar schedules al volver al primer plano |
 | Cámara | `@capacitor/camera` | Foto del envase en Android |
 | Reconocimiento de texto | `com.google.mlkit:text-recognition` 16.0.1 | Modelo latino empaquetado en el APK; solo Android |
@@ -254,6 +254,11 @@ Puerto en dominio; adaptador en infraestructura; orquestación en aplicación; r
 - OCR, códigos de barras y PDF nativo siguen en Android. Los recordatorios locales de pauta, con aplazamiento, también están en iOS. Sin publicación en App Store.
 - La base queda fuera de la copia automática. Desinstalar puede borrarla. No hay SQLCipher ni copia restaurable.
 - Abrir y ejecutar exige macOS y Xcode. Preparar el proyecto exige CocoaPods. La validación en iPhone no consta hecha. Datos ficticios en desarrollo.
+- La cola pendiente de iOS admite 64 avisos. La reconciliación ordena juntas las próximas ocurrencias de las pautas y los aplazamientos. Si la cola está llena, un aviso más próximo sustituye al más lejano. El que no entra no queda programado.
+- Un aplazamiento queda confirmado solo cuando el aviso aplazado queda pendiente. Si no entra, la toma sigue en su hora.
+- El payload del aviso lleva el token opaco. SQLite guarda la regla, la ocurrencia y el id del aviso para reconciliar y abrir la toma.
+- Retirar el consentimiento o borrar los datos locales cancela los avisos pendientes y retira los ya entregados del centro de notificaciones.
+- Con la aplicación cerrada, iOS no repone la cola. Si el cierre dura más que los avisos ya aceptados, las ocurrencias posteriores no se entregan hasta que la aplicación vuelve a abrirse y reconcilia.
 
 ## Intensidad y organización
 
@@ -299,4 +304,4 @@ Funciones async. Reciben sus dependencias en un argumento y devuelven `Promise<R
 | 2026-12-19 | — | `scheduleKind` y origen histórico en intakes | Cinco tipos en el mismo formulario; PK de intakes con `occurrence_seq`; a demanda sin avisos ni cumplimiento; ver [USAGE.md](USAGE.md) |
 | 2026-12-22 | — | Códigos de barras del envase | ML Kit barcode 17.3.0 bundled (EAN-13, Data Matrix); fusión con OCR y conflicto de CN en revisión; matriz [validation/barcode-scan-matrix.md](validation/barcode-scan-matrix.md) |
 | 2026-12-27 | — | Plataforma iOS en el cliente compartido | `ios/**` presente; organización solo por capa, sin cambio. Persistencia `openCapacitorSqlite` sin cifrado y `iosDatabaseLocation` `Library/CapacitorDatabase`. Compuertas de escaneo, avisos y PDF siguen en Android |
-| 2026-12-28 | — | Avisos locales en iOS | iOS programa con `@capacitor/local-notifications` y la reconciliación compartida. Android conserva el scheduler nativo. La web no programa. El tope es el del sistema. La validación en iPhone no consta hecha |
+| 2026-12-28 | — | Avisos locales en iOS | iOS programa con `@capacitor/local-notifications` y la reconciliación compartida. La cola admite 64 avisos y conserva los más próximos. El payload lleva solo el token. Con la app cerrada no se reponen las ocurrencias que quedan fuera de esa cola. Android conserva el scheduler nativo. La web no programa. La validación en iPhone no consta hecha |

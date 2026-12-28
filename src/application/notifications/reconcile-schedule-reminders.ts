@@ -132,6 +132,7 @@ export async function reconcileScheduleReminders(
     const granted = hasCurrentPrivacyConsent(await deps.consent.findCurrent());
     if (!granted) {
       const current = await notifications.listScheduleReminders();
+      if (platform === 'ios') await notifications.dismissPautaNotifications();
       await cancelReminders(notifications, current);
       await cancelAllPostponedReminders(deps);
       return { ok: true, value: { availability: 'consent-required' } };
@@ -144,6 +145,7 @@ export async function reconcileScheduleReminders(
     }
     const current = await notifications.listScheduleReminders();
     if (display !== 'granted') {
+      if (platform === 'ios') await notifications.dismissPautaNotifications();
       await cancelReminders(notifications, current);
       await cancelAllPostponedReminders(deps);
       return { ok: true, value: { availability: display === 'denied' ? 'denied' : 'prompt' } };
@@ -175,6 +177,7 @@ export async function reconcileScheduleReminders(
         if (notifications.scheduleLimitReached()) hitLimit = true;
         else schedulingFailed = true;
       }
+      if (!schedulingFailed && notifications.scheduleLimitReached()) hitLimit = true;
     } else {
       for (const target of desired.values()) {
         if (!target.future) continue;

@@ -97,6 +97,29 @@ async function migrateIntakesOccurrenceColumns(executor: SqliteExecutor): Promis
   await executor.execute(`CREATE INDEX IF NOT EXISTS intakes_history ON intakes (planned_date, product_id);`);
 }
 
+async function migrateReminderOpeningColumns(executor: SqliteExecutor): Promise<void> {
+  const columns = await executor.query<{ name: string }>('PRAGMA table_info(reminder_openings);');
+  const names = new Set(columns.map((column) => column.name));
+  const additions: readonly (readonly [string, string])[] = [
+    ['kind', "TEXT NOT NULL DEFAULT 'schedule'"],
+    ['notification_id', 'INTEGER'],
+    ['fires_at', 'TEXT'],
+    ['slot_time', 'TEXT'],
+    ['schedule_kind', 'TEXT'],
+    ['cycle_json', 'TEXT'],
+    ['frequency', 'TEXT'],
+    ['weekdays_json', 'TEXT'],
+    ['start_date', 'TEXT'],
+    ['end_date', 'TEXT'],
+    ['postponed_until', 'TEXT'],
+  ];
+  for (const [name, definition] of additions) {
+    if (!names.has(name)) {
+      await executor.execute(`ALTER TABLE reminder_openings ADD COLUMN ${name} ${definition};`);
+    }
+  }
+}
+
 export async function migrateUserSchema(executor: SqliteExecutor, clock = () => new Date()): Promise<void> {
   await executor.execute(`
     CREATE TABLE IF NOT EXISTS products (
@@ -226,8 +249,20 @@ export async function migrateUserSchema(executor: SqliteExecutor, clock = () => 
     token TEXT PRIMARY KEY NOT NULL,
     schedule_id TEXT NOT NULL,
     planned_date TEXT NOT NULL,
-    planned_time TEXT NOT NULL
+    planned_time TEXT NOT NULL,
+    kind TEXT NOT NULL DEFAULT 'schedule',
+    notification_id INTEGER,
+    fires_at TEXT,
+    slot_time TEXT,
+    schedule_kind TEXT,
+    cycle_json TEXT,
+    frequency TEXT,
+    weekdays_json TEXT,
+    start_date TEXT,
+    end_date TEXT,
+    postponed_until TEXT
   );`);
+  await migrateReminderOpeningColumns(executor);
   await executor.execute(`CREATE INDEX IF NOT EXISTS reminder_openings_slot ON reminder_openings (schedule_id, planned_date, planned_time);`);
   await executor.execute(`CREATE TABLE IF NOT EXISTS reminder_postponements (
     schedule_id TEXT NOT NULL,

@@ -15,3 +15,8 @@ El aviso visible lleva el título `Recordatorio de pauta+` y el cuerpo `Abre la 
 | IOS-REOPEN-01 | Reapertura. Un aviso vigente sigue programado al cerrar la aplicación y volver a abrirla. | - [ ] | Pendiente |
 | IOS-TEXT-01 | Texto del aviso. El título y el cuerpo son los de esta matriz. El dato de navegación es el token opaco. Abrir el aviso abre el día de la toma y no la marca realizada ni omitida. | - [ ] | Pendiente |
 | IOS-OFFLINE-01 | Entrega sin red. Un aviso ya aceptado por el sistema llega a su hora con la aplicación cerrada, sin conexión y con el dispositivo bloqueado. | - [ ] | Pendiente |
+| IOS-LIMIT-01 | Cola llena. Con 64 avisos pendientes, una pauta o un aplazamiento más próximo sustituye al aviso más lejano. El más lejano deja de estar programado. | - [ ] | Pendiente |
+| IOS-TECH-01 | Fallo técnico. Un error de programación que no es el tope de la cola no se muestra como «No caben más avisos». | - [ ] | Pendiente |
+| IOS-POST-02 | Aplazamiento no programado. Si el aviso aplazado no queda pendiente, la app no confirma el aplazamiento y la toma sigue en su hora. | - [ ] | Pendiente |
+| IOS-PAYLOAD-01 | Payload mínimo. El aviso solo lleva el token opaco. No lleva nombre de producto, dosis, regla ni estado. Abrir la toma usa los datos guardados en el dispositivo. | - [ ] | Pendiente |
+| IOS-WINDOW-01 | App cerrada. Una pauta repetida solo entrega las ocurrencias ya aceptadas en la cola. Si la app sigue cerrada cuando esas ocurrencias han pasado, las siguientes no llegan hasta abrirla y reconciliar. | - [ ] | Pendiente |
