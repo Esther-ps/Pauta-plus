@@ -50,4 +50,4 @@ Aplica a los ficheros del repositorio salvo dependencias con su propia licencia 
 
 ## Otras dependencias
 
-Las bibliotecas npm y Android (Capacitor, React, SQLite, jsPDF, etc.) llevan sus propias licencias en `pnpm-lock.yaml`, `package.json` y los árboles de dependencias de Gradle. No se reproducen aquí; revisar el origen de cada componente si hace falta cumplimiento legal detallado.
+Las bibliotecas npm, Android e iOS (Capacitor, React, SQLite, jsPDF, etc.) llevan sus propias licencias en `pnpm-lock.yaml`, `package.json` y los árboles de dependencias de Gradle. El plugin `@capacitor-community/sqlite` ya instalado cubre la conexión nativa iOS además de Android. No hay proveedor nuevo: PostHog y ML Kit siguen fuera de iOS. No se reproducen aquí las licencias; revisar el origen de cada componente si hace falta cumplimiento legal detallado.

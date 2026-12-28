@@ -25,7 +25,7 @@ El workflow [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) se ejecuta
 | Audit (production) | `pnpm audit --prod --audit-level high` — **bloquea** la integración si hay hallazgos altos o críticos en dependencias de producción |
 | Audit (development, informational) | `pnpm audit --dev --audit-level moderate` — **no bloquea**; avisa de moderadas u otras en desarrollo para revisión manual |
 
-Antes de abrir o actualizar una pull request, ejecuta en local la batería de CI (salvo auditoría de desarrollo informativa). **No** forma parte de CI: `pnpm run cap:sync`, Gradle ni pruebas nativas en emulador o dispositivo; esos pasos están en [COMMANDS.md](COMMANDS.md#comprobación-local-completa) para empaquetar Android antes de integrar cambios que afecten al cliente móvil. No hace falta secretos de forge ni datos sanitarios reales en CI.
+Antes de abrir o actualizar una pull request, ejecuta en local la batería de CI (salvo auditoría de desarrollo informativa). **No** forma parte de CI: `pnpm run cap:sync`, `pnpm run cap:sync:ios`, Gradle ni pruebas nativas en emulador o dispositivo. `cap:sync` empaqueta Android; `cap:sync:ios` es un paso de macOS con Xcode y CocoaPods ([COMMANDS.md](COMMANDS.md#comprobación-local-completa)). No hace falta secretos de forge ni datos sanitarios reales en CI.
 
 ## Delivery-workflow
 
@@ -49,7 +49,7 @@ En `.delivery-workflow.yml` el modo es **simple**: una persona, **una tarea a la
 ### Requisitos locales
 
 - Git, Node **24+**, **[pnpm](https://pnpm.io/installation)** (versión en `packageManager` de `package.json`), [GitHub CLI](https://cli.github.com) (`gh`). Cliente solo con pnpm; lista de comandos en [COMMANDS.md](COMMANDS.md).
-- App móvil: desarrollo en navegador (`pnpm run dev`); Android con `pnpm run build`, `pnpm run cap:sync` y Android Studio. Recordatorios y OCR solo en Android; emulador en esta fase; **iOS fuera de alcance**; dispositivo físico pendiente ([ARCHITECTURE.md](ARCHITECTURE.md)).
+- App móvil: en Windows se instala, se prueba (`pnpm test`) y se compila la web (`pnpm run build`); Android con `pnpm run cap:sync` y Android Studio. El proyecto iOS está en el mismo repositorio (`@capacitor/ios` 9.1.1, `plus.pauta.app`): arranque, SQLite local y flujos compartidos, con datos ficticios. Windows no sustituye a Xcode y CocoaPods para preparar, abrir y ejecutar iOS (`pnpm run cap:sync:ios`, `pnpm run ios:prepare`). OCR, códigos de barras, recordatorios con aplazamiento y PDF nativo siguen en Android. Sin publicación en App Store. Dispositivo físico Android pendiente ([ARCHITECTURE.md](ARCHITECTURE.md)).
 - [APM](https://github.com/microsoft/apm): tras clonar, en la raíz del proyecto:
 
   ```bash

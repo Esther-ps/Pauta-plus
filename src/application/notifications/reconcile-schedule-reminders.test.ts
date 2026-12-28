@@ -107,6 +107,19 @@ function setup() {
 }
 
 describe('recordatorios de pautas', () => {
+  it('en iOS responde no soportado y no pide permiso', async () => {
+    const { deps, notifications } = setup();
+    const iosNotifications = { ...notifications, platform: () => 'ios' as const };
+    const result = await reconcileScheduleReminders(
+      { ...deps, notifications: iosNotifications },
+      { requestPermission: true },
+    );
+
+    expect(result).toEqual({ ok: true, value: { availability: 'unsupported' } });
+    expect(notifications.requestPermission).not.toHaveBeenCalled();
+    expect(notifications.scheduleReminder).not.toHaveBeenCalled();
+  });
+
   it('conserva horarios simultáneos de pautas distintas, sin duplicarlos al reconciliar', async () => {
     const { reconcile, slots, inventory, notifications } = setup();
 

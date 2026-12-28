@@ -5,13 +5,13 @@ Fecha: 2026-12-14.
 
 ## Descripción del sistema
 
-pauta+ es una aplicación **mobile first** (Vite + React + TypeScript, **Capacitor 9** — `@capacitor/core` ^9.1.1 en `package.json`, SQLite local) para catálogo, pautas, panel diario, historial, recordatorios Android, consulta CIMA-AEMPS y escaneo de envase en Android (OCR y códigos EAN-13 / Data Matrix) vía plugin nativo y **ML Kit** empaquetado (text-recognition 16.0.1, barcode-scanning 17.3.0). Despliegue: build web, sincronización Capacitor y APK Android; **sin contenedores Docker** ni backend en el MVP.
+pauta+ es una aplicación **mobile first** (Vite + React + TypeScript, **Capacitor 9** — `@capacitor/core` ^9.1.1 y `@capacitor/ios` 9.1.1 en `package.json`, identificador `plus.pauta.app`, SQLite local) para catálogo, pautas, panel diario, historial, recordatorios Android, consulta CIMA-AEMPS y escaneo de envase en Android (OCR y códigos EAN-13 / Data Matrix) vía plugin nativo y **ML Kit** empaquetado (text-recognition 16.0.1, barcode-scanning 17.3.0). Despliegue: build web, sincronización Capacitor, APK Android y el proyecto iOS del mismo repositorio. En esta fase iOS cubre arranque, SQLite local y flujos compartidos: sin App Store, sin OCR, sin códigos de barras, sin recordatorios iOS y sin PDF nativo. La base iOS queda fuera de la copia automática y desinstalar puede borrarla. **Sin contenedores Docker** ni backend en el MVP. Datos de desarrollo ficticios.
 
 Fuente: package.json; docs/ARCHITECTURE.md; docs/CONSTITUTION.md (stack)
 
 ## Despliegue sin Docker
 
-El producto es un **cliente** empaquetado (web estática + proyecto Gradle Android). El flujo de entrega es `pnpm run build` → `pnpm run cap:sync` → `assembleDebug` o release firmado en Android Studio. No hay servicios HTTP propios, workers ni bases de datos en servidor en el MVP: SQLite vive en el dispositivo y CIMA-AEMPS es un tercero consultado bajo demanda. Contenedores Docker no aportan valor al ciclo de build actual (no orquestan runtime de la app ni entorno de datos centralizado). Un entorno reproducible del cliente se obtiene con Node 24+, pnpm bloqueado, JDK del Android Studio y el SDK declarado en `android/`. Langfuse u otros stacks locales para agentes de desarrollo son opcionales y no sustituyen el empaquetado de la app.
+El producto es un **cliente** empaquetado (web estática, proyecto Gradle Android y proyecto `ios/`). En Windows el flujo es instalar, probar y `pnpm run build`; Android sigue con `pnpm run cap:sync` → `assembleDebug` o release firmado en Android Studio. Abrir y ejecutar iOS exige macOS y Xcode. Preparar el proyecto exige CocoaPods (`pnpm run ios:prepare`, que llama a `cap:sync:ios`). No hay servicios HTTP propios, workers ni bases de datos en servidor en el MVP: SQLite vive en el dispositivo y CIMA-AEMPS es un tercero consultado bajo demanda. Contenedores Docker no aportan valor al ciclo de build actual (no orquestan runtime de la app ni entorno de datos centralizado). Un entorno reproducible del cliente web y Android se obtiene con Node 24+, pnpm bloqueado, JDK del Android Studio y el SDK declarado en `android/`. Langfuse u otros stacks locales para agentes de desarrollo son opcionales y no sustituyen el empaquetado de la app. La validación en simulador iOS no consta.
 
 Fuente: docs/ARCHITECTURE.md; docs/CONSTITUTION.md (stack excluido); [COMMANDS.md](COMMANDS.md)
 
@@ -56,7 +56,7 @@ Fuente: docs/CONSTITUTION.md (§8 y §10.6); docs/ARCHITECTURE.md; .env.example;
 | Cliente Android funcional | Implementado; APK debug local y [release demo v1.0.0-demo](https://github.com/Esther-ps/Pauta-plus/releases/tag/v1.0.0-demo) (instalación directa; no es canal Play) |
 | Pruebas automatizadas del cliente web | Vitest, fronteras y `pnpm run build` en **GitHub Actions** ([CONTRIBUTING.md](CONTRIBUTING.md)); `cap:sync`/Gradle solo en local |
 | Validación en dispositivo físico | Pendiente: recordatorios background, escaneo real (OCR y códigos), modo avión, validación nativa CIMA |
-| Cliente iOS | Fuera de entrega actual |
+| Cliente iOS | Proyecto en el repositorio (`@capacitor/ios` 9.1.1, `plus.pauta.app`): arranque, SQLite local y flujos compartidos. Sin App Store, sin OCR, sin códigos de barras, sin recordatorios iOS y sin PDF nativo. La base queda fuera de la copia automática; desinstalar puede borrarla. Validación en simulador: no consta |
 | Google Play | Pendiente: **AAB** release firmado (distinto del APK debug o demo), ficha de Play Console, política de privacidad enlazada, **Data safety**, pruebas en dispositivos objetivo y permisos (`CAMERA`, notificaciones, alarmas exactas si aplica) |
 
 Ninguna fila anterior implica homologación sanitaria, certificación RGPD ni garantía de comportamiento nativo no contrastado en hardware.
@@ -65,7 +65,7 @@ Fuente: README.md; docs/USAGE.md; docs/CONSTITUTION.md §10.5–10.6
 
 ## Limitaciones y riesgos
 
-MVP local sin sync en nube; DPIA formal pendiente; posible telemetría ML Kit; telemetría PostHog del escaneo opcional, con copias ya recibidas fuera del borrado local; iOS fuera de entrega actual. Detalle normativo y de datos: `docs/ai-act.md`, `docs/dpia.md`, `docs/security.md`, `docs/CONSTITUTION.md`, `docs/THIRD_PARTY.md`.
+MVP local sin sync en nube; DPIA formal pendiente; posible telemetría ML Kit; telemetría PostHog del escaneo opcional, con copias ya recibidas fuera del borrado local. El cliente iOS de esta fase se limita al arranque, la SQLite local y los flujos compartidos (sin App Store, sin OCR, sin códigos de barras, sin recordatorios iOS y sin PDF nativo); la base queda fuera de la copia automática y desinstalar puede borrarla. Detalle normativo y de datos: `docs/ai-act.md`, `docs/dpia.md`, `docs/security.md`, `docs/CONSTITUTION.md`, `docs/THIRD_PARTY.md`.
 
 Fuente: README.md; docs/CONSTITUTION.md
 

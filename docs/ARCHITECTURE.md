@@ -2,15 +2,15 @@
 
 Mapa técnico de capas, integraciones y decisiones de implementación. Las **normas** del stack, la arquitectura, persistencia, recordatorios, límites sanitarios y metodología están en [CONSTITUTION.md](CONSTITUTION.md). Objetivo y alcance funcional del producto: [README.md](../README.md).
 
-Estas rutas son la referencia válida para ubicar archivos. El stack del cliente está **aprobado** en la constitución: Capacitor, React, TypeScript, Vite, Tailwind CSS, daisyUI, Zustand, SQLite, Vitest y, de forma opcional, `posthog-js` para métricas técnicas del escaneo. Comandos de instalación, build, pruebas y sync Android: [COMMANDS.md](COMMANDS.md); arranque rápido: [README.md](../README.md#arranque).
+Estas rutas son la referencia válida para ubicar archivos. El stack del cliente está **aprobado** en la constitución: Capacitor, React, TypeScript, Vite, Tailwind CSS, daisyUI, Zustand, SQLite, Vitest y, de forma opcional, `posthog-js` para métricas técnicas del escaneo. Comandos de instalación, build, pruebas, sync Android y, en macOS, sync iOS: [COMMANDS.md](COMMANDS.md); arranque rápido: [README.md](../README.md#arranque).
 
 ## Alcance implementado vs pendiente (entrega actual)
 
 | Estado | Ámbito |
 | --- | --- |
-| **Implementado** | Desarrollo **funcional** del MVP acordado y **acabado visual** (tema `pauta`, barra inferior Hoy / Medicación / Vademécum / Historial / Ajustes); capas bajo `src/`; SQLite/SQL.js; CIMA REST; ML Kit en Android (OCR + códigos EAN-13 y Data Matrix); recordatorios con aplazamiento; consentimiento `privacy-v2`; revisión humana del borrador del envase; **informe PDF** local; observabilidad opcional del escaneo en PostHog (métricas `scan-telemetry-v2`; imágenes de evaluación `scan-evaluation-image-v1` si el build lo habilita). |
-| **Pendiente** | Validación en **dispositivo Android físico** (OCR con cámara, recordatorios en background prolongados). Emulador **Pautaplus** (galería, issue #70): medicamentos y CIMA contrastados en muestra; suplementos mejorables ([#80](https://github.com/Esther-ps/Pauta-plus/issues/80)). |
-| **Fuera de alcance** | Cliente **iOS** en esta entrega; backend/sincronización; diario de síntomas. |
+| **Implementado** | Desarrollo **funcional** del MVP acordado y **acabado visual** (tema `pauta`, barra inferior Hoy / Medicación / Vademécum / Historial / Ajustes); capas bajo `src/`; SQLite/SQL.js; CIMA REST; ML Kit en Android (OCR + códigos EAN-13 y Data Matrix); recordatorios con aplazamiento; consentimiento `privacy-v2`; revisión humana del borrador del envase; **informe PDF** local; observabilidad opcional del escaneo en PostHog (métricas `scan-telemetry-v2`; imágenes de evaluación `scan-evaluation-image-v1` si el build lo habilita). Proyecto `ios/` en el mismo repositorio: arranque, SQLite local y flujos compartidos. |
+| **Pendiente** | Validación en **dispositivo Android físico** (OCR con cámara, recordatorios en background prolongados). Emulador **Pautaplus** (galería): medicamentos y CIMA contrastados en muestra; suplementos mejorables. Validación del proyecto iOS en simulador: no consta. |
+| **Fuera de alcance** | Backend/sincronización; diario de síntomas; OCR, códigos de barras, recordatorios y PDF nativo en iOS; publicación en App Store. |
 
 Carta funcional para usuarios y tabla resumida: [USAGE.md](USAGE.md#estado-del-mvp-v100).
 
@@ -21,11 +21,11 @@ Carta funcional para usuarios y tabla resumida: [USAGE.md](USAGE.md#estado-del-m
 | Cliente UI | React + TypeScript + Tailwind CSS + daisyUI | Componentes y páginas en `src/presentation/`; sin lógica de negocio |
 | Build / dev server | Vite | `pnpm run dev` para pruebas en **navegador**; build hacia carpeta web de Capacitor (`dist` o la que fije el scaffold) |
 | Gestor del cliente | pnpm | Versión en `packageManager`; lockfile `pnpm-lock.yaml`; `.npmrc` con `package-manager-strict` |
-| Nativo | Capacitor (`android/`; `ios/` más adelante) | `pnpm run cap:sync` tras build; pruebas nativas en **emulador Android** en esta fase |
+| Nativo | Capacitor (`android/` e `ios/`) | `pnpm run cap:sync` sigue en Android. `cap:sync:ios` es de macOS con Xcode y CocoaPods. `@capacitor/ios` 9.1.1. Identificador `plus.pauta.app` |
 | Estado | Zustand | Stores de UI o capa acordada por tarea; dominio sin Zustand |
 | Estilos | Tailwind + daisyUI | Tema `pauta` en `src/presentation/theme/pauta-daisyui.css`; guía [STYLE.md](STYLE.md); mobile first |
 | Persistencia | SQLite | Plugin de comunidad (p. ej. `@capacitor-community/sqlite`); no usar Preferences para el modelo principal |
-| Recordatorios | `@capacitor/local-notifications` + scheduler nativo Android | Avisos locales offline; físico e iOS cuando haya medios |
+| Recordatorios | `@capacitor/local-notifications` + scheduler nativo Android | Avisos locales offline en Android; en esta fase iOS no los programa |
 | Ciclo de vida | `@capacitor/app` | Reconciliar schedules al volver al primer plano |
 | Cámara | `@capacitor/camera` | Foto del envase en Android |
 | Reconocimiento de texto | `com.google.mlkit:text-recognition` 16.0.1 | Modelo latino empaquetado en el APK; solo Android |
@@ -48,7 +48,7 @@ Carta funcional para usuarios y tabla resumida: [USAGE.md](USAGE.md#estado-del-m
 - **Navegador:** desarrollo y pruebas funcionales de UI y flujos sin APIs nativas (o con mocks). El reconocimiento del envase no está disponible.
 - **Emulador Android:** pruebas Capacitor, SQLite nativo, notificaciones y lectura del envase en la medida que el emulador lo permita.
 - **Dispositivo Android físico:** validación sistemática **pendiente**; el emulador cubre parte del contraste nativo (metodología en «Sistema de recordatorios» y [CONSTITUTION.md](CONSTITUTION.md) §10.6).
-- **iOS:** **fuera del alcance** de esta entrega; sin build ni pruebas en esta fase.
+- **iOS:** proyecto presente en el mismo repositorio. Abrir y ejecutar exige macOS y Xcode. Preparar el proyecto exige CocoaPods. La persistencia nativa es `openCapacitorSqlite`, con `iosDatabaseLocation` `Library/CapacitorDatabase` y sin cifrado. La validación en simulador no consta. OCR, códigos de barras, recordatorios con aplazamiento y PDF nativo siguen en Android. Datos ficticios en desarrollo.
 
 ## Contexto de arquitectura
 
@@ -63,8 +63,9 @@ Carta funcional para usuarios y tabla resumida: [USAGE.md](USAGE.md#estado-del-m
 - **Historial:** SQLite guarda el nombre del producto, la dosis y la unidad de cada toma con su fecha y hora previstas y, para las realizadas, la hora real. Cada fila de `intakes` incluye `intake_origin` (`scheduled` | `as_needed`), `schedule_kind_at_record` y `occurrence_seq` (varias tomas a demanda el mismo día comparten fecha y hora civil con secuencias distintas). La clave primaria es `(schedule_id, planned_date, planned_time, occurrence_seq)`; las tablas de aplazamiento y apertura de aviso siguen usando la tripleta programada (`occurrence_seq` 0). Las versiones locales delimitan la vigencia por instante. Cuando cambia una pauta o producto, una transacción conserva las ocurrencias vencidas o resueltas y retira las pendientes futuras afectadas junto con sus referencias de aviso. La generación posterior usa la configuración vigente. El borrado global elimina las tomas, las versiones y las referencias de avisos en la misma transacción que el catálogo, el consentimiento de privacidad y la fila de `optional_consent`. Ese borrado local no alcanza eventos ya recibidos por PostHog.
 - **Pautas:** tabla `schedules` con `schedule_kind` (`continuous`, `temporary`, `single_dose`, `as_needed`, `cyclic`) y `cycle_json` nullable (`on_off` con `onDays` / `offDays`). Las bases antiguas reciben backfill idempotente en `migrateUserSchema` a partir de `frequency` y `end_date`. Las versiones históricas en `schedule_versions.schedule_json` guardan el mismo corte.
 - **Deduplicación:** repositorios y casos de uso deben evitar registros duplicados en flujos de alta y sincronización de schedules.
-- **Desarrollo en navegador:** SQL.js usa `sql-wasm.wasm` en `public/assets/` y guarda la base exportada en IndexedDB; Android mantiene SQLite nativo mediante `@capacitor-community/sqlite`. Los repositorios en `src/infrastructure/**` implementan los mismos puertos de dominio en ambas plataformas.
+- **Desarrollo en navegador:** SQL.js usa `sql-wasm.wasm` en `public/assets/` y guarda la base exportada en IndexedDB. Android e iOS mantienen SQLite nativo mediante `@capacitor-community/sqlite` y `openCapacitorSqlite` (base `pauta`, cifrado desactivado, versión 1). En iOS, `capacitor.config.ts` fija `iosDatabaseLocation` en `Library/CapacitorDatabase`. Los repositorios en `src/infrastructure/**` implementan los mismos puertos de dominio.
 - **Android — copias de seguridad del sistema:** `android:allowBackup="false"` en `AndroidManifest.xml` para que los datos de la app (SQLite y preferencias de la aplicación) no entren en el backup automático de Android/Google. No sustituye el riesgo de pérdida por **desinstalación** ni por borrado manual de datos de la app.
+- **iOS — copia automática:** el directorio `Library/CapacitorDatabase` queda fuera de la copia automática. No hay SQLCipher ni copia restaurable de SQLite. **Desinstalar** puede borrar la base.
 
 ## Mapa de capas
 
@@ -78,7 +79,7 @@ Carta funcional para usuarios y tabla resumida: [USAGE.md](USAGE.md#estado-del-m
 | Platform | `src/platform/**` | Envoltorios finos sobre APIs Capacitor |
 | Raíz de composición | `src/main.tsx` | Montaje React, proveedores, import de estilos globales Tailwind |
 | Pruebas | `src/**/*.test.ts`, `src/**/*.spec.ts` | Vitest |
-| Proyectos nativos | `android/**` | Gradle Capacitor; permisos de notificación y alarmas; plugin de reconocimiento de envase |
+| Proyectos nativos | `android/**`, `ios/**` | Gradle en Android (permisos de notificación y alarmas; plugin de reconocimiento de envase). `ios/` es el proyecto Capacitor presente; la organización bajo `src/` sigue solo por capa |
 | Estilos globales | `src/index.css` | Importa Tailwind y el tema `pauta` |
 | Identidad visual | `src/presentation/theme/` | Tokens de marca centralizados (daisyUI) |
 
@@ -140,7 +141,7 @@ En Android, el catálogo y el vademécum leen el texto y, cuando la foto lo perm
 
 `mergeMedicineBoxLabelFromSources` combina OCR y barcode: un CN barcode fiable **sustituye** un CN OCR vacío cuando no hay conflicto. Si OCR y barcode discrepan, o hay varios CN barcode, el borrador deja el código nacional **vacío** (`nationalCodeResolutionRequired`) hasta que la persona elige un candidato. Esa elección desbloquea CIMA. **Registrar manualmente** sin esa elección no copia el CN dudoso al alta. Editar el campo a mano no resuelve el conflicto ni desbloquea CIMA. Si el OCR falla por texto vacío pero hay CN barcode fiable, el reconocimiento sigue siendo válido con borrador OCR vacío.
 
-**Contraste manual (2026-12-22):** en dispositivo físico se validaron EAN-13 NTIN, derivación de CN desde NTIN impreso (OCR), búsqueda CIMA por CN y nombre (incl. corrección manual del nombre OCR en Ferplex). La **decodificación directa** del Data Matrix (BC-DM-04) sigue **pendiente** ([#84](https://github.com/Esther-ps/Pauta-plus/issues/84)). Los GTIN sin regla NTIN/712 cerrada quedan para el Nomenclátor offline ([#83](https://github.com/Esther-ps/Pauta-plus/issues/83)). Detalle por caso: [validation/barcode-scan-matrix.md](validation/barcode-scan-matrix.md).
+**Contraste manual (2026-12-22):** en dispositivo físico se validaron EAN-13 NTIN, derivación de CN desde NTIN impreso (OCR), búsqueda CIMA por CN y nombre (incl. corrección manual del nombre OCR en Ferplex). La **decodificación directa** del Data Matrix (BC-DM-04) sigue **pendiente**. Los GTIN sin regla NTIN/712 cerrada quedan para el Nomenclátor offline. Detalle por caso: [validation/barcode-scan-matrix.md](validation/barcode-scan-matrix.md).
 
 **Diagnóstico en revisión:** el panel `BarcodeScanDiagPanel` solo aparece si `VITE_SCAN_EVALUATION_DIAG=true` y el manifiesto **no** es canal `production` (`isScanLocalDiagEnabled`); la APK de tienda no muestra banderas de escaneo.
 
@@ -152,7 +153,7 @@ Tras `normalizeMedicineBoxOcrText`, `buildMedicineBoxLabel` obtiene hasta cinco 
 
 **Otros campos:** `medicine-box-ocr-line-roles.ts` marca lote, caducidad, serie/NS, CN/PC/NTIN/GTIN y sus valores (incluida línea siguiente), conservación, fabricante, advertencias y textos administrativos como logística (no cuentan para nombre ni composición). Concentración vía `resolveMedicineBoxConcentration` (unidades delimitadas; compuestos `5 mg/ml`, `100 mg/5 ml`; cantidades de envase y `envase de N …` excluidas; mismo valor repetido en formato equivalente, p. ej. `500 mg` / `500mg` → válido; dos dosis distintas → vacío). Presentación: cantidad + forma (`30 comprimidos`, `envase de 30 cápsulas`), cantidad y forma en líneas consecutivas (`30` + `cápsulas`), forma en línea adyacente o una sola forma no ambigua con límites de palabra (suplementos). Principio activo: `Principio activo`, `Composición`, `Ingredientes` con continuación multilínea hasta presentación o logística; sin etiqueta y sin evidencia clara → vacío. Nombre comercial: hasta tres líneas consecutivas de cabecera. La segunda puede ser un subtítulo corto; la tercera solo si es un subtítulo comercial reconocible (`complejo`, `suplemento alimenticio`, etc.). No se unen concentración, principio activo, logística ni otro nombre de producto. Si queda otro candidato de producto fuera de esa cabecera, el nombre comercial queda vacío.
 
-`buildCimaSearchFromLabel` usa el borrador **tras revisión en pantalla**. Con **una** fila CIMA en respuesta a `cn`, `enrichLabelFromCimaPage` aporta datos CIMA; `medicine-box-review-state` guarda procedencia (`ocr` / `user` / `cima`), no pisa campos editados, revierte lo derivado de CIMA si cambia el CN y `MedicineBoxScanSession` invalida búsquedas pendientes al volver a revisión o cancelar el escaneo, descartando respuestas obsoletas por generación. La persona sigue eligiendo fila o registrando manualmente. Regresión automatizada: tests citados. Contrastre manual (#70, galería Pautaplus, `dda24f8`): medicamentos probados OK en CN/concentración/presentación/CIMA y modo avión; cámara física y conjunto IMG-01…20 completos pendientes; suplementos en issue [#80](https://github.com/Esther-ps/Pauta-plus/issues/80).
+`buildCimaSearchFromLabel` usa el borrador **tras revisión en pantalla**. Con **una** fila CIMA en respuesta a `cn`, `enrichLabelFromCimaPage` aporta datos CIMA; `medicine-box-review-state` guarda procedencia (`ocr` / `user` / `cima`), no pisa campos editados, revierte lo derivado de CIMA si cambia el CN y `MedicineBoxScanSession` invalida búsquedas pendientes al volver a revisión o cancelar el escaneo, descartando respuestas obsoletas por generación. La persona sigue eligiendo fila o registrando manualmente. Regresión automatizada: tests citados. Contrastre manual (galería Pautaplus, `dda24f8`): medicamentos probados OK en CN/concentración/presentación/CIMA y modo avión; cámara física y conjunto IMG-01…20 completos pendientes; suplementos pendientes de contraste.
 
 La imagen del intento sirve al reconocimiento local (ML Kit texto, ML Kit barcode y, si aplica, medición de calidad en canvas muestreado) y se descarta del flujo de producto al reconocer, repetir, cancelar o salir. No persiste en SQLite ni se envía a CIMA como imagen. **Excepción (solo canal interno):** si el manifiesto empaquetado declara `releaseChannel` `internal_evaluation` (vía `build:scan-evaluation`, alineado con Gradle `PAUTA_INTERNAL_SCAN_EVAL=true`), el proyecto PostHog EU está configurado y los consentimientos `scan-telemetry-v2` y `scan-evaluation-image-v1` están activos, una JPEG re-encodada del intento puede encolarse hacia PostHog (`scan_evaluation_image`). En el **canal público** (`production`, `plus.pauta.app`) el cliente bloquea ese envío aunque `VITE_SCAN_EVALUATION_IMAGES` figure en el manifiesto. Sin todas las condiciones del canal interno, no hay salida de fotografía hacia pauta+. Las fronteras entre capas se comprueban con `pnpm run check:boundaries`.
 
@@ -214,6 +215,7 @@ Desde **Historial**, con consentimiento activo `privacy-v2` y el mismo intervalo
 | Ruta impuesta | Rol | Restricción |
 | --- | --- | --- |
 | `android/**` | Proyecto Capacitor Android | Permisos de notificaciones y de cámara; plugin `MedicineBoxRecognizerPlugin` |
+| `ios/**` | Proyecto Capacitor iOS | Mismo cliente web; persistencia `openCapacitorSqlite` sin cifrado en `Library/CapacitorDatabase`. OCR, códigos de barras, recordatorios y PDF nativo siguen en Android |
 | `vite.config.ts`, `index.html`, `tsconfig*.json` | Vite, Tailwind y TypeScript | `webDir` `dist`; `@tailwindcss/vite`; tipos Node en tests (`tsconfig.vitest.json`, `@types/node`) |
 | `src/presentation/**` | React | Sin imports de dominio, infraestructura ni SQLite |
 
@@ -237,7 +239,7 @@ Puerto en dominio; adaptador en infraestructura; orquestación en aplicación; r
 1. Las reglas de calendario y reconciliación se comprueban con Vitest; el navegador no entrega notificaciones nativas.
 2. En **emulador Android** se contrastan, según el plan de cada tarea, programación y cancelación de avisos de pauta, privacidad del texto del aviso, entrega sin conexión, recuperación tras reinicio y apertura de la toma desde la notificación en sesiones manuales. La validación sistemática en **dispositivo físico** (incluidas alarmas exactas y ciclo de vida en hardware) sigue pendiente de prepublicación.
 3. La programación de recordatorios de pauta se valida con pruebas automatizadas y sesiones manuales en emulador; no hay herramientas de prueba expuestas en la UI de producción.
-4. **iOS** queda fuera del alcance de esta entrega. La validación en **dispositivo Android físico** sigue pendiente; no se garantiza comportamiento en hardware real hasta probarlo.
+4. Los recordatorios de iOS quedan fuera de esta fase. La validación en **dispositivo Android físico** sigue pendiente; no se garantiza comportamiento en hardware real hasta probarlo.
 5. No documentar como garantizado un comportamiento nativo no contrastado en la plataforma usada.
 
 ### Restricciones conocidas (Android)
@@ -248,7 +250,10 @@ Puerto en dominio; adaptador en infraestructura; orquestación en aplicación; r
 
 ### Restricciones conocidas (iOS)
 
-- Cliente **iOS fuera del alcance** de esta entrega; sin build ni pruebas documentadas aquí.
+- El proyecto `ios/` está en el repositorio. En esta fase cubre arranque, SQLite local (`openCapacitorSqlite`, `Library/CapacitorDatabase`, sin cifrado) y flujos compartidos.
+- OCR, códigos de barras, recordatorios con aplazamiento y PDF nativo siguen en Android. Sin publicación en App Store.
+- La base queda fuera de la copia automática. Desinstalar puede borrarla. No hay SQLCipher ni copia restaurable.
+- Abrir y ejecutar exige macOS y Xcode. Preparar el proyecto exige CocoaPods. La validación en simulador no consta. Datos ficticios en desarrollo.
 
 ## Intensidad y organización
 
@@ -293,3 +298,4 @@ Funciones async. Reciben sus dependencias en un argumento y devuelven `Promise<R
 | 2026-12-14 | — | Telemetría PostHog del escaneo, opcional | Consentimiento `scan-telemetry-v1` distinto de `privacy-v2`; envío solo con clave y host EU; cola en memoria; payload acotado en dominio y en `before_send` |
 | 2026-12-19 | — | `scheduleKind` y origen histórico en intakes | Cinco tipos en el mismo formulario; PK de intakes con `occurrence_seq`; a demanda sin avisos ni cumplimiento; ver [USAGE.md](USAGE.md) |
 | 2026-12-22 | — | Códigos de barras del envase | ML Kit barcode 17.3.0 bundled (EAN-13, Data Matrix); fusión con OCR y conflicto de CN en revisión; matriz [validation/barcode-scan-matrix.md](validation/barcode-scan-matrix.md) |
+| 2026-12-27 | — | Plataforma iOS en el cliente compartido | `ios/**` presente; organización solo por capa, sin cambio. Persistencia `openCapacitorSqlite` sin cifrado y `iosDatabaseLocation` `Library/CapacitorDatabase`. Compuertas de escaneo, avisos y PDF siguen en Android |
