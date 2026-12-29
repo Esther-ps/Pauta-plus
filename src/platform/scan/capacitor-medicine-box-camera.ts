@@ -56,7 +56,8 @@ export async function captureMedicineBoxPhoto(
   source: MedicineBoxCaptureSource,
   limits: MedicineBoxCameraCaptureLimits,
 ): Promise<MedicineBoxCameraCaptureResult> {
-  if (Capacitor.getPlatform() !== 'android') {
+  const platform = Capacitor.getPlatform();
+  if (platform !== 'android' && platform !== 'ios') {
     return { outcome: 'unavailable' };
   }
 

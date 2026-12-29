@@ -1,6 +1,6 @@
 # Matriz de validación — escaneo de códigos de barras
 
-Casos mínimos para contrastar parseo de dominio y flujo Android. Los IDs enlazan con tests en `src/domain/scan/*.test.ts`, `src/application/scan/*.test.ts`, `src/infrastructure/scan/*.test.ts` y `src/presentation/scan/*.test.tsx`.
+Casos mínimos para contrastar parseo de dominio y flujo Android. Los IDs enlazan con tests en `src/domain/scan/*.test.ts`, `src/application/scan/*.test.ts`, `src/infrastructure/scan/*.test.ts` y `src/presentation/scan/*.test.tsx`. El contraste en iPhone vive en [ios-medicine-box-vision-matrix.md](ios-medicine-box-vision-matrix.md).
 
 ## Automatizado (dominio / cliente)
 
@@ -30,8 +30,8 @@ Registro de contrastes en dispositivo o emulador. **No** marcar como superado lo
 | BC-MAN-OCR-NTIN-01 | CN desde NTIN/GTIN **impreso** (OCR), fotos de envases reales | **Superado** | Sin sustituir validación de barcode directo. |
 | BC-MAN-CIMA-01 | Búsqueda CIMA por CN y por nombre comercial | **Superado** | Tras revisión humana habitual. |
 | BC-MAN-FERPLEX-01 | Ferplex: nombre mal interpretado por OCR | **Superado** | CIMA devuelve resultados tras **corregir manualmente** el nombre en revisión. |
-| BC-MAN-01 | Cámara / galería emulador Pautaplus, medicamentos de laboratorio | **Pendiente** | Contraste sistemático en AVD; no bloquea cierre de #81. |
-| BC-DM-04 | Decodificación **directa** Data Matrix (imagen completa y recorte `regionCropDataMatrix`) | **Pendiente** | Seguimiento: [#84](https://github.com/Esther-ps/Pauta-plus/issues/84). |
-| BC-MAN-GTIN-01 | GTIN sin CN embebido (regla NTIN/712 no aplica) | **Trasladado** | Integración Nomenclátor: [#83](https://github.com/Esther-ps/Pauta-plus/issues/83). |
+| BC-MAN-01 | Cámara / galería emulador Pautaplus, medicamentos de laboratorio | **Pendiente** | Contraste sistemático en AVD; no bloquea el cierre. |
+| BC-DM-04 | Decodificación **directa** Data Matrix (imagen completa y recorte `regionCropDataMatrix`) | **Pendiente** | Queda en seguimiento. |
+| BC-MAN-GTIN-01 | GTIN sin CN embebido (regla NTIN/712 no aplica) | **Trasladado** | Integración Nomenclátor. |
 
-Suplementos y borrador OCR de envases no medicamento: issue abierta [#80](https://github.com/Esther-ps/Pauta-plus/issues/80).
+Suplementos y borrador OCR de envases no medicamento: sigue abierto.

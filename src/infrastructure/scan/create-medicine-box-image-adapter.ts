@@ -243,7 +243,8 @@ export function createMedicineBoxImageAdapter(
 
   return {
     recognitionAvailable(): boolean {
-      return Capacitor.getPlatform() === 'android';
+      const platform = Capacitor.getPlatform();
+      return platform === 'android' || platform === 'ios';
     },
 
     async capture(source: MedicineBoxCaptureSource): Promise<MedicineBoxCaptureResult> {

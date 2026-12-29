@@ -2,6 +2,12 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSCameraUsageDescription</key>
+	<string>La foto del envase se usa para reconocer el texto y los códigos en este dispositivo. No se envía a un servicio de pauta+.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>La foto elegida del envase se usa para reconocer el texto y los códigos en este dispositivo. No se envía a un servicio de pauta+.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>La imagen del envase sirve al reconocimiento local en este dispositivo. pauta+ no añade la foto a la galería.</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>

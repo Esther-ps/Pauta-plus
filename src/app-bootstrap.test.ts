@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createAppRootProps } from './app-bootstrap.js';
+import { createAppRootProps, scanEvaluationImagesEnabledForPlatform } from './app-bootstrap.js';
 import { PRIVACY_PURPOSE_VERSION } from './application/consent/privacy-purpose.js';
 import {
   createFakeConsentRepository,
@@ -118,6 +118,12 @@ describe('mutaciones y recordatorios de pauta+', () => {
     expect(await app.onGrantConsent()).toMatchObject({ ok: true, value: { granted: true, purposeVersion: PRIVACY_PURPOSE_VERSION } });
     expect(await app.onFindSchedules()).toMatchObject({ ok: true, value: [{ id }] });
     expect([...reminders.keys()]).toEqual([`${id}/09:00`]);
+  });
+
+  it('apaga la imagen de evaluación en iOS y la conserva en Android si el build la pide', () => {
+    expect(scanEvaluationImagesEnabledForPlatform('ios', true)).toBe(false);
+    expect(scanEvaluationImagesEnabledForPlatform('android', true)).toBe(true);
+    expect(scanEvaluationImagesEnabledForPlatform('android', false)).toBe(false);
   });
 
   it('ofrece posponer el aviso en iOS y no en el navegador', () => {

@@ -184,6 +184,16 @@ async function openAppPersistenceInternal(): Promise<AppPersistence> {
   };
 }
 
+export function scanEvaluationImagesEnabledForPlatform(
+  platform: string,
+  enabledFromBuild: boolean,
+): boolean {
+  if (platform === 'ios') {
+    return false;
+  }
+  return enabledFromBuild;
+}
+
 export function createAppRootProps(persistence: AppPersistence): AppRootProps {
   const notifications = createCapacitorNotificationScheduler({ openings: persistence.reminderOpenings });
   const clock = () => new Date();
@@ -198,7 +208,10 @@ export function createAppRootProps(persistence: AppPersistence): AppRootProps {
   const productDeps = { products: persistence.products };
   const cima = getCimaMedicinesClient();
   const cimaDeps = { cima };
-  const scanEvaluationImagesEnabled = scanEvaluationImagesEnabledFromVite();
+  const scanEvaluationImagesEnabled = scanEvaluationImagesEnabledForPlatform(
+    Capacitor.getPlatform(),
+    scanEvaluationImagesEnabledFromVite(),
+  );
   const scanTelemetryEnv = scanTelemetryEnvFromVite();
   const isScanTelemetryConsentGranted = async () => {
     const status = await findScanTelemetryConsent({ consent: persistence.optionalConsent });

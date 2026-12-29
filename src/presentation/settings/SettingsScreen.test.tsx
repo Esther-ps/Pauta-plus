@@ -113,7 +113,9 @@ describe('SettingsScreen', () => {
     expect(html).toMatch(/se repiten en el iPhone/i);
     expect(html).toMatch(/cola de avisos sueltos está llena/i);
     expect(html).toMatch(/último aviso ya programado/i);
-    expect(html).not.toContain(SETTINGS_SCAN_TELEMETRY_TOGGLE);
+    expect(html).toContain(SETTINGS_SCAN_TELEMETRY_TOGGLE);
+    expect(html).toContain(SETTINGS_SCAN_TELEMETRY_HELP);
+    expect(html).not.toContain(SETTINGS_SCAN_EVALUATION_IMAGE_TOGGLE);
     expect(html).not.toContain('Android puede retrasar');
     expect(html).not.toMatch(/mg|dosis|comprimido/i);
   });
@@ -162,6 +164,46 @@ describe('SettingsScreen', () => {
     const on = renderSettings(undefined, true);
     expect(on).toContain(WITHDRAW_CONSENT_LABEL);
     expect(on).toMatch(/<input[^>]*checked/);
+  });
+
+  it('en iOS muestra las estadísticas del escaneo y oculta las fotos de prueba', () => {
+    const html = renderSettings(
+      {
+        status: { ok: true, value: { availability: 'enabled', exact: true } },
+        onRequest: async () => undefined,
+        platform: 'ios',
+      },
+      false,
+      {
+        granted: true,
+        onGrant: async () => ({
+          ok: true,
+          value: {
+            granted: true,
+            grantedAt: '2026-01-01T00:00:00.000Z',
+            purposeKey: 'scan-evaluation-image-v1',
+            withdrawnAt: null,
+          },
+        }),
+        onWithdraw: async () => ({
+          ok: true,
+          value: {
+            granted: false,
+            grantedAt: '2026-01-01T00:00:00.000Z',
+            purposeKey: 'scan-evaluation-image-v1',
+            withdrawnAt: '2026-01-02T00:00:00.000Z',
+          },
+        }),
+      },
+    );
+
+    expect(html).toContain(SETTINGS_SCAN_TELEMETRY_TOGGLE);
+    expect(html).toContain('desde Android y desde iOS');
+    expect(html).toContain('PostHog');
+    expect(html).toContain('Unión Europea');
+    expect(html).not.toMatch(/<input[^>]*checked/);
+    expect(html).not.toContain(SETTINGS_SCAN_EVALUATION_IMAGE_TOGGLE);
+    expect(html).not.toContain(SETTINGS_SCAN_EVALUATION_IMAGE_HELP);
   });
 
   it('oculta las fotos de evaluación si el build no está habilitado', () => {
