@@ -2,6 +2,8 @@ import type { Intake, IntakeStatus } from '../../domain/intakes/intake.js';
 import { intakeOccurrenceSeq } from '../../domain/intakes/intake.js';
 import type { IntakeHistoryFilter, IntakeRepository } from '../../domain/intakes/intake-repository.js';
 import { isScheduleKind, type ScheduleKind } from '../../domain/schedules/schedule-kind.js';
+import { occurrenceForRepeatingNotice } from '../../domain/notifications/plan-ios-reminders.js';
+import type { ScheduleWeekday } from '../../domain/schedules/schedule.js';
 import type { SqliteExecutor } from '../../platform/sqlite/sqlite-executor.js';
 import { withSqliteTransaction } from './schedule-version-storage.js';
 
@@ -48,11 +50,37 @@ const columns =
 export function createSqliteIntakeRepository(executor: SqliteExecutor): IntakeRepository {
   return {
     async findReminderKey(token) {
-      const [row] = await executor.query<{ schedule_id: string; planned_date: string; planned_time: string }>(
-        'SELECT schedule_id, planned_date, planned_time FROM reminder_openings WHERE token = ?;',
+      const [row] = await executor.query<{
+        schedule_id: string;
+        planned_date: string;
+        planned_time: string;
+        kind: string | null;
+        frequency: string | null;
+        weekdays_json: string | null;
+        slot_time: string | null;
+      }>(
+        `SELECT schedule_id, planned_date, planned_time, kind, frequency, weekdays_json, slot_time
+         FROM reminder_openings WHERE token = ?;`,
         [token],
       );
-      return row ? { scheduleId: row.schedule_id, plannedDate: row.planned_date, plannedTime: row.planned_time } : null;
+      if (!row) return null;
+      if (row.kind === 'repeat' && (row.frequency === 'daily' || row.frequency === 'weekly') && row.slot_time !== null) {
+        let weekdays: ScheduleWeekday[] = [];
+        if (row.frequency === 'weekly' && row.weekdays_json !== null) {
+          try {
+            const parsed: unknown = JSON.parse(row.weekdays_json);
+            if (Array.isArray(parsed)) {
+              weekdays = parsed.filter((day): day is ScheduleWeekday =>
+                day === 1 || day === 2 || day === 3 || day === 4 || day === 5 || day === 6 || day === 7);
+            }
+          } catch {
+            weekdays = [];
+          }
+        }
+        const occurrence = occurrenceForRepeatingNotice(new Date(), row.slot_time, row.frequency, weekdays);
+        return { scheduleId: row.schedule_id, ...occurrence };
+      }
+      return { scheduleId: row.schedule_id, plannedDate: row.planned_date, plannedTime: row.planned_time };
     },
     async findByKey(key) {
       const seq = intakeOccurrenceSeq(key);

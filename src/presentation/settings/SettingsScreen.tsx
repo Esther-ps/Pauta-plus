@@ -31,9 +31,11 @@ export type SettingsScreenProps = {
   backToPrivacy?: boolean;
   onConsentWithdrawn: () => void;
   onDataWiped: () => void;
+  platform?: 'android' | 'ios' | 'web';
   reminders?: {
     status: Result<ReminderStatus> | null;
     onRequest: () => Promise<void>;
+    platform?: 'android' | 'ios' | 'web';
   };
   scanTelemetry: {
     granted: boolean;
@@ -58,9 +60,11 @@ export function SettingsScreen({
   reminders,
   scanTelemetry,
   scanEvaluationImage,
+  platform,
 }: SettingsScreenProps) {
   const [requestingPermission, setRequestingPermission] = useState(false);
   const reminderStatus = reminders?.status?.ok ? reminders.status.value : null;
+  const reminderPlatform = platform ?? reminders?.platform ?? 'android';
 
   return (
     <main className="w-full min-h-0 bg-base-200">
@@ -80,7 +84,7 @@ export function SettingsScreen({
               <div className="pauta-text-support space-y-2" role="status">
                 {!reminders.status && <p>Comprobando los permisos de notificaciones…</p>}
                 {reminderStatus?.availability === 'unsupported' && (
-                  <p>Los recordatorios de pauta+ están disponibles en Android.</p>
+                  <p>El navegador no programa estos avisos.</p>
                 )}
                 {reminderStatus?.availability === 'consent-required' && (
                   <p>Activa el consentimiento en pauta+ para programar los recordatorios.</p>
@@ -88,7 +92,13 @@ export function SettingsScreen({
                 {reminderStatus?.availability === 'prompt' && (
                   <p>Permite las notificaciones para recibir avisos a las horas de tus pautas activas.</p>
                 )}
-                {reminderStatus?.availability === 'denied' && (
+                {reminderStatus?.availability === 'denied' && reminderPlatform === 'ios' && (
+                  <p>
+                    Las notificaciones están desactivadas. No queda ningún aviso de pauta programado. Puedes activarlas
+                    en Ajustes del iPhone, en Notificaciones, pauta+.
+                  </p>
+                )}
+                {reminderStatus?.availability === 'denied' && reminderPlatform !== 'ios' && (
                   <p>
                     Las notificaciones están desactivadas. Puedes activarlas en Ajustes de Android, en Aplicaciones →
                     pauta+ → Notificaciones.
@@ -97,7 +107,21 @@ export function SettingsScreen({
                 {reminderStatus?.availability === 'enabled' ? (
                   <>
                     <p>Notificaciones permitidas.</p>
-                    {!reminderStatus.exact ? (
+                    {reminderPlatform === 'ios' ? (
+                      <p>
+                        Las pautas diarias y semanales sin fecha de fin, ya empezadas, se repiten en el iPhone aunque no
+                        abras la aplicación. Una toma de una sola vez, una pauta con fecha de fin o un ciclo solo cubre las
+                        próximas ocurrencias que caben en la cola.
+                      </p>
+                    ) : null}
+                    {reminderStatus.limited ? (
+                      <p>
+                        {reminderPlatform === 'ios'
+                          ? 'La cola de avisos sueltos está llena. Esas ocurrencias llegan hasta el último aviso ya programado; el resto se intenta al abrir la aplicación.'
+                          : 'No caben más avisos en este momento. El resto se intentará al volver a abrir la aplicación.'}
+                      </p>
+                    ) : null}
+                    {reminderPlatform === 'android' && !reminderStatus.exact ? (
                       <p>
                         Android puede retrasar los avisos. Puedes comprobar el permiso de alarmas exactas en Ajustes de
                         Android.
@@ -122,16 +146,18 @@ export function SettingsScreen({
             </section>
           ) : null}
 
-          <ScanTelemetryToggle
-            title={SETTINGS_SCAN_TELEMETRY_TITLE}
-            body={SETTINGS_SCAN_TELEMETRY_HELP}
-            toggleLabel={SETTINGS_SCAN_TELEMETRY_TOGGLE}
-            granted={scanTelemetry.granted}
-            onGrant={scanTelemetry.onGrant}
-            onWithdraw={scanTelemetry.onWithdraw}
-          />
+          {reminderPlatform !== 'ios' ? (
+            <ScanTelemetryToggle
+              title={SETTINGS_SCAN_TELEMETRY_TITLE}
+              body={SETTINGS_SCAN_TELEMETRY_HELP}
+              toggleLabel={SETTINGS_SCAN_TELEMETRY_TOGGLE}
+              granted={scanTelemetry.granted}
+              onGrant={scanTelemetry.onGrant}
+              onWithdraw={scanTelemetry.onWithdraw}
+            />
+          ) : null}
 
-          {scanEvaluationImage ? (
+          {reminderPlatform !== 'ios' && scanEvaluationImage ? (
             <ScanEvaluationImageToggle
               title={SETTINGS_SCAN_EVALUATION_IMAGE_TITLE}
               body={SETTINGS_SCAN_EVALUATION_IMAGE_HELP}

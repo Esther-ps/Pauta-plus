@@ -38,7 +38,7 @@ const schedule: Schedule = {
   status: 'active',
 };
 
-function setup(platform: 'android' | 'web' = 'android') {
+function setup(platform: 'android' | 'web' | 'ios' = 'android') {
   const postponements = createFakePostponementRepository();
   const postponedInventory = new Map<string, PostponedScheduleReminder>();
   const intakeRows = new Map<string, Intake>();
@@ -67,6 +67,8 @@ function setup(platform: 'android' | 'web' = 'android') {
     }),
     cancelPostponedReminder: async (key) => { postponedInventory.delete(keyOf(key)); },
     listenForReminderOpen: async () => async () => undefined,
+    dismissPautaNotifications: async () => undefined,
+    scheduleLimitReached: () => false,
   } satisfies ScheduleReminderScheduler;
   const deps = {
     consent: createFakeConsentRepository(grantedConsent(PRIVACY_PURPOSE_VERSION)),
@@ -146,7 +148,73 @@ describe('postpone reminder occurrence', () => {
     });
   });
 
-  it('rechaza intervalos inválidos, tomas no pendientes y plataformas no Android', async () => {
+  it('aplaza una toma en iOS con un intervalo permitido', async () => {
+    const { deps, intakeRows, postponedInventory } = setup('ios');
+    const occurrence: Intake = {
+      scheduleId: schedule.id,
+      plannedDate: '2026-03-02',
+      plannedTime: '08:00',
+      occurrenceSeq: 0,
+      plannedAt: '2026-03-02T08:00:00.000Z',
+      actualAt: null,
+      status: 'pending',
+      productId: product.id,
+      productName: product.name,
+      doseAmount: schedule.doseAmount,
+      doseUnit: schedule.doseUnit,
+      intakeOrigin: 'scheduled',
+      scheduleKindAtRecord: 'continuous',
+    };
+    const key = `${occurrence.scheduleId}/${occurrence.plannedDate}/${occurrence.plannedTime}`;
+    intakeRows.set(key, occurrence);
+
+    for (const intervalMinutes of [5, 10, 15, 30] as const) {
+      expect(await postponeReminderOccurrence(deps, { ...occurrence, intervalMinutes })).toMatchObject({
+        ok: true,
+        value: { postponedUntil: `2026-03-02T08:${String(intervalMinutes).padStart(2, '0')}:00.000Z` },
+      });
+    }
+
+    expect([...postponedInventory.values()]).toEqual([
+      expect.objectContaining({ postponedUntil: '2026-03-02T08:30:00.000Z' }),
+    ]);
+    expect(intakeRows.get(key)).toMatchObject({
+      status: 'pending',
+      plannedAt: '2026-03-02T08:00:00.000Z',
+      plannedTime: '08:00',
+    });
+    expect(deps.notifications.schedulePostponedReminder).toHaveBeenCalledTimes(4);
+  });
+
+  it('no confirma el aplazamiento de iOS si el aviso no queda programado', async () => {
+    const { deps, postponements, postponedInventory, intakeRows } = setup('ios');
+    const occurrence: Intake = {
+      scheduleId: schedule.id,
+      plannedDate: '2026-03-02',
+      plannedTime: '08:00',
+      occurrenceSeq: 0,
+      plannedAt: '2026-03-02T08:00:00.000Z',
+      actualAt: null,
+      status: 'pending',
+      productId: product.id,
+      productName: product.name,
+      doseAmount: schedule.doseAmount,
+      doseUnit: schedule.doseUnit,
+      intakeOrigin: 'scheduled',
+      scheduleKindAtRecord: 'continuous',
+    };
+    intakeRows.set(`${occurrence.scheduleId}/${occurrence.plannedDate}/${occurrence.plannedTime}`, occurrence);
+    deps.notifications.schedulePostponedReminder = vi.fn(async () => undefined);
+
+    expect(await postponeReminderOccurrence(deps, { ...occurrence, intervalMinutes: 10 })).toMatchObject({
+      ok: false,
+      code: 'technical.unexpected',
+    });
+    expect(postponements.items).toEqual([]);
+    expect([...postponedInventory.values()]).toEqual([]);
+  });
+
+  it('rechaza intervalos inválidos, tomas no pendientes y el navegador', async () => {
     const { deps, intakeRows } = setup();
     const key = { scheduleId: schedule.id, plannedDate: '2026-03-02', plannedTime: '08:00' };
     intakeRows.set(`${key.scheduleId}/${key.plannedDate}/${key.plannedTime}`, {
@@ -174,5 +242,38 @@ describe('postpone reminder occurrence', () => {
     expect(await postponeReminderOccurrence(web.deps, { ...key, intervalMinutes: 10 })).toMatchObject({
       code: 'notification.unavailable',
     });
+
+    const ios = setup('ios');
+    expect(await postponeReminderOccurrence(ios.deps, { ...key, intervalMinutes: 7 })).toMatchObject({
+      code: 'reminder.postpone_interval_invalid',
+    });
+    ios.intakeRows.set(`${key.scheduleId}/${key.plannedDate}/${key.plannedTime}`, {
+      ...key,
+      occurrenceSeq: 0,
+      plannedAt: '2026-03-02T08:00:00.000Z',
+      actualAt: '2026-03-02T08:10:00.000Z',
+      status: 'taken',
+      productId: product.id,
+      productName: product.name,
+      doseAmount: schedule.doseAmount,
+      doseUnit: schedule.doseUnit,
+      intakeOrigin: 'scheduled',
+      scheduleKindAtRecord: 'continuous',
+    });
+    expect(await postponeReminderOccurrence(ios.deps, { ...key, intervalMinutes: 10 })).toMatchObject({
+      code: 'reminder.postpone_not_allowed',
+    });
+  });
+
+  it('rechaza aplazar fuera de Android e iOS', async () => {
+    const web = setup('web');
+    expect(await postponeReminderOccurrence(web.deps, {
+      scheduleId: schedule.id,
+      plannedDate: '2026-03-02',
+      plannedTime: '08:00',
+      intervalMinutes: 10,
+    })).toMatchObject({ code: 'notification.unavailable' });
+    expect(web.deps.notifications.schedulePostponedReminder).not.toHaveBeenCalled();
+    expect(web.deps.notifications.scheduleReminder).not.toHaveBeenCalled();
   });
 });

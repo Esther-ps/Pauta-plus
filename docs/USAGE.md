@@ -8,7 +8,7 @@ Tras aceptar el consentimiento (`privacy-v2`), la app muestra la barra inferior 
 
 | Pestaña | Uso |
 | --- | --- |
-| **Hoy** | Panel diario: tomas del día, progreso, posponer aviso (Android). |
+| **Hoy** | Panel diario: tomas del día, progreso, posponer aviso (Android e iOS). |
 | **Medicación** | Catálogo de medicamentos y suplementos; acceso a **Pautas**; escaneo de envase (Android). |
 | **Vademécum** | Búsqueda y ficha **CIMA-AEMPS** (requiere red en esta pantalla). |
 | **Historial** | Historial filtrado, resumen visual e **informe PDF** local. |
@@ -20,7 +20,7 @@ Algunas pantallas secundarias (p. ej. editor de pautas) muestran **volver** haci
 
 - **Mobile first:** diseño orientado al móvil; cliente empaquetado con Capacitor.
 - **Cliente objetivo:** **Android** en producción; **navegador** para desarrollo y pruebas funcionales.
-- **iOS:** proyecto en el mismo repositorio (`@capacitor/ios` 9.1.1, `plus.pauta.app`). Abrir y ejecutar exige macOS y Xcode. Preparar el proyecto exige CocoaPods. En Windows se instala, se prueba, se compila la web y se sincroniza Android. El recorrido manual de esta fase, con **datos ficticios**, es: consentimiento, una pauta, cierre y reapertura, y la barra inferior. OCR, códigos de barras, aplazamiento de recordatorios y PDF nativo no forman parte de ese recorrido. Este procedimiento describe el recorrido; la validación en simulador no consta. Desinstalar puede borrar la base. La base iOS queda fuera de la copia automática y no hay copia restaurable de SQLite.
+- **iOS:** proyecto en el mismo repositorio (`@capacitor/ios` 9.1.1, `plus.pauta.app`). Abrir y ejecutar exige macOS y Xcode. Preparar el proyecto exige CocoaPods. En Windows se instala, se prueba, se compila la web y se sincroniza Android. Con **datos ficticios**, el recorrido manual incluye consentimiento, una pauta, cierre y reapertura, y la barra inferior. El diálogo de permiso solo sale desde **Ajustes**, con `requestPermission`. Alta y edición reconcilian sin pedirlo. Si se deniega el permiso, Ajustes explica que no quedan avisos y cómo activarlos en el sistema. Posponer está en **Hoy** también en iOS. Una pauta diaria o semanal sin fecha de fin, ya empezada, se repite en el calendario del iPhone aunque la aplicación no se abra. Una toma de una sola vez, una pauta con fecha de fin, un ciclo o el día aplazado ocupan avisos sueltos, como máximo los que caben en la cola de 64. Esos avisos no salen del dispositivo y no consultan CIMA ni PostHog. En un iPhone, el 2026-12-29, un aviso llegó con conexión y no en modo avión; tras pasar el aviso al calendario del dispositivo, la dosis única y la pauta diaria llegaron en modo avión con la pantalla bloqueada. Siguen sin contrastar la cola llena y varios días con la aplicación cerrada. OCR, códigos de barras y PDF nativo quedan fuera de ese recorrido. Desinstalar puede borrar la base. La base iOS queda fuera de la copia automática y no hay copia restaurable de SQLite.
 - **Validación pendiente:** comprobación sistemática en **dispositivo Android físico** (recordatorios en background, OCR, modo avión, etc.).
 - **Escritorio:** fuera de alcance como producto.
 
@@ -133,7 +133,7 @@ La suite automatizada cubre migración, SQL.js y reconciliación en código; en 
 
 ## Notificación de prueba
 
-Los permisos de notificación de pauta se solicitan al activar recordatorios desde **Ajustes** o al crear o editar una pauta con avisos.
+El diálogo de permiso de notificación solo sale desde **Ajustes**, con `requestPermission`. Alta y edición reconcilian sin pedirlo.
 
 ## Stack (resumen)
 

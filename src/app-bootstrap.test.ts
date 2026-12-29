@@ -29,7 +29,7 @@ const fields: ScheduleFieldInput = {
   times: ['09:00'], frequency: 'daily', startDate: `${new Date().getFullYear() + 1}-01-01`,
 };
 
-function setup() {
+function setup(platform: 'android' | 'ios' | 'web' = 'android') {
   const rows = new Map<string, Schedule>();
   const schedules: ScheduleRepository = {
     async findAll() { return [...rows.values()]; },
@@ -56,7 +56,7 @@ function setup() {
   const reminders = new Map<string, ScheduleReminder>();
   const postponed = new Map<string, { scheduleId: string; plannedDate: string; plannedTime: string; postponedUntil: string }>();
   const notifications = {
-    platform: () => 'android',
+    platform: () => platform,
     requestPermission: async () => 'granted',
     checkPermission: async () => 'granted',
     checkExactPermission: async () => 'granted',
@@ -76,11 +76,22 @@ function setup() {
       postponed.delete(`${key.scheduleId}/${key.plannedDate}/${key.plannedTime}`);
     },
     listenForReminderOpen: async () => async () => undefined,
+    dismissPautaNotifications: async () => undefined,
+    scheduleLimitReached: () => false,
   } satisfies ScheduleReminderScheduler;
   nativeScheduler = notifications;
   const postponements = createFakePostponementRepository();
   const app = createAppRootProps({
-    products, schedules, consent, optionalConsent, intakes, intakeSchedules, postponements, wiper, close: async () => undefined,
+    products, schedules, consent, optionalConsent, intakes, intakeSchedules, postponements, wiper,
+    reminderOpenings: {
+      async save() {},
+      async list() { return []; },
+      async deleteOccurrence() {},
+      async deleteSlot() {},
+      async deleteByNotificationId() {},
+      async deleteAll() {},
+    },
+    close: async () => undefined,
   });
 
   async function register() {
@@ -107,6 +118,13 @@ describe('mutaciones y recordatorios de pauta+', () => {
     expect(await app.onGrantConsent()).toMatchObject({ ok: true, value: { granted: true, purposeVersion: PRIVACY_PURPOSE_VERSION } });
     expect(await app.onFindSchedules()).toMatchObject({ ok: true, value: [{ id }] });
     expect([...reminders.keys()]).toEqual([`${id}/09:00`]);
+  });
+
+  it('ofrece posponer el aviso en iOS y no en el navegador', () => {
+    expect(setup('ios').app.reminderPostponeAvailable).toBe(true);
+    expect(setup('ios').app.notificationPlatform).toBe('ios');
+    expect(setup('web').app.reminderPostponeAvailable).toBe(false);
+    expect(setup('android').app.reminderPostponeAvailable).toBe(true);
   });
 
   it('reconcilia al guardar, editar, pausar, reanudar y eliminar una pauta', async () => {

@@ -70,6 +70,7 @@ Las viñetas son el nombre npm. El identificador Context7 es el que devolvió la
 - @capacitor/camera
 - @capacitor/core
 - @capacitor/filesystem
+- @capacitor/ios
 - @capacitor/local-notifications
 - @capacitor/share
 - jeep-sqlite
@@ -103,6 +104,7 @@ Las viñetas son el nombre npm. El identificador Context7 es el que devolvió la
 | @capacitor/camera | producción | ^9.0.0 | sin librería propia | https://capacitorjs.com/docs/apis/camera |
 | @capacitor/core | producción | ^9.1.1 | sin librería propia para la v9 | https://capacitorjs.com |
 | @capacitor/filesystem | producción | ^9.0.0 | /ionic-team/capacitor-filesystem | La librería incluye v9.0.0 |
+| @capacitor/ios | producción | 9.1.1 | sin librería propia | https://capacitorjs.com/docs/ios |
 | @capacitor/local-notifications | producción | ^9.0.0 | sin librería propia | https://capacitorjs.com/docs/apis/local-notifications |
 | @capacitor/share | producción | ^9.0.2 | sin librería propia | https://capacitorjs.com/docs/apis/share |
 | jeep-sqlite | producción | 2.7.2 | sin resultado de este paquete | https://github.com/jepiqueau/jeep-sqlite |

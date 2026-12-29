@@ -116,7 +116,7 @@ describe('SQLite intakes persistence', () => {
     await repo.saveMany([{ ...sample, status: 'pending', actualAt: null }, { ...sample, plannedTime: '09:00' }]);
     expect(await repo.findByDate('2026-03-02')).toHaveLength(2);
     expect(await repo.findHistory({ fromDate: '2026-03-02', throughDate: '2026-03-02', productId: 'product-demo' })).toHaveLength(2);
-    await sql.execute("INSERT INTO reminder_openings VALUES ('token-demo','schedule-demo','2026-03-02','08:00');");
+    await sql.execute("INSERT INTO reminder_openings (token, schedule_id, planned_date, planned_time) VALUES ('token-demo','schedule-demo','2026-03-02','08:00');");
     expect(await repo.findReminderKey!('token-demo')).toEqual({ scheduleId: 'schedule-demo', plannedDate: '2026-03-02', plannedTime: '08:00' });
     db.close();
   });
@@ -135,7 +135,7 @@ describe('SQLite intakes persistence', () => {
       { valid_through: '2026-03-10', valid_through_instant: cutoff.toISOString() },
     ]);
     await createSqliteIntakeRepository(sql).save(sample);
-    await sql.execute("INSERT INTO reminder_openings VALUES ('token-demo','schedule-demo','2026-03-02','08:00');");
+    await sql.execute("INSERT INTO reminder_openings (token, schedule_id, planned_date, planned_time) VALUES ('token-demo','schedule-demo','2026-03-02','08:00');");
     await sql.execute("INSERT INTO consent_state VALUES (1,'2026-03-01T00:00:00Z','privacy-v1',NULL);");
     await createSqliteLocalDataWiper(sql).wipeAll();
     expect(await sql.query('SELECT * FROM intakes;')).toHaveLength(0);
@@ -155,7 +155,7 @@ describe('SQLite intakes persistence', () => {
       ] });
       const resolved = await deps.intakes.findByKey({ scheduleId: schedule.id, plannedDate: date, plannedTime: '21:00' });
       await deps.intakes.save({ ...resolved!, status: 'taken', actualAt: deps.clock().toISOString() });
-      await sql.execute('INSERT INTO reminder_openings VALUES (?, ?, ?, ?);', [token, schedule.id, date, '18:00']);
+      await sql.execute('INSERT INTO reminder_openings (token, schedule_id, planned_date, planned_time) VALUES (?, ?, ?, ?);', [token, schedule.id, date, '18:00']);
       setNow('2026-03-01T12:00:00');
       await schedules.save({ ...schedule, status: 'paused' });
 
@@ -177,7 +177,7 @@ describe('SQLite intakes persistence', () => {
       setNow('2026-03-01T10:00:00');
       await products.save({ ...product, name: 'Producto ficticio editado' });
       setNow('2026-03-01T13:00:00');
-      await sql.execute('INSERT INTO reminder_openings VALUES (?, ?, ?, ?);', [token, schedule.id, '2026-03-01', '12:00']);
+      await sql.execute('INSERT INTO reminder_openings (token, schedule_id, planned_date, planned_time) VALUES (?, ?, ?, ?);', [token, schedule.id, '2026-03-01', '12:00']);
       await schedules.save({ ...schedule, doseAmount: '2', status: 'paused' });
       setNow('2026-03-01T19:00:00');
       await schedules.save({ ...schedule, doseAmount: '3' });
@@ -245,8 +245,8 @@ describe('SQLite intakes persistence', () => {
       await schedules.save({ ...schedule, status: 'paused' });
 
       // Simulate a reference left by a reminder delivery near the schedule change.
-      await sql.execute('INSERT INTO reminder_openings VALUES (?, ?, ?, ?);', [token, key.scheduleId, date, key.plannedTime]);
-      await sql.execute('INSERT INTO reminder_openings VALUES (?, ?, ?, ?);', ['other-token', other.scheduleId, date, other.plannedTime]);
+      await sql.execute('INSERT INTO reminder_openings (token, schedule_id, planned_date, planned_time) VALUES (?, ?, ?, ?);', [token, key.scheduleId, date, key.plannedTime]);
+      await sql.execute('INSERT INTO reminder_openings (token, schedule_id, planned_date, planned_time) VALUES (?, ?, ?, ?);', ['other-token', other.scheduleId, date, other.plannedTime]);
       await sql.execute(`CREATE TRIGGER reject_intake_delete BEFORE DELETE ON intakes
         BEGIN SELECT RAISE(ABORT, 'delete failed'); END;`);
       expect(await correctIntake(deps, { ...key, status: 'pending' })).toMatchObject({ ok: false, kind: 'TECHNICAL' });
@@ -296,7 +296,7 @@ describe('SQLite intakes persistence', () => {
     try {
       const date = '2026-03-01';
       await findDailyIntakes(deps, date);
-      await sql.execute('INSERT INTO reminder_openings VALUES (?, ?, ?, ?);', [token, schedule.id, date, '18:00']);
+      await sql.execute('INSERT INTO reminder_openings (token, schedule_id, planned_date, planned_time) VALUES (?, ?, ?, ?);', [token, schedule.id, date, '18:00']);
       setNow('2026-03-01T12:30:00');
       await expect(schedules.save({ ...schedule, productId: 'missing' })).rejects.toThrow('schedule requires an active product');
 

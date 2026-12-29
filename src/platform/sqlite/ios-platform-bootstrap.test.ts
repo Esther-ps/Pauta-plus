@@ -97,6 +97,15 @@ describe('arranque de la plataforma iOS', () => {
     expect(packageJson.scripts['ios:prepare']).toBe('pnpm run build && pnpm run cap:sync:ios');
   });
 
+  it('presents local notifications as banner, list and sound', () => {
+    const infoPlist = readFileSync('ios/App/App/Info.plist', 'utf8');
+    expect(config.plugins?.LocalNotifications).toEqual({
+      presentationOptions: ['banner', 'list', 'sound'],
+    });
+    expect(infoPlist).not.toContain('UIBackgroundModes');
+    expect(infoPlist).not.toContain('remote-notification');
+  });
+
   it('places the ios database outside automatic backup without encryption', () => {
     expect(config.plugins?.CapacitorSQLite).toEqual({
       iosDatabaseLocation: 'Library/CapacitorDatabase',

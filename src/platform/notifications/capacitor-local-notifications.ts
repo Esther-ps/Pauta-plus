@@ -44,49 +44,99 @@ export async function requestLocalNotificationPermission(): Promise<'granted' | 
   return requested.display === 'granted' ? 'granted' : 'denied';
 }
 
+export type LocalNotificationCalendar = {
+  year?: number;
+  month?: number;
+  day?: number;
+  weekday?: number;
+  hour: number;
+  minute: number;
+};
+
 export async function scheduleLocalNotification(input: {
   id: number;
   title: string;
   body: string;
-  at: Date;
+  at?: Date;
+  on?: LocalNotificationCalendar;
+  extra?: Record<string, unknown>;
 }): Promise<void> {
+  // iOS turns `at` into UNTimeIntervalNotificationTrigger. That interval did not
+  // arrive in airplane mode. `on` is UNCalendarNotificationTrigger and stays on device.
+  const schedule = input.on !== undefined ? { on: input.on } : { at: input.at };
   await LocalNotifications.schedule({
     notifications: [
       {
         id: input.id,
         title: input.title,
         body: input.body,
-        schedule: { at: input.at },
+        schedule,
+        extra: input.extra,
       },
     ],
   });
 }
 
+export type PendingLocalNotification = {
+  id: number;
+  title: string;
+  body: string;
+  extra: unknown;
+};
+
 export async function listPendingLocalNotificationIds(): Promise<number[]> {
+  const pending = await listPendingLocalNotifications();
+  return pending.map((notification) => notification.id);
+}
+
+export async function listPendingLocalNotifications(): Promise<PendingLocalNotification[]> {
   const pending = await LocalNotifications.getPending();
-  return pending.notifications.map((notification) => notification.id);
+  return pending.notifications.map((notification) => ({
+    id: notification.id,
+    title: notification.title,
+    body: notification.body,
+    extra: notification.extra,
+  }));
 }
 
 export async function cancelLocalNotification(id: number): Promise<void> {
-  await LocalNotifications.cancel({ notifications: [{ id }] });
+  await cancelLocalNotifications([id]);
+}
+
+export async function cancelLocalNotifications(ids: readonly number[]): Promise<void> {
+  if (ids.length === 0) return;
+  await LocalNotifications.cancel({ notifications: ids.map((id) => ({ id })) });
+}
+
+export async function listDeliveredLocalNotifications(): Promise<PendingLocalNotification[]> {
+  const delivered = await LocalNotifications.getDeliveredNotifications();
+  return delivered.notifications.map((notification) => ({
+    id: notification.id,
+    title: notification.title,
+    body: notification.body,
+    extra: notification.extra,
+  }));
+}
+
+export async function removeDeliveredLocalNotifications(ids: readonly number[]): Promise<void> {
+  if (ids.length === 0) return;
+  await LocalNotifications.removeDeliveredNotificationsById({ ids: [...ids] });
 }
 
 export async function checkLocalNotificationPermission() {
-  if (readCapacitorPlatform() !== 'android') {
-    return 'denied';
-  }
+  const platform = readCapacitorPlatform();
+  if (platform === 'web') return 'denied';
   const { display } = await LocalNotifications.checkPermissions();
-  if (display !== 'granted') {
-    return display;
-  }
+  if (platform === 'ios') return display;
+  if (display !== 'granted') return display;
   const { enabled } = await androidReminders.isDisplayEnabled();
   return enabled ? 'granted' : 'denied';
 }
 
 export async function checkExactLocalNotificationPermission() {
-  if (readCapacitorPlatform() !== 'android') {
-    return 'denied';
-  }
+  const platform = readCapacitorPlatform();
+  if (platform === 'ios') return 'granted';
+  if (platform !== 'android') return 'denied';
   const { exact_alarm } = await LocalNotifications.checkExactNotificationSetting();
   return exact_alarm === 'granted' ? 'granted' : 'denied';
 }
@@ -100,6 +150,7 @@ export async function listAndroidScheduleReminders(): Promise<AndroidReminder[]>
 }
 
 export async function scheduleAndroidReminder(reminder: AndroidReminder): Promise<void> {
+  if (readCapacitorPlatform() !== 'android') return;
   await androidReminders.scheduleReminder(reminder);
 }
 
@@ -132,7 +183,7 @@ export async function cancelPostponedAndroidReminder(key: IntakeOccurrenceKey): 
 export type OpenedScheduleReminder = { token?: string };
 
 export async function listenForAndroidReminderOpen(listener: (reminder: OpenedScheduleReminder) => void) {
-  if (readCapacitorPlatform() !== 'android') {
+  if (readCapacitorPlatform() === 'web') {
     return async () => {};
   }
   const handle = await LocalNotifications.addListener('localNotificationActionPerformed', (action) => {
@@ -147,7 +198,7 @@ export async function listenForAndroidReminderOpen(listener: (reminder: OpenedSc
 }
 
 export async function listenForAndroidReminderPostpone(listener: () => void) {
-  if (readCapacitorPlatform() !== 'android') {
+  if (readCapacitorPlatform() === 'web') {
     return async () => {};
   }
   const handle = await LocalNotifications.addListener('localNotificationActionPerformed', (action) => {

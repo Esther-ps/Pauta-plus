@@ -61,6 +61,7 @@ import { createSqliteIntakeRepository } from './infrastructure/intakes/sqlite-in
 import { createSqliteIntakeScheduleSource } from './infrastructure/intakes/sqlite-intake-schedule-source.js';
 import { migrateUserSchema } from './infrastructure/sqlite/migrate-user-schema.js';
 import { createCapacitorNotificationScheduler } from './infrastructure/notifications/capacitor-notification-scheduler.js';
+import { createSqliteReminderOpeningStore } from './infrastructure/notifications/sqlite-reminder-opening-store.js';
 import { listenForAndroidReminderPostpone } from './platform/notifications/capacitor-local-notifications.js';
 import { createSqliteReminderPostponementRepository } from './infrastructure/notifications/sqlite-reminder-postponement-repository.js';
 import type { CimaMedicinesPort } from './domain/cima/cima-medicines-port.js';
@@ -116,6 +117,7 @@ export type AppPersistence = {
   consent: ConsentRepository;
   optionalConsent: OptionalConsentRepository;
   wiper: LocalDataWiper;
+  reminderOpenings: ReturnType<typeof createSqliteReminderOpeningStore>;
   close: () => Promise<void>;
 };
 
@@ -177,12 +179,13 @@ async function openAppPersistenceInternal(): Promise<AppPersistence> {
     consent: createSqliteConsentRepository(handle.executor),
     optionalConsent: createSqliteOptionalConsentRepository(handle.executor),
     wiper: createSqliteLocalDataWiper(handle.executor),
+    reminderOpenings: createSqliteReminderOpeningStore(handle.executor),
     close: handle.close,
   };
 }
 
 export function createAppRootProps(persistence: AppPersistence): AppRootProps {
-  const notifications = createCapacitorNotificationScheduler();
+  const notifications = createCapacitorNotificationScheduler({ openings: persistence.reminderOpenings });
   const clock = () => new Date();
   const ids = { next: () => crypto.randomUUID() };
   const medicationReportRenderer = createJsPdfMedicationReportRenderer();
@@ -300,6 +303,7 @@ export function createAppRootProps(persistence: AppPersistence): AppRootProps {
     onWithdrawConsent: () => reconcileAfter(() => withdrawConsent(consentDeps)),
     onWipeLocalData: () =>
       reconcileAfter(async () => {
+        await notifications.dismissPautaNotifications();
         const wiped = await wipeLocalData({ wiper: persistence.wiper });
         if (wiped.ok) {
           await medicineBoxScanTelemetry.optOut();
@@ -382,7 +386,9 @@ export function createAppRootProps(persistence: AppPersistence): AppRootProps {
     onRecordIntake: (input: IntakeChange) => reconcileAfter(() => recordIntake(intakeDeps, input)),
     onCorrectIntake: (input: IntakeChange) => reconcileAfter(() => correctIntake(intakeDeps, input)),
     onPostponeReminderOccurrence: (input) => runLocalWork(() => postponeReminderOccurrence(reminderDeps, input)),
-    reminderPostponeAvailable: reminderDeps.notifications.platform() === 'android',
+    reminderPostponeAvailable: reminderDeps.notifications.platform() === 'android'
+      || reminderDeps.notifications.platform() === 'ios',
+    notificationPlatform: reminderDeps.notifications.platform(),
     onRegisterProduct: (command) =>
       runLocalWork(() => registerProduct({ ...productDeps, consent: persistence.consent, ids }, command)),
     onFindCimaMedicines: (command) => findCimaMedicines(cimaDeps, command),

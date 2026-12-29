@@ -23,7 +23,8 @@ export async function postponeReminderOccurrence(
   deps: ReconcileScheduleRemindersDeps,
   input: PostponeReminderOccurrenceInput,
 ): Promise<Result<ReminderPostponement>> {
-  if (deps.notifications.platform() !== 'android') {
+  const platform = deps.notifications.platform();
+  if (platform !== 'android' && platform !== 'ios') {
     return { ok: false, ...notificationUnavailable() };
   }
   if (!isAllowedPostponeInterval(input.intervalMinutes)) {
@@ -54,7 +55,21 @@ export async function postponeReminderOccurrence(
     };
     await deps.postponements.save(postponement);
     const reconciled = await reconcileScheduleReminders(deps);
-    if (!reconciled.ok) return reconciled;
+    if (!reconciled.ok) {
+      if (platform === 'ios') await deps.postponements.deleteByOccurrence(postponement);
+      return reconciled;
+    }
+    if (platform === 'ios') {
+      const placed = (await deps.notifications.listPostponedReminders()).some((item) =>
+        item.scheduleId === postponement.scheduleId &&
+        item.plannedDate === postponement.plannedDate &&
+        item.plannedTime === postponement.plannedTime &&
+        item.postponedUntil === postponement.postponedUntil);
+      if (!placed) {
+        await deps.postponements.deleteByOccurrence(postponement);
+        return technicalUnexpected();
+      }
+    }
     return { ok: true, value: postponement };
   } catch {
     return technicalUnexpected();
