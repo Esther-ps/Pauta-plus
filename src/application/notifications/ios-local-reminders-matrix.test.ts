@@ -18,20 +18,40 @@ const deviceRows = [
   'IOS-POST-02',
   'IOS-PAYLOAD-01',
   'IOS-WINDOW-01',
+  'IOS-PAUSE-01',
+  'IOS-SET-01',
+  'IOS-SCAN-01',
+];
+
+const passedRows = [
+  'IOS-PERM-01',
+  'IOS-ONCE-01',
+  'IOS-TEXT-01',
+  'IOS-OFFLINE-01',
+  'IOS-PAUSE-01',
+  'IOS-SET-01',
+  'IOS-SCAN-01',
 ];
 
 describe('matriz de recordatorios locales en iPhone', () => {
-  it('la matriz de iPhone deja pendientes las filas de dispositivo', () => {
+  it('marca solo las filas contrastadas en el iPhone y deja pendiente el resto', () => {
     expect(matrix).toContain('Recordatorio de pauta+');
     expect(matrix).toContain('Abre la aplicación para consultar el detalle.');
     expect(matrix).toContain('nombre de producto');
-    expect(matrix).not.toMatch(/- \[x\]/i);
+    expect(matrix).toContain('no en modo avión');
+    expect(matrix).toContain('llegaron en modo avión');
 
     const lines = matrix.split(/\r?\n/).filter((line) => line.startsWith('| IOS-'));
     expect(lines.map((line) => line.split('|')[1]?.trim())).toEqual(deviceRows);
     for (const line of lines) {
-      expect(line).toContain('| - [ ] |');
-      expect(line).toContain('| Pendiente |');
+      const id = line.split('|')[1]?.trim();
+      if (passedRows.includes(id ?? '')) {
+        expect(line).toContain('| - [x] |');
+        expect(line).toContain('| Superada |');
+      } else {
+        expect(line).toContain('| - [ ] |');
+        expect(line).toContain('| Pendiente |');
+      }
     }
   });
 });
