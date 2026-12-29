@@ -224,18 +224,30 @@ public class MedicineBoxRecognizerPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     private func deleteIfTemporary(_ url: URL) {
-        let path = url.resolvingSymlinksInPath().standardizedFileURL.path
+        let fileURL = url.resolvingSymlinksInPath().standardizedFileURL
+        guard isFileInsideTemporaryRoot(fileURL.path) else {
+            return
+        }
+        try? FileManager.default.removeItem(at: fileURL)
+    }
+
+    /// Solo un fichero estrictamente dentro de tmp o caches. No borra el directorio
+    /// raíz, un subdirectorio ni una foto original fuera de esa caché (galería limitada).
+    private func isFileInsideTemporaryRoot(_ path: String) -> Bool {
+        guard !path.isEmpty, path != "/" else {
+            return false
+        }
+        var isDirectory: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory), !isDirectory.boolValue else {
+            return false
+        }
         let roots = [
             URL(fileURLWithPath: NSTemporaryDirectory()).resolvingSymlinksInPath().standardizedFileURL.path,
             FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?
                 .resolvingSymlinksInPath()
                 .standardizedFileURL.path,
         ].compactMap { $0 }
-        let owned = roots.contains { root in path == root || path.hasPrefix(root + "/") }
-        guard owned else {
-            return
-        }
-        try? FileManager.default.removeItem(at: url)
+        return roots.contains { root in !root.isEmpty && path.hasPrefix(root + "/") }
     }
 
     private func pixelCount(_ value: Any?) -> Int? {

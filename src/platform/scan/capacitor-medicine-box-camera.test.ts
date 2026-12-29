@@ -139,6 +139,27 @@ describe('capacitor-medicine-box-camera', () => {
     });
   });
 
+  it('en iOS el acceso limitado a la galería abre el selector', async () => {
+    getPlatform.mockReturnValue('ios');
+    checkPermissions.mockResolvedValue({ camera: 'granted', photos: 'limited' });
+    getPhoto.mockResolvedValue({
+      path: '/tmp/limited.jpg',
+      webPath: 'file://limited.jpg',
+      format: 'jpeg',
+      saved: false,
+    });
+
+    const result = await captureMedicineBoxPhoto('gallery', { width: 1920, height: 1920, quality: 85 });
+
+    expect(requestPermissions).not.toHaveBeenCalled();
+    expect(getPhoto).toHaveBeenCalled();
+    expect(result).toEqual({
+      outcome: 'captured',
+      filePath: '/tmp/limited.jpg',
+      previewUri: 'file://limited.jpg',
+    });
+  });
+
   it('en iOS un permiso denegado no devuelve foto', async () => {
     getPlatform.mockReturnValue('ios');
     checkPermissions.mockResolvedValue({ camera: 'granted', photos: 'prompt' });

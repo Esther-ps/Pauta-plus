@@ -8,6 +8,7 @@ El reconocimiento es local, con Vision en el dispositivo: texto de la imagen com
 | --- | --- | --- | --- |
 | IOS-VIS-CAM-01 | Permiso de cámara. Al fotografiar el envase, el sistema pide el permiso de cámara. Concedido, la captura sigue y el texto queda para revisión. | - [ ] | Pendiente |
 | IOS-VIS-GAL-01 | Permiso de galería. Al elegir una foto de prueba, el sistema pide el permiso de galería. Concedido, el reconocimiento sigue sobre esa imagen. | - [ ] | Pendiente |
+| IOS-VIS-LIM-01 | Acceso limitado a la galería. Con la selección limitada de Fotos, el selector abre solo esas fotos, el reconocimiento usa la copia temporal y el descarte no borra el directorio ni la foto original. | - [ ] | Pendiente |
 | IOS-VIS-DENY-01 | Denegación. Si se deniega la cámara o la galería, no hay lectura del envase y el catálogo no recibe un alta de ese intento. | - [ ] | Pendiente |
 | IOS-VIS-OCR-01 | Foto con texto. Una foto de envase de prueba muestra en la revisión el texto leído para corregirlo antes de guardar. | - [ ] | Pendiente |
 | IOS-VIS-EAN-01 | EAN-13 NTIN. Un código de prueba con prefijo farmacéutico propone el código nacional en el borrador, sujeto a la misma revisión. | - [ ] | Pendiente |

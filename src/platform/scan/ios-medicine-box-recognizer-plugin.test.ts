@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 const plugin = readFileSync('ios/App/App/MedicineBoxRecognizerPlugin.swift', 'utf8');
@@ -6,7 +6,9 @@ const bridge = readFileSync('ios/App/App/MedicineBoxBridgeViewController.swift',
 const capacitorView = readFileSync('ios/App/App/CapacitorView.swift', 'utf8');
 const infoPlist = readFileSync('ios/App/App/Info.plist', 'utf8');
 const pbxproj = readFileSync('ios/App/App.xcodeproj/project.pbxproj', 'utf8');
-const capacitorConfig = readFileSync('ios/App/App/capacitor.config.json', 'utf8');
+const capacitorConfigSource = readFileSync('capacitor.config.ts', 'utf8');
+const iosGitignore = readFileSync('ios/.gitignore', 'utf8');
+const generatedCapacitorConfig = 'ios/App/App/capacitor.config.json';
 
 function plistString(key: string): string {
   const match = new RegExp(`<key>${key}</key>\\s*<string>([^<]*)</string>`).exec(infoPlist);
@@ -39,7 +41,18 @@ describe('plugin Vision del envase en iOS', () => {
     expect(capacitorView).toContain('MedicineBoxBridgeViewController()');
     expect(pbxproj).toContain('MedicineBoxRecognizerPlugin.swift in Sources');
     expect(pbxproj).toContain('MedicineBoxBridgeViewController.swift in Sources');
-    expect(capacitorConfig).not.toContain('MedicineBoxRecognizer');
+    expect(capacitorConfigSource).not.toContain('MedicineBoxRecognizer');
+    expect(capacitorConfigSource).not.toContain('packageClassList');
+    expect(iosGitignore).toContain('capacitor.config.json');
+    if (existsSync(generatedCapacitorConfig)) {
+      expect(readFileSync(generatedCapacitorConfig, 'utf8')).not.toContain('MedicineBoxRecognizer');
+    }
+  });
+
+  it('solo borra un fichero dentro de la caché temporal, nunca un directorio ni un original', () => {
+    expect(plugin).toContain('!isDirectory.boolValue');
+    expect(plugin).toContain('path.hasPrefix(root + "/")');
+    expect(plugin).not.toContain('path == root ||');
   });
 
   it('Info.plist declara las tres claves de cámara con texto', () => {

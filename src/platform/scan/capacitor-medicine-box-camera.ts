@@ -33,6 +33,10 @@ function toCameraSource(source: MedicineBoxCaptureSource): CameraSource {
   return source === 'camera' ? CameraSource.Camera : CameraSource.Photos;
 }
 
+function photosPickerAllowed(state: string | undefined): boolean {
+  return state === 'granted' || state === 'limited';
+}
+
 function toCaptureValue(photo: Photo): MedicineBoxCameraCaptureResult {
   const filePath = photo.path ?? '';
   const previewUri = photo.webPath ?? photo.path ?? '';
@@ -69,9 +73,9 @@ export async function captureMedicineBoxPhoto(
         return { outcome: 'permission_denied' };
       }
     }
-    if (source === 'gallery' && permissions.photos !== 'granted') {
+    if (source === 'gallery' && !photosPickerAllowed(permissions.photos)) {
       const requested = await Camera.requestPermissions({ permissions: ['photos'] });
-      if (requested.photos !== 'granted') {
+      if (!photosPickerAllowed(requested.photos)) {
         return { outcome: 'permission_denied' };
       }
     }
