@@ -360,6 +360,94 @@ describe('adaptador de recordatorios en iOS', () => {
     expect(openings).toEqual([]);
   });
 
+  it('no reprograma una pauta cancelada aunque tuviera un aplazamiento', async () => {
+    const { scheduler, pending, openings } = setup();
+    const daily: ScheduleReminder = {
+      ...once,
+      scheduleId: 'daily',
+      scheduleKind: 'continuous',
+      frequency: 'daily',
+      startDate: '2026-12-01',
+    };
+    await scheduler.scheduleReminder(daily);
+    await scheduler.schedulePostponedReminder({
+      scheduleId: 'daily',
+      plannedDate: '2026-12-10',
+      plannedTime: '09:00',
+      postponedUntil: '2026-12-10T09:15:00.000Z',
+    });
+
+    await scheduler.cancelScheduleReminder({ scheduleId: 'daily', time: '09:00' });
+    await scheduler.cancelPostponedReminder({
+      scheduleId: 'daily',
+      plannedDate: '2026-12-10',
+      plannedTime: '09:00',
+    });
+    await scheduler.scheduleReminder(once);
+
+    expect(pending.every((item) => item.id !== reminderNotificationId('postponed', 'daily', '2026-12-10', '09:00'))).toBe(true);
+    expect(openings.every((item) => item.occurrence.scheduleId !== 'daily')).toBe(true);
+    expect(await scheduler.listPostponedReminders()).toEqual([]);
+    expect(await scheduler.listScheduleReminders()).toEqual([once]);
+  });
+
+  it('al sustituir las reglas activas descarta el aplazamiento de la pauta que ya no está', async () => {
+    const { scheduler, pending, openings } = setup();
+    const daily: ScheduleReminder = {
+      ...once,
+      scheduleId: 'daily',
+      scheduleKind: 'continuous',
+      frequency: 'daily',
+      startDate: '2026-12-01',
+    };
+    await scheduler.scheduleReminder(daily);
+    await scheduler.schedulePostponedReminder({
+      scheduleId: 'daily',
+      plannedDate: '2026-12-10',
+      plannedTime: '09:00',
+      postponedUntil: '2026-12-10T09:15:00.000Z',
+    });
+
+    await scheduler.scheduleReminder(once);
+
+    expect(openings.map((item) => item.occurrence.scheduleId)).toEqual(['once']);
+    expect(pending).toHaveLength(1);
+    expect(await scheduler.listPostponedReminders()).toEqual([]);
+  });
+
+  it('vacía reglas y aplazamientos al retirar los avisos y no los recrea al cancelar', async () => {
+    const { scheduler, pending, openings } = setup();
+    const daily: ScheduleReminder = {
+      ...once,
+      scheduleId: 'daily',
+      scheduleKind: 'continuous',
+      frequency: 'daily',
+      startDate: '2026-12-01',
+    };
+    await scheduler.scheduleReminder(daily);
+    await scheduler.schedulePostponedReminder({
+      scheduleId: 'daily',
+      plannedDate: '2026-12-10',
+      plannedTime: '09:00',
+      postponedUntil: '2026-12-10T09:15:00.000Z',
+    });
+    const scheduledCalls = schedulePlugin.mock.calls.length;
+
+    await scheduler.dismissPautaNotifications();
+    await scheduler.cancelScheduleReminder({ scheduleId: 'daily', time: '09:00' });
+    await scheduler.cancelPostponedReminder({
+      scheduleId: 'daily',
+      plannedDate: '2026-12-10',
+      plannedTime: '09:00',
+    });
+
+    expect(schedulePlugin.mock.calls.length).toBe(scheduledCalls);
+    expect(pending).toEqual([]);
+    expect(openings).toEqual([]);
+    expect(await scheduler.listScheduleReminders()).toEqual([]);
+    expect(await scheduler.listPostponedReminders()).toEqual([]);
+  });
+
   it('retira avisos pendientes y entregados al retirar los de pauta', async () => {
     const { scheduler, pending, delivered, openings } = setup();
     await scheduler.scheduleReminder(once);

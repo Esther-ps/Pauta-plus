@@ -259,7 +259,7 @@ Puerto en dominio; adaptador en infraestructura; orquestación en aplicación; r
 - Programar o entregar un aviso no consulta CIMA, PostHog ni otra red. El 2026-12-29 un aviso llegó con conexión y no en modo avión: la hora absoluta del plugin creaba un intervalo. El contraste en modo avión sigue pendiente.
 - Un aplazamiento queda confirmado solo cuando el aviso aplazado queda pendiente. Si no entra, la toma sigue en su hora.
 - El payload del aviso lleva el token opaco. SQLite guarda la regla, la ocurrencia y el id del aviso para reconciliar y abrir la toma. En un aviso que se repite, abrir resuelve la ocurrencia con el reloj local.
-- Retirar el consentimiento o borrar los datos locales cancela los avisos pendientes y retira los ya entregados del centro de notificaciones.
+- Retirar el consentimiento o borrar los datos locales cancela los avisos pendientes, retira los ya entregados del centro de notificaciones y vacía las reglas y aplazamientos que el planificador conserva en memoria. Cancelar una pauta también la saca de esa memoria: un aplazamiento activo no vuelve a programarla.
 
 ## Intensidad y organización
 

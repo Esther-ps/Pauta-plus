@@ -123,6 +123,28 @@ export function createCapacitorNotificationScheduler(options?: {
   let flushPromise: Promise<void> | null = null;
   let lastRules: ScheduleReminder[] = [];
   const activePostponements = new Map<string, PostponedScheduleReminder>();
+  let planEpoch = 0;
+
+  function postponementPlanKey(postponement: PostponedScheduleReminder): string {
+    return `postponed\u0000${postponement.scheduleId}\u0000${postponement.plannedDate}\u0000${postponement.plannedTime}`;
+  }
+
+  function forgetPostponementsOutsideRules(requiredPostponementKey?: string): void {
+    const liveSlots = new Set(lastRules.map((rule) => slotKey(rule)));
+    for (const [key, postponement] of activePostponements) {
+      if (requiredPostponementKey !== undefined && postponementPlanKey(postponement) === requiredPostponementKey) continue;
+      if (!liveSlots.has(slotKey({ scheduleId: postponement.scheduleId, time: postponement.plannedTime }))) {
+        activePostponements.delete(key);
+      }
+    }
+  }
+
+  function clearIosReminderState(): void {
+    planEpoch += 1;
+    batch = [];
+    lastRules = [];
+    activePostponements.clear();
+  }
 
   async function dropNotifications(ids: readonly number[]): Promise<void> {
     await cancelLocalNotifications(ids);
@@ -161,8 +183,10 @@ export function createCapacitorNotificationScheduler(options?: {
   }
 
   async function applyIosPlan(requiredPostponementKey?: string): Promise<void> {
+    const epoch = planEpoch;
     iosScheduleLimitReached = false;
     iosTechnicalFailure = false;
+    forgetPostponementsOutsideRules(requiredPostponementKey);
     const { plans, limited } = planIosReminders({
       rules: lastRules,
       postponements: [...activePostponements.values()],
@@ -186,6 +210,7 @@ export function createCapacitorNotificationScheduler(options?: {
       if (!wantedIds.has(row.notificationId)) await openings?.deleteByNotificationId(row.notificationId);
     }
     for (const plan of plans) {
+      if (epoch !== planEpoch) return;
       const id = iosNoticeId(plan.key);
       const token = tokenById.get(id) ?? crypto.randomUUID();
       if (!tokenById.has(id)) {
@@ -225,8 +250,11 @@ export function createCapacitorNotificationScheduler(options?: {
     batch.push(reminder);
     if (flushPromise === null) {
       flushPromise = Promise.resolve().then(async () => {
-        lastRules = batch.splice(0, batch.length);
+        const epoch = planEpoch;
+        const rules = batch.splice(0, batch.length);
         flushPromise = null;
+        if (epoch !== planEpoch) return;
+        lastRules = rules;
         await applyIosPlan();
       });
     }
@@ -281,9 +309,25 @@ export function createCapacitorNotificationScheduler(options?: {
         await cancelAndroidReminder(slot);
         return;
       }
+      lastRules = lastRules.filter((rule) => slotKey(rule) !== slotKey(slot));
+      const postponedIds: number[] = [];
+      for (const [key, postponement] of activePostponements) {
+        if (slotKey({ scheduleId: postponement.scheduleId, time: postponement.plannedTime }) !== slotKey(slot)) continue;
+        activePostponements.delete(key);
+        postponedIds.push(reminderNotificationId(
+          'postponed',
+          postponement.scheduleId,
+          postponement.plannedDate,
+          postponement.plannedTime,
+        ));
+      }
       const rows = (await openings?.list() ?? []).filter((row) =>
         row.reminder.scheduleId === slot.scheduleId && row.slotTime === slot.time);
-      await dropNotifications(rows.map((row) => row.notificationId));
+      const repeatIds = [iosNoticeId(`repeat\u0000daily\u0000${slot.scheduleId}\u0000${slot.time}`)];
+      for (let weekday = 1; weekday <= 7; weekday += 1) {
+        repeatIds.push(iosNoticeId(`repeat\u0000weekly\u0000${slot.scheduleId}\u0000${slot.time}\u0000${weekday}`));
+      }
+      await dropNotifications([...rows.map((row) => row.notificationId), ...postponedIds, ...repeatIds]);
       await openings?.deleteSlot(slot);
     },
     listPostponedReminders: async () => {
@@ -318,6 +362,7 @@ export function createCapacitorNotificationScheduler(options?: {
     listenForReminderOpen: listenForAndroidReminderOpen,
     dismissPautaNotifications: async () => {
       if (readCapacitorPlatform() !== 'ios') return;
+      clearIosReminderState();
       const [pending, delivered] = await Promise.all([
         listPendingLocalNotifications(),
         listDeliveredLocalNotifications(),
