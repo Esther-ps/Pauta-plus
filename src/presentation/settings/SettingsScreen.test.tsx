@@ -110,8 +110,10 @@ describe('SettingsScreen', () => {
       platform: 'ios',
     });
 
-    expect(html).toMatch(/no caben más avisos/i);
-    expect(html).toMatch(/volver a abrir/i);
+    expect(html).toMatch(/se repiten en el iPhone/i);
+    expect(html).toMatch(/cola de avisos sueltos está llena/i);
+    expect(html).toMatch(/último aviso ya programado/i);
+    expect(html).not.toContain(SETTINGS_SCAN_TELEMETRY_TOGGLE);
     expect(html).not.toContain('Android puede retrasar');
     expect(html).not.toMatch(/mg|dosis|comprimido/i);
   });

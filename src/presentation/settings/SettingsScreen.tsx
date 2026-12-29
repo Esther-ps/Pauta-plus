@@ -31,6 +31,7 @@ export type SettingsScreenProps = {
   backToPrivacy?: boolean;
   onConsentWithdrawn: () => void;
   onDataWiped: () => void;
+  platform?: 'android' | 'ios' | 'web';
   reminders?: {
     status: Result<ReminderStatus> | null;
     onRequest: () => Promise<void>;
@@ -59,10 +60,11 @@ export function SettingsScreen({
   reminders,
   scanTelemetry,
   scanEvaluationImage,
+  platform,
 }: SettingsScreenProps) {
   const [requestingPermission, setRequestingPermission] = useState(false);
   const reminderStatus = reminders?.status?.ok ? reminders.status.value : null;
-  const reminderPlatform = reminders?.platform ?? 'android';
+  const reminderPlatform = platform ?? reminders?.platform ?? 'android';
 
   return (
     <main className="w-full min-h-0 bg-base-200">
@@ -105,9 +107,18 @@ export function SettingsScreen({
                 {reminderStatus?.availability === 'enabled' ? (
                   <>
                     <p>Notificaciones permitidas.</p>
+                    {reminderPlatform === 'ios' ? (
+                      <p>
+                        Las pautas diarias y semanales sin fecha de fin, ya empezadas, se repiten en el iPhone aunque no
+                        abras la aplicación. Una toma de una sola vez, una pauta con fecha de fin o un ciclo solo cubre las
+                        próximas ocurrencias que caben en la cola.
+                      </p>
+                    ) : null}
                     {reminderStatus.limited ? (
                       <p>
-                        No caben más avisos en este momento. El resto se intentará al volver a abrir la aplicación.
+                        {reminderPlatform === 'ios'
+                          ? 'La cola de avisos sueltos está llena. Esas ocurrencias llegan hasta el último aviso ya programado; el resto se intenta al abrir la aplicación.'
+                          : 'No caben más avisos en este momento. El resto se intentará al volver a abrir la aplicación.'}
                       </p>
                     ) : null}
                     {reminderPlatform === 'android' && !reminderStatus.exact ? (
@@ -135,16 +146,18 @@ export function SettingsScreen({
             </section>
           ) : null}
 
-          <ScanTelemetryToggle
-            title={SETTINGS_SCAN_TELEMETRY_TITLE}
-            body={SETTINGS_SCAN_TELEMETRY_HELP}
-            toggleLabel={SETTINGS_SCAN_TELEMETRY_TOGGLE}
-            granted={scanTelemetry.granted}
-            onGrant={scanTelemetry.onGrant}
-            onWithdraw={scanTelemetry.onWithdraw}
-          />
+          {reminderPlatform !== 'ios' ? (
+            <ScanTelemetryToggle
+              title={SETTINGS_SCAN_TELEMETRY_TITLE}
+              body={SETTINGS_SCAN_TELEMETRY_HELP}
+              toggleLabel={SETTINGS_SCAN_TELEMETRY_TOGGLE}
+              granted={scanTelemetry.granted}
+              onGrant={scanTelemetry.onGrant}
+              onWithdraw={scanTelemetry.onWithdraw}
+            />
+          ) : null}
 
-          {scanEvaluationImage ? (
+          {reminderPlatform !== 'ios' && scanEvaluationImage ? (
             <ScanEvaluationImageToggle
               title={SETTINGS_SCAN_EVALUATION_IMAGE_TITLE}
               body={SETTINGS_SCAN_EVALUATION_IMAGE_HELP}

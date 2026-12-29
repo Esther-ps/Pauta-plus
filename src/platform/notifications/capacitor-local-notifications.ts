@@ -44,20 +44,33 @@ export async function requestLocalNotificationPermission(): Promise<'granted' | 
   return requested.display === 'granted' ? 'granted' : 'denied';
 }
 
+export type LocalNotificationCalendar = {
+  year?: number;
+  month?: number;
+  day?: number;
+  weekday?: number;
+  hour: number;
+  minute: number;
+};
+
 export async function scheduleLocalNotification(input: {
   id: number;
   title: string;
   body: string;
-  at: Date;
+  at?: Date;
+  on?: LocalNotificationCalendar;
   extra?: Record<string, unknown>;
 }): Promise<void> {
+  // iOS turns `at` into UNTimeIntervalNotificationTrigger. That interval did not
+  // arrive in airplane mode. `on` is UNCalendarNotificationTrigger and stays on device.
+  const schedule = input.on !== undefined ? { on: input.on } : { at: input.at };
   await LocalNotifications.schedule({
     notifications: [
       {
         id: input.id,
         title: input.title,
         body: input.body,
-        schedule: { at: input.at },
+        schedule,
         extra: input.extra,
       },
     ],

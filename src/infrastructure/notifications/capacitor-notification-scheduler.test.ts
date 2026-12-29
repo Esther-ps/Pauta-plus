@@ -171,7 +171,8 @@ describe('adaptador de recordatorios en iOS', () => {
     expect(pending[0]).toMatchObject({ title: SCHEDULE_REMINDER_TITLE, body: SCHEDULE_REMINDER_BODY });
     expect(pending[0].title).toBe('Recordatorio de pauta+');
     expect(pending[0].body).toBe('Abre la aplicación para consultar el detalle.');
-    expect(pending[0].schedule?.at).toBeInstanceOf(Date);
+    expect(pending[0].schedule).toEqual({ on: { year: 2026, month: 12, day: 10, hour: 9, minute: 0 } });
+    expect(pending[0].schedule).not.toHaveProperty('at');
     expect(pending[0].schedule).not.toHaveProperty('every');
     const extra = pending[0].extra ?? {};
     expect(Object.keys(extra)).toEqual(['scheduleReminderToken']);
@@ -209,12 +210,32 @@ describe('adaptador de recordatorios en iOS', () => {
 
   it('sustituye el aviso más lejano cuando entra una ocurrencia más próxima', async () => {
     const { scheduler, pending, openings } = setup(1);
-    await scheduler.scheduleReminder(later);
-    await scheduler.scheduleReminder(sooner);
+    await expect(Promise.all([
+      scheduler.scheduleReminder(later),
+      scheduler.scheduleReminder(sooner),
+    ])).rejects.toThrow('schedule-limit');
 
     expect(pending).toHaveLength(1);
     expect(openings.map((item) => item.occurrence.scheduleId)).toEqual(['sooner']);
     expect(scheduler.scheduleLimitReached()).toBe(true);
+    expect(pending.every((item) => item.schedule && !('at' in item.schedule))).toBe(true);
+  });
+
+  it('programa una diaria indefinida con el calendario y sin intervalo', async () => {
+    const { scheduler, pending } = setup();
+    const daily: ScheduleReminder = {
+      ...once,
+      scheduleId: 'daily',
+      scheduleKind: 'continuous',
+      frequency: 'daily',
+      startDate: '2026-12-01',
+    };
+    await scheduler.scheduleReminder(daily);
+
+    expect(pending).toHaveLength(1);
+    expect(pending[0].schedule).toEqual({ on: { hour: 9, minute: 0 } });
+    expect(JSON.stringify(pending[0].schedule)).not.toContain('at');
+    expect(schedulePlugin).toHaveBeenCalledTimes(1);
   });
 
   it('no trata como tope un fallo técnico ni un schedule que no deja el aviso', async () => {

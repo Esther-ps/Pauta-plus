@@ -9,7 +9,7 @@ export type ReminderOpeningOccurrence = {
   plannedTime: string;
 };
 
-export type ReminderOpeningKind = 'schedule' | 'postponed';
+export type ReminderOpeningKind = 'schedule' | 'repeat' | 'postponed';
 
 export type ReminderOpeningRecord = {
   token: string;
@@ -72,7 +72,7 @@ function readWeekdays(value: string | null): readonly ScheduleWeekday[] | null {
 }
 
 function readRecord(row: OpeningRow): ReminderOpeningRecord | null {
-  if (row.kind !== 'schedule' && row.kind !== 'postponed') return null;
+  if (row.kind !== 'schedule' && row.kind !== 'repeat' && row.kind !== 'postponed') return null;
   if (row.notification_id === null || row.fires_at === null || row.slot_time === null) return null;
   if (row.schedule_kind === null || !isScheduleKind(row.schedule_kind)) return null;
   if (!isFrequency(row.frequency) || row.start_date === null) return null;

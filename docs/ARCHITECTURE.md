@@ -25,7 +25,7 @@ Carta funcional para usuarios y tabla resumida: [USAGE.md](USAGE.md#estado-del-m
 | Estado | Zustand | Stores de UI o capa acordada por tarea; dominio sin Zustand |
 | Estilos | Tailwind + daisyUI | Tema `pauta` en `src/presentation/theme/pauta-daisyui.css`; guía [STYLE.md](STYLE.md); mobile first |
 | Persistencia | SQLite | Plugin de comunidad (p. ej. `@capacitor-community/sqlite`); no usar Preferences para el modelo principal |
-| Recordatorios | `@capacitor/local-notifications` + scheduler nativo Android | iOS programa avisos locales con `@capacitor/local-notifications` y la reconciliación compartida. La cola pendiente admite 64 avisos y se queda con las ocurrencias más próximas. Android conserva el scheduler nativo. La web no programa. |
+| Recordatorios | `@capacitor/local-notifications` + scheduler nativo Android | iOS programa con el calendario local: una repetición para la diaria o semanal indefinida ya empezada, y avisos sueltos para el resto. Android conserva el scheduler nativo. La web no programa. |
 | Ciclo de vida | `@capacitor/app` | Reconciliar schedules al volver al primer plano |
 | Cámara | `@capacitor/camera` | Foto del envase en Android |
 | Reconocimiento de texto | `com.google.mlkit:text-recognition` 16.0.1 | Modelo latino empaquetado en el APK; solo Android |
@@ -254,11 +254,12 @@ Puerto en dominio; adaptador en infraestructura; orquestación en aplicación; r
 - OCR, códigos de barras y PDF nativo siguen en Android. Los recordatorios locales de pauta, con aplazamiento, también están en iOS. Sin publicación en App Store.
 - La base queda fuera de la copia automática. Desinstalar puede borrarla. No hay SQLCipher ni copia restaurable.
 - Abrir y ejecutar exige macOS y Xcode. Preparar el proyecto exige CocoaPods. La validación en iPhone no consta hecha. Datos ficticios en desarrollo.
-- La cola pendiente de iOS admite 64 avisos. La reconciliación ordena juntas las próximas ocurrencias de las pautas y los aplazamientos. Si la cola está llena, un aviso más próximo sustituye al más lejano. El que no entra no queda programado.
+- La cola pendiente de iOS admite 64 avisos. Una pauta diaria o semanal sin fecha de fin, ya empezada, usa una repetición de calendario (`UNCalendarNotificationTrigger`) y sigue en hora local aunque cambie la zona horaria. Una toma de una sola vez, una pauta con fecha de fin o un ciclo usa avisos sueltos con año, mes y día. Si la cola está llena, entra el aviso más próximo.
+- Un aplazamiento sustituye solo esa ocurrencia. Los demás días de una repetición siguen en su hora. El día aplazado queda como aviso suelto y, después, en avisos sueltos de ese mismo día de la semana durante ocho semanas.
+- Programar o entregar un aviso no consulta CIMA, PostHog ni otra red. El 2026-12-29 un aviso llegó con conexión y no en modo avión: la hora absoluta del plugin creaba un intervalo. El contraste en modo avión sigue pendiente.
 - Un aplazamiento queda confirmado solo cuando el aviso aplazado queda pendiente. Si no entra, la toma sigue en su hora.
-- El payload del aviso lleva el token opaco. SQLite guarda la regla, la ocurrencia y el id del aviso para reconciliar y abrir la toma.
+- El payload del aviso lleva el token opaco. SQLite guarda la regla, la ocurrencia y el id del aviso para reconciliar y abrir la toma. En un aviso que se repite, abrir resuelve la ocurrencia con el reloj local.
 - Retirar el consentimiento o borrar los datos locales cancela los avisos pendientes y retira los ya entregados del centro de notificaciones.
-- Con la aplicación cerrada, iOS no repone la cola. Si el cierre dura más que los avisos ya aceptados, las ocurrencias posteriores no se entregan hasta que la aplicación vuelve a abrirse y reconcilia.
 
 ## Intensidad y organización
 

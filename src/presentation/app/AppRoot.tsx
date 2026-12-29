@@ -440,6 +440,7 @@ export function AppRoot(props: AppRootProps) {
             onDataWiped={finishLocalWipe}
             scanTelemetry={scanTelemetry}
         scanEvaluationImage={scanEvaluationImage}
+            platform={props.notificationPlatform}
           />,
         );
   }
