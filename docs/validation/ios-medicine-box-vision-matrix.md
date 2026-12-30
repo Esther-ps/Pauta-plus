@@ -21,4 +21,4 @@ El reconocimiento es local, con Vision en el dispositivo: texto de la imagen com
 | IOS-VIS-TEL-02 | Estadísticas concedidas. Con `scan-telemetry-v2` concedido, la observación no lleva texto leído, código nacional ni nombre de medicamento. | - [ ] | Pendiente |
 | IOS-VIS-IMG-01 | Fotos de prueba. Ajustes no ofrece el envío de fotos de evaluación y el iPhone no envía `scan_evaluation_image`. | - [ ] | Pendiente |
 
-IOS-VIS-DM-01 sigue pendiente. El diagnóstico local, con `VITE_SCAN_EVALUATION_DIAG`, distingue un Data Matrix sin payload de un GS1 que no entra en la regla NTIN `0847000` ni en el AI `712`. Esas banderas no incluyen el texto leído, el payload ni el código nacional. La extracción del CN no cambia.
+IOS-VIS-DM-01 sigue pendiente. El diagnóstico local, con `pnpm run ios:prepare:scan-diag` ([COMMANDS.md](../COMMANDS.md#diagnóstico-local-de-data-matrix-en-ios)), distingue un Data Matrix sin payload de un GS1 que no entra en la regla NTIN `0847000` ni en el AI `712`. Esas banderas no incluyen el texto leído, el payload ni el código nacional, y no salen a PostHog. La extracción del CN no cambia.

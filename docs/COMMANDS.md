@@ -24,6 +24,7 @@ Ejecuta estos comandos en la **raíz del repositorio** (carpeta con `package.jso
 | `pnpm run cap:sync` | Copia `dist/` a `android/` (`cap sync android`) y actualiza plugins Capacitor |
 | `pnpm run cap:sync:ios` | `cap sync ios`. Exige macOS, Xcode y CocoaPods. CI no lo ejecuta |
 | `pnpm run ios:prepare` | `build` + `cap:sync:ios`. Exige macOS, Xcode y CocoaPods antes de abrir `ios/` |
+| `pnpm run ios:prepare:scan-diag` | Build iOS con diagnóstico local de Data Matrix y sin fotografías de evaluación. Exige macOS, Xcode y CocoaPods |
 | `pnpm run android:prepare` | `build` + `cap:sync` (antes de Run en Android Studio) |
 | `pnpm run android:assemble:debug` | `android:prepare` + Gradle `assembleDebug` (APK pública `plus.pauta.app`) |
 | `pnpm run build:scan-evaluation` | Bundle Vite modo `scan-evaluation` (`.env.scan-evaluation`; escribe `dist/release-build-manifest.json`) |
@@ -69,6 +70,19 @@ No hay script `pnpm open android`. Usa el ejecutable del proyecto:
 `pnpm run cap:sync` equivale a `pnpm exec cap sync android` y **requiere** un `pnpm run build` previo con `dist/` actualizado.
 
 `pnpm run cap:sync:ios` equivale a `pnpm exec cap sync ios`. `pnpm run ios:prepare` hace antes el build web. Los dos exigen **macOS, Xcode y CocoaPods**: `cap sync ios` instala los pods de `ios/`. (`@capacitor/ios` 9.1.1, identificador `plus.pauta.app`). En Windows se instala, se prueba y se compila la web, y el sync que corresponde es `cap:sync` de Android. **GitHub Actions no ejecuta** `cap:sync:ios`. Para abrir el proyecto: `pnpm exec cap open ios`.
+
+### Diagnóstico local de Data Matrix en iOS
+
+Contraste de `IOS-VIS-DM-01` en un iPhone. El panel de revisión y la consola `[pauta+ scan-eval]` quedan en el dispositivo. `.env.ios-scan-diag` fija `VITE_SCAN_EVALUATION_DIAG=true`, `VITE_SCAN_EVALUATION_IMAGES=false` y el canal `internal_evaluation`, porque un `vite build` de canal `production` apaga el panel. iOS no encola `scan_evaluation_image`. PostHog sigue limitado a las métricas ya cerradas: el adaptador descarta el payload GS1, el código nacional y la imagen. La fila sigue pendiente hasta un contraste físico que proponga el código nacional.
+
+En macOS, desde la raíz:
+
+```bash
+pnpm run ios:prepare:scan-diag
+pnpm exec cap open ios
+```
+
+`pnpm run build:scan-evaluation` no sirve para este contraste: ese modo pide las fotografías. Este bundle no se ensambla con `android:assemble:scan-evaluation`. Si `.env.local` define `VITE_SCAN_EVALUATION_IMAGES=true`, ese valor pisa el del modo; quítalo antes de compilar.
 
 Tras cambiar la marca nativa, regenera recursos Android (PowerShell, desde la raíz). El script de splash regenera el isotipo del icono nativo:
 
