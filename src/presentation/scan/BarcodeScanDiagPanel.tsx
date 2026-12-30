@@ -5,6 +5,7 @@ import {
   SCAN_BARCODE_DIAG_DECODED,
   SCAN_BARCODE_DIAG_GS1,
   SCAN_BARCODE_DIAG_NATIONAL_CODE,
+  SCAN_BARCODE_DIAG_DM_NATIONAL_CODE,
   SCAN_BARCODE_DIAG_REGION_CROP,
   SCAN_BARCODE_DIAG_TITLE,
 } from './scan-content.js';
@@ -37,6 +38,9 @@ export function BarcodeScanDiagPanel({ diag }: BarcodeScanDiagPanelProps) {
         </li>
         <li>
           {SCAN_BARCODE_DIAG_NATIONAL_CODE}: {yesNo(diag.nationalCodeExtracted)}
+        </li>
+        <li>
+          {SCAN_BARCODE_DIAG_DM_NATIONAL_CODE}: {yesNo(diag.dataMatrixNationalCodeExtracted)}
         </li>
         <li>
           {SCAN_BARCODE_DIAG_REGION_CROP}: {yesNo(diag.regionCropAttempted)} / DM en recorte:{' '}

@@ -12,7 +12,7 @@ El reconocimiento es local, con Vision en el dispositivo: texto de la imagen com
 | IOS-VIS-DENY-01 | Denegación. Si se deniega la cámara o la galería, no hay lectura del envase y el catálogo no recibe un alta de ese intento. | - [ ] | Pendiente |
 | IOS-VIS-OCR-01 | Foto con texto. Una foto de envase de prueba muestra en la revisión el texto leído para corregirlo antes de guardar. | - [ ] | Pendiente |
 | IOS-VIS-EAN-01 | EAN-13 NTIN. Un código de prueba con prefijo farmacéutico propone el código nacional en el borrador, sujeto a la misma revisión. | - [ ] | Pendiente |
-| IOS-VIS-DM-01 | Data Matrix. La lectura es del fotograma completo, sin recorte por cuadrantes, y propone el código nacional cuando la regla lo permite. | - [ ] | Pendiente |
+| IOS-VIS-DM-01 | Data Matrix. La lectura es del fotograma completo, sin recorte por cuadrantes, y propone el código nacional cuando la regla lo permite. En iPhone el símbolo no propuso el código nacional. | - [ ] | Pendiente |
 | IOS-VIS-CN-01 | CN impreso. El código nacional visible en el envase de prueba llega al borrador para revisión. | - [ ] | Pendiente |
 | IOS-VIS-CIMA-01 | CIMA en la revisión. Con red, la búsqueda CIMA sale en la revisión del borrador, antes del alta. | - [ ] | Pendiente |
 | IOS-VIS-SAVE-01 | Alta. El catálogo no recibe el producto antes de confirmar. | - [ ] | Pendiente |
@@ -20,3 +20,5 @@ El reconocimiento es local, con Vision en el dispositivo: texto de la imagen com
 | IOS-VIS-TEL-01 | Estadísticas retiradas. Con `scan-telemetry-v2` retirado no sale ninguna observación del intento. | - [ ] | Pendiente |
 | IOS-VIS-TEL-02 | Estadísticas concedidas. Con `scan-telemetry-v2` concedido, la observación no lleva texto leído, código nacional ni nombre de medicamento. | - [ ] | Pendiente |
 | IOS-VIS-IMG-01 | Fotos de prueba. Ajustes no ofrece el envío de fotos de evaluación y el iPhone no envía `scan_evaluation_image`. | - [ ] | Pendiente |
+
+IOS-VIS-DM-01 sigue pendiente. El diagnóstico local, con `VITE_SCAN_EVALUATION_DIAG`, distingue un Data Matrix sin payload de un GS1 que no entra en la regla NTIN `0847000` ni en el AI `712`. Esas banderas no incluyen el texto leído, el payload ni el código nacional. La extracción del CN no cambia.

@@ -52,6 +52,7 @@ export const SCAN_BARCODE_DIAG_DECODED = 'Data Matrix decodificado';
 export const SCAN_BARCODE_DIAG_GS1 = 'GS1 interpretado';
 
 export const SCAN_BARCODE_DIAG_NATIONAL_CODE = 'CN válido extraído';
+export const SCAN_BARCODE_DIAG_DM_NATIONAL_CODE = 'CN desde Data Matrix';
 
 export const SCAN_BARCODE_DIAG_REGION_CROP = 'Reescaneo por recortes';
 

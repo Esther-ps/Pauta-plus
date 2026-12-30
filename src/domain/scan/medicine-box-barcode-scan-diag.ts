@@ -1,5 +1,9 @@
 import type { MedicineBoxBarcodeReading } from './medicine-box-barcode-reading.js';
-import type { ParsedMedicineBoxBarcodes } from './parse-medicine-box-barcodes.js';
+import {
+  barcodeParseHasResolvableNationalCode,
+  parseMedicineBoxBarcodes,
+  type ParsedMedicineBoxBarcodes,
+} from './parse-medicine-box-barcodes.js';
 import { parseGs1ElementString } from './parse-gs1-element-string.js';
 import { normalizeGs1BarcodeRawValue } from './normalize-gs1-barcode-raw-value.js';
 
@@ -16,6 +20,8 @@ export type MedicineBoxBarcodeScanDiag = Readonly<{
   dataMatrixDecoded: boolean;
   gs1Parsed: boolean;
   nationalCodeExtracted: boolean;
+  /** CN de seis dígitos salido solo de lecturas Data Matrix. No incluye el EAN-13. */
+  dataMatrixNationalCodeExtracted: boolean;
   regionCropAttempted: boolean;
   regionCropDataMatrix: boolean;
   ean13ReadingCount: number;
@@ -46,6 +52,9 @@ export function buildMedicineBoxBarcodeScanDiag(
     (reading) => reading.rawValue.trim().length > 0,
   );
   const nationalCodeExtracted = parse.nationalCodeCandidates.length > 0;
+  const dataMatrixNationalCodeExtracted = barcodeParseHasResolvableNationalCode(
+    parseMedicineBoxBarcodes(dataMatrixReadings),
+  );
 
   return {
     dataMatrixDetected:
@@ -55,6 +64,7 @@ export function buildMedicineBoxBarcodeScanDiag(
     dataMatrixDecoded,
     gs1Parsed,
     nationalCodeExtracted,
+    dataMatrixNationalCodeExtracted,
     regionCropAttempted: native?.regionCropAttempted ?? false,
     regionCropDataMatrix: native?.regionCropDataMatrix ?? false,
     ean13ReadingCount,

@@ -96,6 +96,7 @@ export async function recognizeMedicineBox(
         dataMatrixDecoded: barcodeScanDiag.dataMatrixDecoded,
         gs1Parsed: barcodeScanDiag.gs1Parsed,
         nationalCodeExtracted: barcodeScanDiag.nationalCodeExtracted,
+        dataMatrixNationalCodeExtracted: barcodeScanDiag.dataMatrixNationalCodeExtracted,
         regionCropAttempted: barcodeScanDiag.regionCropAttempted,
         regionCropDataMatrix: barcodeScanDiag.regionCropDataMatrix,
         ean13ReadingCount: barcodeScanDiag.ean13ReadingCount,
