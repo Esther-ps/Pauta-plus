@@ -303,6 +303,6 @@ public class MedicineBoxRecognizerPlugin: CAPPlugin, CAPBridgedPlugin {
             return false
         }
         let nsError = error as NSError
-        return nsError.domain == VNError.errorDomain && nsError.code == VNError.Code.requestCancelled.rawValue
+        return nsError.domain == VNErrorDomain && nsError.code == VNErrorCode.requestCancelled.rawValue
     }
 }

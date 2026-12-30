@@ -55,6 +55,13 @@ describe('plugin Vision del envase en iOS', () => {
     expect(plugin).not.toContain('path == root ||');
   });
 
+  it('detecta la cancelación de Vision con los símbolos que compila Xcode', () => {
+    expect(plugin).toContain('nsError.domain == VNErrorDomain');
+    expect(plugin).toContain('nsError.code == VNErrorCode.requestCancelled.rawValue');
+    expect(plugin).not.toContain('VNError.errorDomain');
+    expect(plugin).not.toContain('VNError.Code.requestCancelled');
+  });
+
   it('Info.plist declara las tres claves de cámara con texto', () => {
     for (const key of [
       'NSCameraUsageDescription',
