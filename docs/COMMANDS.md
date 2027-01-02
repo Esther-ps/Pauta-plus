@@ -73,7 +73,7 @@ No hay script `pnpm open android`. Usa el ejecutable del proyecto:
 
 ### Diagnóstico local de Data Matrix en iOS
 
-Contraste de `IOS-VIS-DM-01` en un iPhone. El panel de revisión y la consola `[pauta+ scan-eval]` quedan en el dispositivo. `.env.ios-scan-diag` fija `VITE_SCAN_EVALUATION_DIAG=true`, `VITE_SCAN_EVALUATION_IMAGES=false` y el canal `internal_evaluation`, porque un `vite build` de canal `production` apaga el panel. iOS no encola `scan_evaluation_image`. PostHog sigue limitado a las métricas ya cerradas: el adaptador descarta el payload GS1, el código nacional y la imagen. La fila sigue pendiente hasta un contraste físico que proponga el código nacional.
+Contraste de `IOS-VIS-DM-01` en un iPhone. El panel de revisión y la consola `[pauta+ scan-eval]` quedan en el dispositivo. `.env.ios-scan-diag` fija `VITE_SCAN_EVALUATION_DIAG=true`, `VITE_SCAN_EVALUATION_IMAGES=false` y el canal `internal_evaluation`, porque un `vite build` de canal `production` apaga el panel. iOS no encola `scan_evaluation_image`. PostHog sigue limitado a las métricas ya cerradas: el adaptador descarta el payload GS1, el código nacional y la imagen. El 2027-01-02 un Data Matrix NTIN propuso el código nacional en iPhone. Este modo sigue sirviendo para ver las banderas locales. La telemetría de esa fila no está contrastada.
 
 En macOS, desde la raíz:
 
