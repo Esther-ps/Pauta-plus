@@ -67,6 +67,12 @@ describe('nationalCodeFromOcrPharmaProductIdentifiers', () => {
     expect(nationalCodeFromOcrPharmaProductIdentifiers(lines)).toBe('682617');
   });
 
+  it('lee el NTIN documentado y rechaza el dígito calculado sin el prefijo', () => {
+    expect(nationalCodeFromOcrPharmaProductIdentifiers(['PC 08470001234568'])).toBe('123456');
+    expect(nationalCodeFromOcrPharmaProductIdentifiers(['GTIN 08470002441378'])).toBe('244137');
+    expect(nationalCodeFromOcrPharmaProductIdentifiers(['NTIN 08470001234565'])).toBeNull();
+  });
+
   it('returns null when two distinct pharma GTINs disagree', () => {
     const a = gtin14ForCn('111111');
     const b = gtin14ForCn('222222');

@@ -7,14 +7,20 @@ export const SPANISH_PHARMA_NTIN_GTIN14_PREFIX = '0847000';
 export const SPANISH_PHARMA_NTIN_EAN13_PREFIX = '847000';
 
 /**
- * Dígito de control del código nacional español (sobre 6 dígitos).
- * Misma ponderación que el dígito impreso tras «:» en el envase.
+ * Suma ponderada del prefijo NTIN `847000` (pesos 1, 3, 1, 3, 1, 3).
+ * El dígito de control del CN continúa esa serie sobre los seis dígitos.
+ */
+export const SPANISH_PHARMA_NTIN_PREFIX_WEIGHTED_SUM = 27;
+
+/**
+ * Dígito de control del código nacional español.
+ * Incluye la suma ponderada del prefijo farmacéutico `847000`.
  */
 export function spanishNationalCodeCheckDigit(sixDigits: string): number | null {
   if (!/^\d{6}$/.test(sixDigits)) {
     return null;
   }
-  let sum = 0;
+  let sum = SPANISH_PHARMA_NTIN_PREFIX_WEIGHTED_SUM;
   for (let index = 0; index < 6; index += 1) {
     const digit = Number(sixDigits[index]);
     sum += index % 2 === 0 ? digit : digit * 3;

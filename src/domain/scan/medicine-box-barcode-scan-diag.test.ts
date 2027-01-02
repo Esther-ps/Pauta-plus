@@ -163,4 +163,26 @@ describe('buildMedicineBoxBarcodeScanDiag', () => {
     expect(diag.dataMatrixCnDiscardReason).toBe('commercial_gtin');
     expect(diag.dataMatrixNationalCodeExtracted).toBe(false);
   });
+
+  it('acepta el NTIN documentado y descarta el dígito calculado sin el prefijo', () => {
+    const valid = diagnose([
+      { format: 'data_matrix', rawValue: '(01)08470001234568\x1d10LOTX' },
+    ]);
+    expect(valid.dataMatrixHasAi01).toBe(true);
+    expect(valid.dataMatrixGtinHasNtinPrefix).toBe(true);
+    expect(valid.dataMatrixHasGsSeparator).toBe(true);
+    expect(valid.dataMatrixCheckDigitValid).toBe(true);
+    expect(valid.dataMatrixCnDiscardReason).toBe('not_discarded');
+    expect(valid.dataMatrixNationalCodeExtracted).toBe(true);
+
+    const stale = diagnose([
+      { format: 'data_matrix', rawValue: '0108470001234565\x1d10LOTX' },
+    ]);
+    expect(stale.dataMatrixHasAi01).toBe(true);
+    expect(stale.dataMatrixGtinHasNtinPrefix).toBe(true);
+    expect(stale.dataMatrixHasGsSeparator).toBe(true);
+    expect(stale.dataMatrixCheckDigitValid).toBe(false);
+    expect(stale.dataMatrixCnDiscardReason).toBe('ntin_check_digit_invalid');
+    expect(stale.dataMatrixNationalCodeExtracted).toBe(false);
+  });
 });
