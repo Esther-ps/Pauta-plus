@@ -6,6 +6,13 @@ import {
   SCAN_BARCODE_DIAG_GS1,
   SCAN_BARCODE_DIAG_NATIONAL_CODE,
   SCAN_BARCODE_DIAG_DM_NATIONAL_CODE,
+  SCAN_BARCODE_DIAG_AI_01,
+  SCAN_BARCODE_DIAG_AI_712,
+  SCAN_BARCODE_DIAG_NTIN_PREFIX,
+  SCAN_BARCODE_DIAG_CHECK_DIGIT,
+  SCAN_BARCODE_DIAG_GS_SEPARATOR,
+  SCAN_BARCODE_DIAG_DISCARD,
+  SCAN_BARCODE_DIAG_DISCARD_LABEL,
   SCAN_BARCODE_DIAG_REGION_CROP,
   SCAN_BARCODE_DIAG_TITLE,
 } from './scan-content.js';
@@ -41,6 +48,24 @@ export function BarcodeScanDiagPanel({ diag }: BarcodeScanDiagPanelProps) {
         </li>
         <li>
           {SCAN_BARCODE_DIAG_DM_NATIONAL_CODE}: {yesNo(diag.dataMatrixNationalCodeExtracted)}
+        </li>
+        <li>
+          {SCAN_BARCODE_DIAG_AI_01}: {yesNo(diag.dataMatrixHasAi01)}
+        </li>
+        <li>
+          {SCAN_BARCODE_DIAG_AI_712}: {yesNo(diag.dataMatrixHasAi712)}
+        </li>
+        <li>
+          {SCAN_BARCODE_DIAG_NTIN_PREFIX}: {yesNo(diag.dataMatrixGtinHasNtinPrefix)}
+        </li>
+        <li>
+          {SCAN_BARCODE_DIAG_CHECK_DIGIT}: {yesNo(diag.dataMatrixCheckDigitValid)}
+        </li>
+        <li>
+          {SCAN_BARCODE_DIAG_GS_SEPARATOR}: {yesNo(diag.dataMatrixHasGsSeparator)}
+        </li>
+        <li>
+          {SCAN_BARCODE_DIAG_DISCARD}: {SCAN_BARCODE_DIAG_DISCARD_LABEL[diag.dataMatrixCnDiscardReason]}
         </li>
         <li>
           {SCAN_BARCODE_DIAG_REGION_CROP}: {yesNo(diag.regionCropAttempted)} / DM en recorte:{' '}

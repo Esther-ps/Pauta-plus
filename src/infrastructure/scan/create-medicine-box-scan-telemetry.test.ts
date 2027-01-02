@@ -69,6 +69,8 @@ describe('sanitizeCapture', () => {
         rawValue: ']d201084700072897912',
         nationalCode: '728979',
         dataMatrixNationalCodeExtracted: true,
+        dataMatrixHasAi01: true,
+        dataMatrixCnDiscardReason: 'commercial_gtin',
         gs1Parsed: true,
         evaluationImageDataUrl: 'data:image/jpeg;base64,AAAA',
       },
@@ -77,6 +79,8 @@ describe('sanitizeCapture', () => {
     expect(sanitized?.properties).not.toHaveProperty('rawValue');
     expect(sanitized?.properties).not.toHaveProperty('nationalCode');
     expect(sanitized?.properties).not.toHaveProperty('dataMatrixNationalCodeExtracted');
+    expect(sanitized?.properties).not.toHaveProperty('dataMatrixHasAi01');
+    expect(sanitized?.properties).not.toHaveProperty('dataMatrixCnDiscardReason');
     expect(sanitized?.properties).not.toHaveProperty('gs1Parsed');
     expect(sanitized?.properties).not.toHaveProperty('evaluationImageDataUrl');
   });

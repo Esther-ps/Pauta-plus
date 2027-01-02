@@ -54,6 +54,32 @@ export const SCAN_BARCODE_DIAG_GS1 = 'GS1 interpretado';
 export const SCAN_BARCODE_DIAG_NATIONAL_CODE = 'CN válido extraído';
 export const SCAN_BARCODE_DIAG_DM_NATIONAL_CODE = 'CN desde Data Matrix';
 
+export const SCAN_BARCODE_DIAG_AI_01 = 'AI 01 presente';
+
+export const SCAN_BARCODE_DIAG_AI_712 = 'AI 712 presente';
+
+export const SCAN_BARCODE_DIAG_NTIN_PREFIX = 'GTIN con prefijo NTIN 0847000';
+
+export const SCAN_BARCODE_DIAG_CHECK_DIGIT = 'Dígito de control válido';
+
+export const SCAN_BARCODE_DIAG_GS_SEPARATOR = 'Separador GS presente';
+
+export const SCAN_BARCODE_DIAG_DISCARD = 'Motivo de descarte del CN';
+
+export const SCAN_BARCODE_DIAG_DISCARD_LABEL = {
+  not_discarded: 'no se descarta',
+  not_decoded: 'sin payload',
+  no_gs1: 'GS1 sin identificadores',
+  no_product_ai: 'sin AI 01 ni 712',
+  commercial_gtin: 'GTIN comercial sin NTIN ni 712',
+  ntin_check_digit_invalid: 'dígito de control NTIN no válido',
+  ai_712_check_digit_invalid: 'dígito de control del AI 712 no válido',
+  ean13_check_digit_invalid: 'dígito de control EAN-13 no válido',
+  gtin_check_digit_invalid: 'dígito de control GTIN no válido',
+  gtin_length_invalid: 'longitud de GTIN no aplicable',
+  ambiguous: 'varios CN',
+} as const;
+
 export const SCAN_BARCODE_DIAG_REGION_CROP = 'Reescaneo por recortes';
 
 export const SCAN_REVIEW_TITLE = 'Revisa los datos leídos';

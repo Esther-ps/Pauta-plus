@@ -61,6 +61,8 @@ describe('buildMedicineBoxBarcodeScanDiag', () => {
     expect(diag.dataMatrixDetected).toBe(true);
     expect(diag.dataMatrixDecoded).toBe(false);
     expect(diag.regionCropDataMatrix).toBe(true);
+    expect(diag.dataMatrixCnDiscardReason).toBe('not_decoded');
+    expect(diag.dataMatrixHasAi01).toBe(false);
   });
 
   it('marks national code extracted when parse succeeded', () => {
@@ -78,6 +80,10 @@ describe('buildMedicineBoxBarcodeScanDiag', () => {
     expect(diag.gs1Parsed).toBe(true);
     expect(diag.nationalCodeExtracted).toBe(true);
     expect(diag.dataMatrixNationalCodeExtracted).toBe(true);
+    expect(diag.dataMatrixHasAi712).toBe(true);
+    expect(diag.dataMatrixCheckDigitValid).toBe(true);
+    expect(diag.dataMatrixHasGsSeparator).toBe(false);
+    expect(diag.dataMatrixCnDiscardReason).toBe('not_discarded');
   });
 
   it('separa un Data Matrix de Vision sin payload de un EAN-13 que sí trae CN', () => {
@@ -89,6 +95,7 @@ describe('buildMedicineBoxBarcodeScanDiag', () => {
     expect(diag.dataMatrixDecoded).toBe(false);
     expect(diag.gs1Parsed).toBe(false);
     expect(diag.dataMatrixNationalCodeExtracted).toBe(false);
+    expect(diag.dataMatrixCnDiscardReason).toBe('not_decoded');
     expect(diag.nationalCodeExtracted).toBe(true);
     expect(diag.regionCropAttempted).toBe(false);
   });
@@ -101,6 +108,11 @@ describe('buildMedicineBoxBarcodeScanDiag', () => {
     expect(diag.dataMatrixDecoded).toBe(true);
     expect(diag.gs1Parsed).toBe(true);
     expect(diag.dataMatrixNationalCodeExtracted).toBe(true);
+    expect(diag.dataMatrixHasAi01).toBe(true);
+    expect(diag.dataMatrixGtinHasNtinPrefix).toBe(true);
+    expect(diag.dataMatrixCheckDigitValid).toBe(true);
+    expect(diag.dataMatrixHasGsSeparator).toBe(true);
+    expect(diag.dataMatrixCnDiscardReason).toBe('not_discarded');
   });
 
   it('mantiene el CN si falta el separador GS y el AI 01 va primero', () => {
@@ -120,6 +132,9 @@ describe('buildMedicineBoxBarcodeScanDiag', () => {
     expect(diag.dataMatrixDecoded).toBe(true);
     expect(diag.gs1Parsed).toBe(true);
     expect(diag.dataMatrixNationalCodeExtracted).toBe(false);
+    expect(diag.dataMatrixHasAi01).toBe(false);
+    expect(diag.dataMatrixHasGsSeparator).toBe(false);
+    expect(diag.dataMatrixCnDiscardReason).toBe('no_product_ai');
     expect(diag.nationalCodeExtracted).toBe(false);
   });
 
@@ -128,7 +143,24 @@ describe('buildMedicineBoxBarcodeScanDiag', () => {
       { format: 'data_matrix', rawValue: '(01)08430000000000(17)251231(10)LOTX' },
     ]);
     expect(diag.gs1Parsed).toBe(true);
+    expect(diag.dataMatrixHasAi01).toBe(true);
+    expect(diag.dataMatrixGtinHasNtinPrefix).toBe(false);
+    expect(diag.dataMatrixCheckDigitValid).toBe(false);
+    expect(diag.dataMatrixCnDiscardReason).toBe('gtin_check_digit_invalid');
     expect(diag.dataMatrixNationalCodeExtracted).toBe(false);
     expect(diag.nationalCodeExtracted).toBe(false);
+  });
+
+  it('deja el CN vacío en un GTIN comercial con dígito de control válido', () => {
+    const diag = diagnose([
+      { format: 'data_matrix', rawValue: '(01)08430000000007(17)251231(10)LOTX' },
+    ]);
+    expect(diag.gs1Parsed).toBe(true);
+    expect(diag.dataMatrixHasAi01).toBe(true);
+    expect(diag.dataMatrixHasAi712).toBe(false);
+    expect(diag.dataMatrixGtinHasNtinPrefix).toBe(false);
+    expect(diag.dataMatrixCheckDigitValid).toBe(true);
+    expect(diag.dataMatrixCnDiscardReason).toBe('commercial_gtin');
+    expect(diag.dataMatrixNationalCodeExtracted).toBe(false);
   });
 });

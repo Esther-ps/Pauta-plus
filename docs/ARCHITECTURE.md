@@ -144,7 +144,7 @@ En Android y en iOS, el catálogo y el vademécum leen el texto y, cuando la fot
 
 **Contraste manual (2026-12-22):** en dispositivo físico se validaron EAN-13 NTIN, derivación de CN desde NTIN impreso (OCR), búsqueda CIMA por CN y nombre (incl. corrección manual del nombre OCR en Ferplex). La **decodificación directa** del Data Matrix (BC-DM-04) sigue **pendiente**. Los GTIN sin regla NTIN/712 cerrada quedan para el Nomenclátor offline. Detalle por caso: [validation/barcode-scan-matrix.md](validation/barcode-scan-matrix.md).
 
-**Diagnóstico en revisión:** el panel `BarcodeScanDiagPanel` solo aparece si `VITE_SCAN_EVALUATION_DIAG=true` y el manifiesto **no** es canal `production` (`isScanLocalDiagEnabled`); la APK de tienda no muestra banderas de escaneo.
+**Diagnóstico en revisión:** el panel `BarcodeScanDiagPanel` solo aparece si `VITE_SCAN_EVALUATION_DIAG=true` y el manifiesto **no** es canal `production` (`isScanLocalDiagEnabled`); la APK de tienda no muestra banderas de escaneo. Las banderas del Data Matrix indican AI 01, AI 712, prefijo NTIN `0847000`, dígito de control, separador GS y un motivo cerrado de descarte del CN. No muestran ni envían valores, lote, serie, caducidad ni fotografías. En iPhone, tres capturas contrastan detección, decodificación e interpretación GS1; la extracción del CN desde el Data Matrix sigue pendiente ([validation/ios-medicine-box-vision-matrix.md](validation/ios-medicine-box-vision-matrix.md)).
 
 ### Borrador del envase y enlace con CIMA
 
