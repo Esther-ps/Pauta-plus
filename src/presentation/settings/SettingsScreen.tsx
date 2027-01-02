@@ -146,16 +146,14 @@ export function SettingsScreen({
             </section>
           ) : null}
 
-          {reminderPlatform !== 'ios' ? (
-            <ScanTelemetryToggle
-              title={SETTINGS_SCAN_TELEMETRY_TITLE}
-              body={SETTINGS_SCAN_TELEMETRY_HELP}
-              toggleLabel={SETTINGS_SCAN_TELEMETRY_TOGGLE}
-              granted={scanTelemetry.granted}
-              onGrant={scanTelemetry.onGrant}
-              onWithdraw={scanTelemetry.onWithdraw}
-            />
-          ) : null}
+          <ScanTelemetryToggle
+            title={SETTINGS_SCAN_TELEMETRY_TITLE}
+            body={SETTINGS_SCAN_TELEMETRY_HELP}
+            toggleLabel={SETTINGS_SCAN_TELEMETRY_TOGGLE}
+            granted={scanTelemetry.granted}
+            onGrant={scanTelemetry.onGrant}
+            onWithdraw={scanTelemetry.onWithdraw}
+          />
 
           {reminderPlatform !== 'ios' && scanEvaluationImage ? (
             <ScanEvaluationImageToggle

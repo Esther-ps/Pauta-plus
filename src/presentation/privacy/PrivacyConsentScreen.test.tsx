@@ -91,6 +91,10 @@ describe('PrivacyConsentScreen', () => {
     );
 
     expect(html).toContain(PRIVACY_SCAN_TELEMETRY_BODY);
+    expect(PRIVACY_SCAN_TELEMETRY_BODY).toContain('desde Android y desde iOS');
+    expect(PRIVACY_SCAN_TELEMETRY_BODY).toContain('PostHog');
+    expect(PRIVACY_SCAN_TELEMETRY_BODY).toContain('Unión Europea');
+    expect(PRIVACY_SCAN_TELEMETRY_BODY).toContain('Ajustes');
     expect(html).toContain(PRIVACY_SCAN_TELEMETRY_TOGGLE);
     expect(html).toContain(PRIVACY_CONSENT_LABEL);
     expect(html).toContain('type="checkbox"');

@@ -16,10 +16,10 @@ Herramienta de **organización personal e información documental**: no diagnost
 
 | | |
 | --- | --- |
-| **Implementado (cliente)** | Catálogo, pautas (incl. tipos crónico, temporal, única, a demanda y cíclico), panel **Hoy**, historial, resumen, PDF local, consentimiento y borrado, vademécum CIMA-AEMPS, recordatorios Android con aplazamiento, lectura de envase en Android (OCR y códigos EAN-13 / Data Matrix con ML Kit on-device), observabilidad opcional del escaneo en PostHog (UE): métricas técnicas y, en builds internos, evaluación visual con doble consentimiento. Comprobación automatizada: [COMMANDS.md](docs/COMMANDS.md). |
-| **Validación pendiente** | Decodificación directa **Data Matrix** en Android físico; **GTIN sin CN** embebido; matriz emulador Pautaplus (BC-MAN-01); recordatorios en background y modo avión. EAN-13 farmacéutico, NTIN/OCR, CIMA y casos superados en [barcode-scan-matrix.md](docs/validation/barcode-scan-matrix.md). Suplementos. |
+| **Implementado (cliente)** | Catálogo, pautas (incl. tipos crónico, temporal, única, a demanda y cíclico), panel **Hoy**, historial, resumen, PDF local, consentimiento y borrado, vademécum CIMA-AEMPS, recordatorios Android con aplazamiento, lectura de envase en Android (OCR y códigos EAN-13 / Data Matrix con ML Kit on-device) y en iOS (Vision en el dispositivo), observabilidad opcional del escaneo en PostHog (UE): métricas técnicas en Android e iOS y, en el build interno de Android, evaluación visual con doble consentimiento. Comprobación automatizada: [COMMANDS.md](docs/COMMANDS.md). |
+| **Validación pendiente** | Decodificación directa **Data Matrix** en Android físico; **GTIN sin CN** embebido; matriz emulador Pautaplus (BC-MAN-01); recordatorios en background y modo avión. EAN-13 farmacéutico, NTIN/OCR, CIMA y casos superados en [barcode-scan-matrix.md](docs/validation/barcode-scan-matrix.md). Suplementos. En iPhone, el 2027-01-02, el Data Matrix NTIN y CIMA constan en [ios-medicine-box-vision-matrix.md](docs/validation/ios-medicine-box-vision-matrix.md); telemetría y el resto de esa matriz siguen pendientes. |
 | **Publicación pendiente** | **Google Play** (AAB release firmado, ficha, política de privacidad, Data safety). Distinto del APK de instalación directa o de la demo. Detalle: [system-card.md](docs/system-card.md). |
-| **Cliente iOS (esta fase)** | Mismo repositorio (`@capacitor/ios` 9.1.1, identificador `plus.pauta.app`): arranque, SQLite local, flujos compartidos y recordatorios locales de pauta, con aplazamiento, con datos ficticios. OCR, códigos de barras y PDF nativo siguen en Android. Sin publicación en App Store. La validación en iPhone físico queda pendiente. |
+| **Cliente iOS (esta fase)** | Mismo repositorio (`@capacitor/ios` 9.1.1, identificador `plus.pauta.app`): arranque, SQLite local, flujos compartidos, recordatorios locales de pauta, con aplazamiento, y reconocimiento local del envase con Vision, con datos ficticios. El PDF nativo sigue en Android. Sin publicación en App Store. La validación en iPhone físico del reconocimiento queda pendiente. |
 | **Fuera de alcance** | Backend, nube, auth; diario de síntomas; escritorio. |
 
 > **Aviso:** los datos de medicación se guardan **solo en este dispositivo** (SQLite). **Desinstalar** la aplicación puede **borrar** esa información. En iOS la base queda fuera de la copia automática. El **informe PDF** desde Historial sirve para consulta o archivo personal; no hay copia restaurable de SQLite.
@@ -58,7 +58,7 @@ copy .env.example .env
 
 `FORGE_TOKEN` en `.env` si usas delivery-workflow. No subas `.env`.
 
-`VITE_POSTHOG_KEY` y `VITE_POSTHOG_HOST` van comentadas en `.env.example`. En Android y con consentimiento `scan-telemetry-v2`, permiten **métricas técnicas** del escaneo hacia PostHog EU. El **canal público** (`plus.pauta.app`, build `production`) **no** envía imágenes de evaluación. Las imágenes (`scan_evaluation_image`) solo pueden salir en el **canal interno** de mantenimiento (`build:scan-evaluation`, manifiesto `internal_evaluation`, Gradle alineado; véase [COMMANDS.md](docs/COMMANDS.md)), con ambos consentimientos de escaneo y PostHog configurado. La variable `VITE_SCAN_EVALUATION_IMAGES` **no** habilita el envío por sí sola: sin canal interno el cliente bloquea las imágenes aunque el flag esté en el manifiesto. Sin clave o host no hay telemetría PostHog; el escaneo local sigue igual.
+`VITE_POSTHOG_KEY` y `VITE_POSTHOG_HOST` van comentadas en `.env.example`. En Android y en iOS, con consentimiento `scan-telemetry-v2`, permiten **métricas técnicas** del escaneo hacia PostHog EU. El **canal público** (`plus.pauta.app`, build `production`) **no** envía imágenes de evaluación. Las imágenes (`scan_evaluation_image`) solo pueden salir en el **canal interno** de mantenimiento (`build:scan-evaluation`, manifiesto `internal_evaluation`, Gradle alineado; véase [COMMANDS.md](docs/COMMANDS.md)), con ambos consentimientos de escaneo y PostHog configurado. La variable `VITE_SCAN_EVALUATION_IMAGES` **no** habilita el envío por sí sola: sin canal interno el cliente bloquea las imágenes aunque el flag esté en el manifiesto. Sin clave o host no hay telemetría PostHog; el escaneo local sigue igual.
 
 ### 3. Navegador
 
@@ -87,13 +87,13 @@ cd android
 
 ### 5. iOS (macOS y Xcode)
 
-`@capacitor/ios` 9.1.1. Identificador `plus.pauta.app`. Usa datos ficticios. `pnpm run ios:prepare` compila la web y ejecuta `cap:sync:ios`. El Mac necesita Xcode y CocoaPods: ese sync instala los pods de `ios/`. Después se abre el proyecto en Xcode (`pnpm exec cap open ios`). El cliente iOS programa recordatorios locales de pauta y permite aplazarlos. OCR, códigos de barras y PDF nativo siguen en Android. Abrir el proyecto sigue exigiendo macOS, Xcode y CocoaPods. La validación en iPhone físico queda pendiente.
+`@capacitor/ios` 9.1.1. Identificador `plus.pauta.app`. Usa datos ficticios. `pnpm run ios:prepare` compila la web y ejecuta `cap:sync:ios`. El Mac necesita Xcode y CocoaPods: ese sync instala los pods de `ios/`. Después se abre el proyecto en Xcode (`pnpm exec cap open ios`). El cliente iOS programa recordatorios locales de pauta, permite aplazarlos y reconoce el envase en el dispositivo con Vision. El PDF nativo sigue en Android. Abrir el proyecto sigue exigiendo macOS, Xcode y CocoaPods. La validación en iPhone físico del reconocimiento queda pendiente.
 
 Más comandos (`test`, `audit`, comprobación completa): [docs/COMMANDS.md](docs/COMMANDS.md).
 
 ## Android: disponibilidad e instalación
 
-El cliente **completo** en Android incluye SQLite, recordatorios con aplazamiento, escaneo de envase con ML Kit y PDF nativo. El proyecto iOS del mismo repositorio programa recordatorios locales de pauta, con aplazamiento, además del arranque, la SQLite local y los flujos compartidos. OCR, códigos de barras y PDF nativo siguen en Android. El navegador sirve para desarrollo y pruebas funcionales sin reconocimiento de envase.
+El cliente **completo** en Android incluye SQLite, recordatorios con aplazamiento, escaneo de envase con ML Kit y PDF nativo. El proyecto iOS del mismo repositorio programa recordatorios locales de pauta, con aplazamiento, y reconoce el envase con Vision, además del arranque, la SQLite local y los flujos compartidos. El PDF nativo sigue en Android. El navegador sirve para desarrollo y pruebas funcionales sin reconocimiento de envase.
 
 | Origen | Uso |
 | --- | --- |
@@ -123,14 +123,14 @@ Instala un APK copiando el fichero o con `adb install` (detalle en [COMMANDS.md]
 | [docs/COMMANDS.md](docs/COMMANDS.md) | Scripts pnpm, Capacitor, Android y comprobación local |
 | [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) | SDD, delivery-workflow y simple mode |
 | [docs/CONSTITUTION.md](docs/CONSTITUTION.md) | Stack aprobado, límites sanitarios, RGPD |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Capas, SQLite, CIMA, ML Kit, telemetría opcional del escaneo, recordatorios |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Capas, SQLite, CIMA, ML Kit, Vision en iOS, telemetría opcional del escaneo, recordatorios |
 | [docs/STYLE.md](docs/STYLE.md) | Tema daisyUI `pauta` |
 | [docs/ai-act.md](docs/ai-act.md) | Clasificación orientativa AI Act |
 | [docs/dpia.md](docs/dpia.md) | Evaluación de impacto en protección de datos (orientativa) |
 | [docs/security.md](docs/security.md) | Modelo de amenazas y mitigaciones |
 | [docs/system-card.md](docs/system-card.md) | Ficha del sistema, despliegue y límites |
 | [AGENTS.md](AGENTS.md) | Instrucciones para agentes |
-| [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md) | CIMA-AEMPS, ML Kit, PostHog y licencia del código |
+| [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md) | CIMA-AEMPS, ML Kit, Vision en iOS, PostHog y licencia del código |
 | [LICENSE](LICENSE) / [NOTICE](NOTICE) | Apache-2.0 del código propio |
 
 ## Desarrollo con agentes

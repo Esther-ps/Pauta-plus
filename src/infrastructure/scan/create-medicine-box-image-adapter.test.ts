@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { prepareMedicineBoxEvaluationImageCaptureIfAllowed } from '../../application/scan/prepare-medicine-box-evaluation-image-capture.js';
 
 const { getPlatform, captureMedicineBoxPhoto, recognize, discard, cancelActiveRecognition } = vi.hoisted(
   () => ({
@@ -60,7 +61,12 @@ vi.mock('./measure-medicine-box-image-quality.js', () => ({
   },
 }));
 
-import { MEDICINE_BOX_OCR_RECOGNITION_TIMEOUT_MS } from '../../domain/scan/medicine-box-ocr-guardrails.js';
+import {
+  MEDICINE_BOX_CAPTURE_MAX_HEIGHT,
+  MEDICINE_BOX_CAPTURE_MAX_WIDTH,
+  MEDICINE_BOX_CAPTURE_QUALITY,
+  MEDICINE_BOX_OCR_RECOGNITION_TIMEOUT_MS,
+} from '../../domain/scan/medicine-box-ocr-guardrails.js';
 import { createMedicineBoxImageAdapter } from './create-medicine-box-image-adapter.js';
 
 describe('createMedicineBoxImageAdapter', () => {
@@ -74,8 +80,46 @@ describe('createMedicineBoxImageAdapter', () => {
     vi.useRealTimers();
   });
 
-  it('en iOS deja el reconocimiento no disponible y no abre la cámara', async () => {
+  it('en iOS el reconocimiento está disponible y captura', async () => {
     getPlatform.mockReturnValue('ios');
+    captureMedicineBoxPhoto.mockResolvedValue({
+      outcome: 'captured',
+      filePath: '/tmp/ios-box.jpg',
+      previewUri: 'file://ios-box',
+    });
+    const adapter = createMedicineBoxImageAdapter();
+
+    expect(adapter.recognitionAvailable()).toBe(true);
+    const captured = await adapter.capture('camera');
+    expect(captureMedicineBoxPhoto).toHaveBeenCalledWith('camera', {
+      width: MEDICINE_BOX_CAPTURE_MAX_WIDTH,
+      height: MEDICINE_BOX_CAPTURE_MAX_HEIGHT,
+      quality: MEDICINE_BOX_CAPTURE_QUALITY,
+    });
+    expect(captured.outcome).toBe('captured');
+  });
+
+  it('en Android el reconocimiento sigue disponible', async () => {
+    getPlatform.mockReturnValue('android');
+    captureMedicineBoxPhoto.mockResolvedValue({
+      outcome: 'captured',
+      filePath: '/tmp/android-box.jpg',
+      previewUri: 'file://android-box',
+    });
+    const adapter = createMedicineBoxImageAdapter();
+
+    expect(adapter.recognitionAvailable()).toBe(true);
+    const captured = await adapter.capture('gallery');
+    expect(captureMedicineBoxPhoto).toHaveBeenCalledWith('gallery', {
+      width: MEDICINE_BOX_CAPTURE_MAX_WIDTH,
+      height: MEDICINE_BOX_CAPTURE_MAX_HEIGHT,
+      quality: MEDICINE_BOX_CAPTURE_QUALITY,
+    });
+    expect(captured.outcome).toBe('captured');
+  });
+
+  it('en la web el reconocimiento no está disponible', async () => {
+    getPlatform.mockReturnValue('web');
     const adapter = createMedicineBoxImageAdapter();
 
     expect(adapter.recognitionAvailable()).toBe(false);
@@ -90,6 +134,43 @@ describe('createMedicineBoxImageAdapter', () => {
       error: { kind: 'UNAVAILABLE', code: 'scan.unavailable' },
     });
     expect(recognize).not.toHaveBeenCalled();
+  });
+
+  it('en iOS no prepara imagen de evaluación', async () => {
+    getPlatform.mockReturnValue('ios');
+    captureMedicineBoxPhoto.mockResolvedValue({
+      outcome: 'captured',
+      filePath: '/tmp/ios-eval.jpg',
+      previewUri: 'file://ios-eval',
+    });
+    recognize.mockResolvedValue({ rawText: 'Caja de prueba' });
+    const prepareBounded = vi.fn(async () => ({
+      evaluationImageDataUrl: 'data:image/jpeg;base64,AA==',
+      evaluationImageEncodedBytes: 4,
+    }));
+    const adapter = createMedicineBoxImageAdapter({
+      prepareEvaluationImageCaptureIfAllowed: (filePath) =>
+        prepareMedicineBoxEvaluationImageCaptureIfAllowed(
+          {
+            scanEvaluationImagesEnabled: false,
+            isPostHogConfigured: () => true,
+            isScanTelemetryConsentGranted: async () => true,
+            isScanEvaluationImageConsentGranted: async () => true,
+            prepareBounded,
+          },
+          filePath,
+        ),
+    });
+
+    const captured = await adapter.capture('camera');
+    if (captured.outcome !== 'captured') {
+      throw new Error('expected capture');
+    }
+    const result = await adapter.recognize(captured.value.handle);
+
+    expect(prepareBounded).not.toHaveBeenCalled();
+    expect(result).toMatchObject({ outcome: 'recognized', evaluationImagePrepared: null });
+    expect(JSON.stringify(result)).not.toContain('base64');
   });
 
   it('maps a native failure to scan.unavailable without the path', async () => {

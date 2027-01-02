@@ -49,7 +49,7 @@ En `.delivery-workflow.yml` el modo es **simple**: una persona, **una tarea a la
 ### Requisitos locales
 
 - Git, Node **24+**, **[pnpm](https://pnpm.io/installation)** (versión en `packageManager` de `package.json`), [GitHub CLI](https://cli.github.com) (`gh`). Cliente solo con pnpm; lista de comandos en [COMMANDS.md](COMMANDS.md).
-- App móvil: en Windows se instala, se prueba (`pnpm test`) y se compila la web (`pnpm run build`); Android con `pnpm run cap:sync` y Android Studio. El proyecto iOS está en el mismo repositorio (`@capacitor/ios` 9.1.1, `plus.pauta.app`): arranque, SQLite local y flujos compartidos, con datos ficticios. Windows no sustituye a Xcode y CocoaPods para preparar, abrir y ejecutar iOS (`pnpm run cap:sync:ios`, `pnpm run ios:prepare`). OCR, códigos de barras y PDF nativo siguen en Android. iOS programa recordatorios locales de pauta y permite aplazarlos. Sin publicación en App Store. Dispositivo físico Android pendiente ([ARCHITECTURE.md](ARCHITECTURE.md)).
+- App móvil: en Windows se instala, se prueba (`pnpm test`) y se compila la web (`pnpm run build`); Android con `pnpm run cap:sync` y Android Studio. El proyecto iOS está en el mismo repositorio (`@capacitor/ios` 9.1.1, `plus.pauta.app`): arranque, SQLite local, flujos compartidos y reconocimiento del envase, con datos ficticios. Windows no sustituye a Xcode y CocoaPods para preparar, abrir y ejecutar iOS (`pnpm run cap:sync:ios`, `pnpm run ios:prepare`). El PDF nativo sigue en Android. iOS programa recordatorios locales de pauta y permite aplazarlos. Sin publicación en App Store. Dispositivo físico Android pendiente ([ARCHITECTURE.md](ARCHITECTURE.md)).
 - [APM](https://github.com/microsoft/apm): tras clonar, en la raíz del proyecto:
 
   ```bash

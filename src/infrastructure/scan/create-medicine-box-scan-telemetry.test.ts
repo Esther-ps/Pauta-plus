@@ -57,6 +57,33 @@ describe('sanitizeCapture', () => {
     expect(sanitized?.properties.$ip).toBeUndefined();
     expect(sanitized?.properties.$geoip_disable).toBe(true);
   });
+
+  it('no envía a PostHog el payload GS1, el código nacional ni la imagen del diagnóstico', () => {
+    const sanitized = sanitizeCapture({
+      uuid: '00000000-0000-4000-8000-000000000022',
+      event: 'attempt_succeeded',
+      properties: {
+        recognitionAvailable: true,
+        token: 'phc_test_project',
+        distinct_id: 'anon-1',
+        rawValue: ']d201084700072897912',
+        nationalCode: '728979',
+        dataMatrixNationalCodeExtracted: true,
+        dataMatrixHasAi01: true,
+        dataMatrixCnDiscardReason: 'commercial_gtin',
+        gs1Parsed: true,
+        evaluationImageDataUrl: 'data:image/jpeg;base64,AAAA',
+      },
+    });
+    expect(sanitized?.properties.recognitionAvailable).toBe(true);
+    expect(sanitized?.properties).not.toHaveProperty('rawValue');
+    expect(sanitized?.properties).not.toHaveProperty('nationalCode');
+    expect(sanitized?.properties).not.toHaveProperty('dataMatrixNationalCodeExtracted');
+    expect(sanitized?.properties).not.toHaveProperty('dataMatrixHasAi01');
+    expect(sanitized?.properties).not.toHaveProperty('dataMatrixCnDiscardReason');
+    expect(sanitized?.properties).not.toHaveProperty('gs1Parsed');
+    expect(sanitized?.properties).not.toHaveProperty('evaluationImageDataUrl');
+  });
 });
 
 describe('createMedicineBoxScanTelemetry', () => {

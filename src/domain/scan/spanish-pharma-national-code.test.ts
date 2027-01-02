@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  SPANISH_PHARMA_NTIN_PREFIX_WEIGHTED_SUM,
   isValidSpanishNationalCodeSevenDigits,
   nationalCodeFromPharmaNtinEan13,
   nationalCodeFromPharmaNtinGtin14,
@@ -35,10 +36,20 @@ function commercialSpanishEan13(): string {
 }
 
 describe('spanish-pharma-national-code', () => {
-  it('validates seven-digit national code check digit', () => {
-    const six = '728979';
-    const seven = `${six}${spanishNationalCodeCheckDigit(six)}`;
-    expect(isValidSpanishNationalCodeSevenDigits(seven)).toBe(true);
+  it('incluye la suma ponderada 27 del prefijo 847000 en el dígito de control', () => {
+    let prefixSum = 0;
+    for (const [index, character] of [...'847000'].entries()) {
+      const digit = Number(character);
+      prefixSum += index % 2 === 0 ? digit : digit * 3;
+    }
+    expect(prefixSum).toBe(27);
+    expect(SPANISH_PHARMA_NTIN_PREFIX_WEIGHTED_SUM).toBe(27);
+    expect(spanishNationalCodeCheckDigit('123456')).toBe(8);
+    expect(spanishNationalCodeCheckDigit('244137')).toBe(8);
+    expect(isValidSpanishNationalCodeSevenDigits('1234568')).toBe(true);
+    expect(isValidSpanishNationalCodeSevenDigits('2441378')).toBe(true);
+    expect(isValidSpanishNationalCodeSevenDigits('1234565')).toBe(false);
+    expect(isValidSpanishNationalCodeSevenDigits('2441375')).toBe(false);
   });
 
   it('extracts CN from pharma NTIN EAN-13 only', () => {
@@ -47,16 +58,22 @@ describe('spanish-pharma-national-code', () => {
     expect(nationalCodeFromPharmaNtinEan13(commercialSpanishEan13())).toBeNull();
   });
 
-  it('extracts CN from GTIN-14 NTIN prefix', () => {
-    const six = '612345';
-    const seven = `${six}${spanishNationalCodeCheckDigit(six)}`;
-    const gtin14 = `0847000${seven}`;
-    expect(nationalCodeFromPharmaNtinGtin14(gtin14)).toBe('612345');
+  it('extrae el CN de los NTIN documentados y rechaza el dígito calculado sin el prefijo', () => {
+    expect(nationalCodeFromPharmaNtinGtin14('08470001234568')).toBe('123456');
+    expect(nationalCodeFromPharmaNtinGtin14('08470002441378')).toBe('244137');
+    expect(nationalCodeFromPharmaNtinGtin14('08470001234565')).toBeNull();
+    expect(nationalCodeFromPharmaNtinGtin14('08470002441375')).toBeNull();
   });
 
-  it('extracts CN from GS1 AI 712', () => {
-    const six = '612345';
-    const seven = `${six}${spanishNationalCodeCheckDigit(six)}`;
-    expect(nationalCodeFromSpainGs1Ai712(seven)).toBe('612345');
+  it('extrae el CN del AI 712 con el mismo dígito y rechaza el dígito sin prefijo', () => {
+    expect(nationalCodeFromSpainGs1Ai712('1234568')).toBe('123456');
+    expect(nationalCodeFromSpainGs1Ai712('2441378')).toBe('244137');
+    expect(nationalCodeFromSpainGs1Ai712('1234565')).toBeNull();
+    expect(nationalCodeFromSpainGs1Ai712('2441375')).toBeNull();
+  });
+
+  it('el EAN-13 NTIN usa su propio dígito de control, no el del código nacional', () => {
+    expect(nationalCodeFromPharmaNtinEan13('8470001234568')).toBe('123456');
+    expect(nationalCodeFromPharmaNtinEan13('8470001234560')).toBeNull();
   });
 });

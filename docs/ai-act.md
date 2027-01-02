@@ -5,7 +5,7 @@ Reglamento (UE) 2024/1689, CELEX 32024R1689. Fecha: 2026-12-14.
 
 ## Sistema evaluado
 
-- **Descripción:** pauta+ es una aplicación móvil (Capacitor) para organizar medicación y suplementación. En Android, el alta asistida de productos puede usar **reconocimiento de texto on-device** con Google ML Kit (`com.google.mlkit:text-recognition` 16.0.1). La persona usuaria revisa el texto antes de confirmar. No hay modelos generativos ni chat integrado en el producto. **PostHog** (opcional, UE) aporta observabilidad del flujo OCR: métricas técnicas y, en builds habilitados, imágenes de evaluación del intento; no sustituye la supervisión humana ni constituye un modelo de IA adicional. Langfuse no monitoriza el OCR de la app.
+- **Descripción:** pauta+ es una aplicación móvil (Capacitor) para organizar medicación y suplementación. El alta asistida de productos puede usar **reconocimiento de texto on-device**: Google ML Kit en Android (`com.google.mlkit:text-recognition` 16.0.1) y Vision en iOS. La persona revisa el borrador antes de guardar. No hay modelos generativos ni chat integrado en el producto. **PostHog** (opcional, UE) aporta observabilidad de ese flujo: métricas técnicas desde Android y desde iOS y, en el build interno de Android, imágenes de evaluación del intento; no sustituye la supervisión humana ni constituye un modelo de IA adicional. Langfuse no monitoriza el OCR de la app.
 - **Rol de la persona responsable:** proveedor del producto en fase MVP local; la persona usuaria trata sus propios datos en el dispositivo (sin responsable externo del tratamiento en el producto según la constitución del proyecto).
 
 Fuente: docs/CONSTITUTION.md (apartados 7.4–7.5 y §8); docs/ARCHITECTURE.md; android/app/build.gradle
@@ -13,7 +13,7 @@ Fuente: docs/CONSTITUTION.md (apartados 7.4–7.5 y §8); docs/ARCHITECTURE.md; 
 ## Categoría propuesta
 
 - **Categoría:** riesgo mínimo
-- **Motivo:** El único componente de IA en el producto es OCR on-device para extraer texto del envase; no toma decisiones automatizadas con efectos jurídicos ni perfila personas. No encaja en prácticas prohibidas ni en los sistemas de alto riesgo del anexo III para este uso previsto (organización personal, revisión humana). La transparencia tipo chatbot (art. 50) no aplica porque no hay interacción con un sistema generativo.
+- **Motivo:** El componente de IA en el producto es OCR on-device (ML Kit en Android y Vision en iOS) para extraer texto del envase; no toma decisiones automatizadas con efectos jurídicos ni perfila personas. La categoría propuesta sigue en riesgo mínimo. No encaja en prácticas prohibidas ni en los sistemas de alto riesgo del anexo III para este uso previsto (organización personal, revisión humana). La transparencia tipo chatbot (art. 50) no aplica porque no hay interacción con un sistema generativo.
 - **Artículos y anexos:** art. 6, art. 50 (evaluado como no aplicable al flujo actual); anexo III (sin encaje claro para este MVP).
 
 Fuente: docs/CONSTITUTION.md (7.5); evaluación orientativa a partir del código y la documentación del repositorio (2026-12-14)
