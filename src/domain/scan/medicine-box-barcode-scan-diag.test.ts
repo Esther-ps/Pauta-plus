@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { buildMedicineBoxBarcodeScanDiag } from './medicine-box-barcode-scan-diag.js';
+import {
+  buildMedicineBoxBarcodeScanDiag,
+  type MedicineBoxBarcodeNativeScanDiag,
+} from './medicine-box-barcode-scan-diag.js';
 import type { MedicineBoxBarcodeReading } from './medicine-box-barcode-reading.js';
 import { parseMedicineBoxBarcodes } from './parse-medicine-box-barcodes.js';
 import { spanishNationalCodeCheckDigit } from './spanish-pharma-national-code.js';
@@ -30,7 +33,10 @@ function syntheticNtinEan13(six: string): string {
   return ean;
 }
 
-function diagnose(readings: readonly MedicineBoxBarcodeReading[], native = iosFullFrameNative) {
+function diagnose(
+  readings: readonly MedicineBoxBarcodeReading[],
+  native: MedicineBoxBarcodeNativeScanDiag = iosFullFrameNative,
+) {
   const parse = parseMedicineBoxBarcodes(readings);
   return buildMedicineBoxBarcodeScanDiag(readings, parse, native);
 }
